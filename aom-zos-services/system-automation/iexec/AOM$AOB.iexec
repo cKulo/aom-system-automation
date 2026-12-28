@@ -1,0 +1,4512 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.19  2009.05.14   01:09:21.327537 */
+/*
+<help>
+
+   AO/Batch from System Automation, by Christian Kulovits
+
+   Automated Operation from Batch
+   AOB is the Batch Interface to AF/Operator.
+   Enables and processes requests from Batch Jobs.
+
+   Available activities
+      START
+      ENABLE
+      DISABLE
+      MANAGE CONNECTION
+      STOP
+
+
+
+   Use "AO/Batch from System Automation" to issue automation
+   requests to System Automation from Batch Jobs.
+   AO/Batch uses the External CICS interface available with
+   CICS/ESA 4.1 to issue CICS CEMT and CEDA commands from Batch
+   jobs.
+
+   Return codes may be set when a command can not be processed so
+   subsequent job steps can automatically be bypassed.
+
+
+   Valid Parameter
+
+      LOGO     Display copyright information
+      NOLOGO   Suppress copyright information
+      TRACE    Write RXDPL trace information
+      NOTRACE  Do not write any RXDPL trace information
+      DEBUG    Write REXX trace information
+      NODEBUG  Do not write any REXX trace information
+      SCAN     Syntax check without execution of commands
+      NOSCAN   Normal processing, scan and execute commands
+      ?        Display detailed information and terminate
+
+
+   Valid Commands
+
+      Pass any command for processing to file SYSIN.  You can
+      enter one ore more commands. Data from column 73 to column
+      80 is ignored.
+
+      When it is necessary to continue to the next line, use a
+      plus (+) or minus sign (-) as the last character of the
+      line you wish to continue.  A plus sign causes leading
+      delimiters to be removed from the continuation line.
+
+      To include a comment, start a line with *. Blank lines are
+      ignored.
+
+
+      + APPLID
+      + CEDA
+      + CEMT
+      + CMD
+      + DO ... END
+      + DOM
+      + EXCI
+      + EXIT
+      + HELP or ?
+      + IF ... THEN ... ELSE
+      + MAIL
+      + NOP
+      + RSM
+      + RESETRC
+      + SET
+      + SMS
+      + TSO
+      + WTO
+      + WTOR
+
+
+    Return Codes
+
+       0     Ok
+
+       4     + One ore more commands were not processed, because the
+               CICS System was not up and running, or EXCI connection
+               was currently not available.
+             + A WTOR timed out and the default Reply was returned.
+
+       8     + A command was not successfully executed.
+             + No response received from the server program.
+             + An invalid option was specified
+             + A security violation has occured
+
+      12     + A CEDA or CEMT command failed in the translation
+               stage and will not continue to execution.
+             + An invalid command was found on input.
+             + No command to process found on input.
+             + No CICS applid was specified.
+             + Command syntax error.
+
+      16     + An error during EXCI processing has occured.
+             + A REXX execution error has occured.
+
+      20     + Environment error, TSO/E environment is required
+               to run AO/Batch from System Automation.
+
+
+
+    APPLID Command
+
+      Use the APPLID command to preset the CICS Application ID.
+      The specified Id is translated using information read from
+      SYSPARM file if a match is found. Use this function to use
+      short form Application IDs. (See SYSPARM description below)
+      A connection to the specified CICS is done via the EXCI
+      interface and the return code is set to 4 if the CICS is
+      not running or the EXCI connection fails. If the EXCI
+      connection was successful, an internal SET HOSTNAME=sysname
+      command is performed. This will route all following
+      commands to the System Automation Function running on this
+      host.
+
+      Syntax:
+
+      >>--- APPLID --- cics-applid ---------------------------><
+
+
+
+    CEDA Command
+
+      Use the CEDA command to define resources to your CICS
+      system while the system is running. With CEDA, you can
+      update both the CICS system definition (CSD) file and the
+      running CICS system.
+
+      Syntax:
+
+      >>---+----------+-- CEDA -- parameters -----------------><
+           +- applid -+
+
+      applid
+        specifies the CICS Application Identifier for the CICS
+        system to execute the specified CEDA command. You can
+        specify different CICS Applids in one step if appropriate.
+
+      parameter
+        specifies any valid CEDA parameter.
+        (see Manual: CICS/ESA V4R1 CICS-Supplied Transactions)
+
+      NOTE: The CEMT and CEDA Commands use an alternate Syntax
+            and are maintained for compatibility reasons only.
+            You are encouraged to use the EXCI Command instead.
+
+
+    CEMT Command
+
+      Use the CEMT command to invoke all the master terminal
+      functions.  By using this function, you can inquire about
+      and change the values of parameters used by CICS, alter the
+      status of the system resources, terminate tasks, and shut
+      down the CICS system.
+
+
+      Syntax:
+
+      >>---+----------+-- CEMT -- parameters -----------------><
+           +- applid -+
+
+
+      applid
+        specifies the CICS Application Identifier for the CICS
+        system to execute the specified CEMT command. You can
+        specify different CICS Applids in one step if appropriate.
+
+      parameter
+        specifies any valid CEMT parameter.
+        (see Manual: CICS/ESA V4R1 CICS-Supplied Transactions)
+
+      NOTE: The CEMT and CEDA Commands use an alternate Syntax
+            and are maintained for compatibility reasons only.
+            You are encouraged to use the EXCI Command instead.
+
+
+
+    CMD Command
+
+      Use the CMD command to issue commands to the operating
+      system and to receive the response if available.
+
+      Syntax:
+
+      >--- CMD --- operating system command ------------------><
+
+
+
+    DO Command
+
+      Use the DO command to group instructions together and process
+      them conditionaly.
+
+      Syntax:
+
+      >--- DO ---+-----------------------+------------ END ---><
+                 +  +-- instruction -+   +
+                 +  v                +   +
+                 +--+-- instruction -+---+
+
+
+
+    DOM Command
+
+      Use the DOM command to delete all operator messages
+      previously issued immediately or after a specified delay
+      time.
+
+      Syntax:
+
+                  +-- DELAY( 0 ) ------+
+      >--- DOM ---+--------------------+-----------------------><
+                  +-- DELAY( delay ) --+
+
+
+      delay
+        specifies the amount of seconds to wait in the range from
+        0 to 1800.
+
+
+
+    EXCI Command
+
+      Use the EXCI command to invoke CICS transactions through
+      the External CICS Interface.
+
+
+      Syntax:
+
+      >>-- EXCI --- 'input' -----+-----------------------------+--->
+                                 +            +- applid -+     +
+                                 +            v          +     +
+                                 +-- APPLID( -+- applid -+- )--+
+
+
+      >--------------------------+----------------------+---------><
+                                 +                      +
+                                 +-- OPTION( options )--+
+
+
+      input
+        specifies a supported CICS transaction and parameters.
+        The following transactions are valid:
+            + CEMT
+            + CEDA
+            + U7SVC
+
+      applid
+        specifies one or more the CICS Application Identifiers
+        to execute the EXCI request.
+
+        NOTE: If applid is specified as an *, the command is routed
+              to all active CICS subsystems in the sysplex.
+
+      OPTIONS
+        specifies the processing options for the EXCI request.
+
+        LIST ! NOLIST
+          allows you to control the type of information included
+          in the SYSPRINT data.
+
+          LIST specifies messages are to be listed. LIST is the
+               default.
+
+          NOLIST specifies no messages are to be listed.
+
+
+
+    EXEC Command
+
+      Use the EXEC command to invoke automation execs designed
+      to run with AO/Batch from System Automation.
+
+
+      Syntax:
+
+      >>-- EXEC --- execname ----+----------------------+---------><
+                                 +                      +
+                                 +-- 'parameter list' --+
+
+
+
+      execname
+        name of the automation exec to run. These automation exec
+        needs a special design to get a return code and result back
+        to AO/Batch from System Automation.
+
+      parameter list
+        parameter list passed to the automation exec.
+
+
+
+    EXIT Command
+
+      Use the EXIT command to terminate unconditionally.
+
+      Syntax:
+
+      >>-- EXIT ----------------------------------------------><
+
+
+
+    HELP Command
+
+      Use the HELP command to get detailed information on AO/Batch
+      from System Automation.
+
+      Syntax:
+
+      >>--+-- HELP --+----------------------------------------><
+          +-- ? -----+
+
+
+
+    IF Command
+
+      Use the IF command to process instructions conditionally if
+      a certain specified condition occurs.
+
+      Syntax:
+
+      >>- IF --- expression --- THEN --- instruction ------->
+
+      >---+--------------------------+------------------------><
+          +-- ELSE --- instruction --+
+
+
+      expression:
+
+          >>---+-- LASTCC operator integer --+----><
+               +-- MAXCC  operator integer --+
+               +-- REPLY  operator value ----+
+
+
+      LASTCC
+        specifies the return code from the previous function is to
+        be tested according to the values specified for operator
+        and integer.
+
+      MAXCC
+        specifies the highest return code from any previous
+        function is to be tested according to the values
+        specified for operator and integer.
+
+      REPLY
+        specifies the operators reply to a WTOR is to be tested
+        according to the specified value.
+
+      operator
+        specifies one of the following operators:
+
+        EQ or  =   means equal to
+        NE or  \=  means not equal to
+        GT or  >   means greater than
+        LT or  <   means less than
+        GE or  >=  means greater than or equal to
+        NG or  \>  means not greater than
+        LE or  <=  means less than or equal to
+        NL or  \<  means not less than
+
+      integer
+        specifies the numeric constant that the return code is
+        compared to
+
+      value
+        specifies the value that the operators reply is compared
+        to
+
+
+
+    MAIL Command
+
+      Use the MAIL command to issue a message to one ore more
+      valid SMTP adressee or to defined nick names.
+      The MAIL command supports different subcommands, which must
+      start in a new line. The last subcommand must be the mail
+      delimiter, a period on a seperate line. Any line not
+      starting with a valid MAIL subcommand is treated as mail
+      text.
+
+      Syntax:
+
+      >--- MAIL ----------------------------------------------><
+
+           >--- FROM: --- from --------------------><
+           >--- TO: ----- to ----------------------><
+           >--- CC: ----- cc ----------------------><
+           >--- BCC: ---- bcc ---------------------><
+           >--- SUBJECT: --- subject --------------><
+           >--- message ---------------------------><
+           >--- . ---------------------------------><
+
+      from
+        ....
+
+      to
+        ....
+
+      cc
+        ....
+
+      bcc
+        ....
+
+      subject
+        ....
+
+      message
+        ....
+
+      NOTE: Any occurence of System Symbols, AO System Variables,
+            or AO Global Match Variables in the From:, Subject:, or
+            message body will be substituted by there current value !!
+
+
+    NOP Command
+
+      Use the NOP command as an alternative methods for comments
+      or to seperate WTOs, issue seperate WTOs instead of multiline
+      WTOs.
+
+      Syntax:
+
+      >--- NOP -----------------------------------------------><
+
+
+
+    RESETRC Command
+
+      Use the RESETRC command to reset the LASTCC and MAXCC to 0.
+
+      Syntax:
+
+      >--- RESETRC -------------------------------------------><
+
+
+
+    RSM Command
+
+      Use the RSM command to control RSM managed resources.
+
+      Syntax:
+
+      >>-- RSM --- 'command' ---------------------------------->
+
+
+      >--+---------------------+------------------------------->
+         +-- TIMEOUT( secs ) --+
+
+
+      >--+---------------------------------+------------------><
+         +-- PROMPT( wait -+- YES --+- ) --+
+                           +- NO ---+
+                           +- WAIT -+
+
+
+
+      command
+        specifies one of the supported RSM commands and parameters.
+        The commands must start with the defined RSM command
+        prefix (e.g.: RCF). Supported RSM commands are:
+           ACTIVATE
+           CHECK
+           INACTIVATE
+           PREDECESSOR
+           SHOW
+           START
+           STOP
+           STATUS
+           SUCCESSOR
+
+      secs
+        specifies the amount of time in seconds to wait for
+        completion of the requested command. The default value is
+        the timeout value defined in RSM for the specified
+        resource and the specified activity or 600 secs if no
+        value can be retrieved from RSM.
+
+      PROMPT
+        If specified and the requested command has failed, a
+        message is issued to one ore more consoles and an operator
+        reply is requested.
+
+      wait
+        specifies the amount of time in seconds to wait before
+        deleting the operator message. The value can be an
+        integer fromt 5 to 3600. If 0 is specified, no prompting
+        will be done.
+
+      YES/NO/WAIT
+        Supplies a default reply. This is the reply after the prompt
+        wait time is exceeded.
+
+
+
+    SET Command
+
+      Use the SET command to set a control option to a specified
+      value.
+
+      Syntax:
+
+      >--- SET option = newvalue ----------------------------><
+
+      option
+        supported options and newvalues are:
+           APPLID         CICSid, or *, the asterisk is replaced
+                          by the CICS identifier of all active
+                          CICS subsystems in the sysplex.
+           HOSTNAME       IP Address for RSM Connection
+           PORT           Port Number for RSM Connection
+           MAXCC          Highest Condition Code
+
+
+
+    SMS Command
+
+      Use the SMS command to issue a message to a mobile device,
+      like a handy or pager.
+
+      Syntax:
+
+      >--- SMS  number --- 'message' -------------------------><
+
+      number
+        Specifies the number of mobile device.
+
+      message
+        Defines the message text to be send.
+
+      NOTE: Any occurence of System Symbols, AO System Variables,
+            or AO Global Match Variables in the message text
+            will be substituted by there current value !!
+
+
+    TSO Command
+
+      Use the TSO command to issue commands and receive the
+      response.
+
+      Syntax:
+
+      >--- TSO --- command -----------------------------------><
+
+
+
+    WTO Command
+
+      Use the WTO command to issue a message to the operator.
+      Multiple continous WTO Statements are issued as one multi
+      line WTO. To issue continous WTOs as single line WTOs use
+      the NOP command between the WTO commands.
+
+      Syntax:
+
+      >--- WTO 'text' ----------------------------------------><
+
+      text
+        The message text within quotes.
+
+
+
+    WTOR Command
+
+      Use the WTOR command to issue a message to the operator
+      and prompt for response.
+
+      Syntax:
+
+                              +-- VALID( U ) ------------+
+      >--- WTOR 'text' -------+--------------------------+----><
+                              +                          +
+                              +-- VALID( v1 v2 v3 ... )--+
+
+
+         +-- TIMEOUT( 60 U) ------------+
+      >--+------------------------------+---------------------><
+         +                              +
+         +-- TIMEOUT( wait response ) --+
+
+
+      text
+        The message text within quotes.
+
+      VALID
+        Defines a list a valid operator replies. Default is U.
+
+      TIMEOUT
+        Defines a timeout value in seconds and a default reply
+        if the operator does not respond within this limit.
+
+
+
+    comment Line
+      Any line having an asterisk as first nonblank character
+      is treated as comment. You cannot include comments on other
+      command lines.
+
+
+
+    SYSPARM
+
+      Use input read from file SYSPARM to set short form CICS IDs.
+      Simply enter one line for each short form:
+        shortform  longform
+
+
+      Sample:
+
+        T1    CICST1
+
+
+
+
+   Sample Job
+
+      //AOBATCH  JOB ,'Kulovits',...
+      //GO       EXEC PGM=IKJEFT1A,PARM='AOM$AOB NOLOGO'
+      //STEPLIB  DD DSN=CICS410.SDFHEXCI,DISP=SHR
+      //SYSEXEC  DD DSN=AOM.LIB.CEXEC,DISP=SHR
+      //SYSPARM  DD *
+      T2 CICST2
+      T4 CICST4
+      //SYSTSPRT DD SYSOUT=*
+      //SYSIN  DD *,DLM=õõ
+
+         APPLID T4
+         IF LASTCC = 4 THEN DO
+            WTOR 'TCICS4 will be started now, +
+                  Enter YES or NO  (YES after 60 secs)' +
+                  TIMEOUT(60 YES) VALID(YES NO)
+            IF REPLY = YES THEN DO
+               DOM
+               WTO 'Starting now TCICS4 .......'
+               RSM 'RCF START TCICS4' TIMEOUT(300) PROMPT(120 W)
+               IF LASTCC = 0 THEN DO
+                  APPLID T4
+                  IF LASTCC = 0 THEN DO
+                     DOM
+                     WTO 'TCICS4 is now started ........'
+                     EXCI 'CEMT SET FILE ALL OPE ENA'
+                     END
+                  ELSE DO
+                     WTO 'TCICS4 failed to start'
+                     SMS 069908150815 'TCICS4 failed to start'
+                     SET MAXCC = 8
+                     EXIT
+                     END
+                  END
+               END
+            ELSE SET MAXCC = 8
+            END
+         ELSE WTO 'TCICS4 is already started, isn''t it?'
+         DOM DELAY(60)
+
+      õõ
+      //
+
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+LASTCC = 0
+MAXCC = 0
+
+Socket. = ''
+
+Glb.HostName = 'LOCALHOST'
+Glb.Port = 2087
+Glb.Version = GetExecVersion()
+
+Select
+   When Src.Hostcmd = 'TSO'    Then Call ProcessBatch
+   When Src.Hostcmd = 'MVS'    Then Call ProcessBatch
+   When Src.Hostcmd = 'AFHOST' Then Call ProcessAfHost
+   Otherwise
+   End
+
+Return MAXCC
+
+StopProcessing:
+MAXCC = max(MAXCC, LASTCC)
+Call PrintStop
+Exit MAXCC
+
+
+
+GetExecVersion:
+
+   v = 'Version n/a'
+   Do i = 1 To min(10,sourceline())
+      Line = sourceline(i)
+      If wordpos('/*%Copyright Version ', Line) > 0 Then Do
+         Parse Var Line . v1 v2 v3 v4 .
+         v = v1 v2 v3 v4
+         Leave
+         End
+      End
+   Return v
+
+
+ProcessBatch:
+
+   DEBUG = 'O'
+   LOGO = 'Y'
+   SCAN = 'N'
+   Glb.Cid = ''
+   Glb.cCid = ''
+   n = 0
+   Stmt. =
+   Glb.CmdCnt = 0
+   s = 0
+   RXDPLTRACE = 'OFF' /* COMMON INIT TERM LINK SV GV *  */
+
+   Numeric digits 10
+   TCB      = c2d(storage(21C,4))
+   TIOT     = c2d(storage(d2x(TCB+12),4))
+
+   Glb.TIOCNJOB = storage(d2x(TIOT+0),8)
+   Glb.TIOCPSTN = storage(d2x(TIOT+8),8)
+   Glb.TIOCJSTN = storage(d2x(TIOT+16),8)
+
+   Parse Value RxASCB('?'),
+         With 2 dlm 3 . (dlm) . (dlm) . (dlm) . (dlm) Asid (dlm) .
+
+   Socket.LinkId = Glb.TIOCNJOB
+   Socket.ClientId = 'ASID'Asid
+
+   Parse Upper Var arg option
+
+   Do i = 1 to words(option)
+      word = word(option,i)
+      Select
+         When abbrev('LOGO', word, 1 ) Then LOGO = 'Y'
+         When abbrev('NOLOGO', word, 3 ) Then LOGO = 'N'
+         When abbrev('TRACE', word, 1 ) Then RXDPLTRACE = '*'
+         When abbrev('NOTRACE', word, 3 ) Then RXDPLTRACE = 'OFF'
+         When abbrev('DEBUG', word, 3 ) Then DEBUG = 'I'
+         When abbrev('NODEBUG', word, 3 ) Then DEBUG = 'O'
+         When abbrev('SCAN', word, 3 ) Then SCAN = 'Y'
+         When abbrev('NOSCAN', word, 3 ) Then SCAN = 'N'
+         When word = '?' Then Do
+            Call PrintHelp
+            Return 0
+            End
+         Otherwise
+         Say 'Invalid Option, found' word
+         Return 8
+         End
+      End
+
+   If LOGO = 'Y' Then Do
+      Say 'AO/Batch from System Automation  ' v
+      Say 'Copyright (c) Christian Kulovits, 2002'
+      Say
+      Say 'Enter ? or HELP for detailed Information !!'
+      Say
+      Say
+      End
+
+   Call LoadSYSPARM
+
+   "EXECIO * DISKR SYSIN 1 (STEM SYSIN. FINIS)"
+
+   Call PrintHeader SYSIN.0' Line(s) read from file SYSIN:'
+   Say
+   Do i = 1 to SYSIN.0
+      Say right(i,6,'0')  strip(left(SYSIN.i,80),'T')
+      End
+
+   rc = trace(Debug)
+
+   If Phase1() = 0 Then Do
+      Call Phase2 1, Stmt.0
+      If Glb.CmdCnt = 0 Then Do
+         MAXCC = 12
+         Call PrintNoCMD
+         End
+      Call PerformCleanup
+      End
+
+   Call PrintEnd
+   Return MAXCC
+
+
+LoadSYSPARM:
+
+   CICSID.0 = 0
+   CICSID.IDs = ''
+
+   Signal Off Error
+
+   "EXECIO * DISKR SYSPARM 1 (STEM SYSPARM. FINIS)"
+
+   If RC = 0 Then Do
+      Do i = 1 to SYSPARM.0
+         SYSPARM.i = left(SYSPARM.i,72)
+         If SYSPARM.i = '' Then Iterate
+         If left(space(SYSPARM.i),1) = '*' Then Iterate
+         parse upper var SYSPARM.i id1 id2 .
+         CICSID.0 = CICSID.0 + 1
+         c = CICSID.0
+         CICSID.IDs = CICSID.IDs id1
+         CICSID.c = id2
+         End
+      End
+   Return
+
+
+Phase1:
+
+   n = 1
+   s = 0
+   Stmt.0.Exit = 0
+   Stmt.0.LVL.0 = n
+   Stmt.0.LVL.n.DO = 0
+   Stmt.0.LVL.n.IF = 0
+   Stmt.0.LVL.n.ELSE = 0
+
+   Do i = 1 to SYSIN.0
+      MAXCC = max(MAXCC, LASTCC)
+      Call GetNextLine
+
+      Select
+         When input = '' Then Iterate
+
+         When left(input,1) = '*' Then Iterate
+
+         When word1 = 'IF' Then Do
+            s = s + 1
+            Stmt.s.OPCODE = 'IF'
+            Stmt.s.LINENO = i
+            Stmt.s.CMDLINE = input
+            Stmt.s.THEN = s + 1
+            Stmt.s.ELSE = 0
+            Stmt.s.NEXT = 0
+            Call ParseIF(input)
+            Stmt.0.LVL.n.IF = s
+            Stmt.0.LVL.n.ELSE = 0
+            End
+
+         When word1 = 'ELSE' Then Do
+            If Stmt.0.LVL.n.IF = 0,
+             ! Stmt.0.LVL.n.ELSE = 1 Then Do
+               out.MSG = 'Unexpected ELSE found on line' i
+               Call PrintSyntaxError
+               LASTCC = 12
+               End
+            Stmt.0.LVL.n.ELSE = 1
+            d = Stmt.0.LVL.n.IF
+            Stmt.d.ELSE = s + 1
+
+            Parse Var input . v2
+            If v2 >< '' Then Do
+               SYSIN.i = v2
+               i = i - 1
+               Iterate
+               End
+            End
+
+         When word1 = 'DO' Then Do
+            s = s + 1
+            Stmt.s.OPCODE = 'DO'
+            Stmt.s.LINENO = i
+            Stmt.s.CMDLINE = input
+            Stmt.s.LAST = 0
+            n = n + 1
+            Stmt.0.LVL.0 = n            /* Save max index */
+            Stmt.0.LVL.n.DO = s
+            End
+
+         When word1 = 'END' Then Do
+            If Stmt.0.LVL.n.DO = 0 Then Do
+               out.MSG = 'Unexpected END found on line' i
+               Call PrintSyntaxError
+               LASTCC = 12
+               End
+            d = Stmt.0.LVL.n.DO
+            Stmt.d.LAST = s
+            Stmt.0.LVL.n.DO = 0
+            Call SetIF s
+            n = n - 1
+/*          Stmt.0.LVL.0 = n*/
+            End
+
+         Otherwise
+         LASTCC = ParseStmt()
+         d = Stmt.0.LVL.n.IF
+         If d > 0 Then Do
+            If s > Stmt.d.THEN Then Do
+               Stmt.d.NEXT = s /*+1*/
+               Stmt.0.LVL.n.IF = 0
+               Stmt.0.LVL.n.ELSE = 0
+               End
+            End
+         End
+      End
+
+   Stmt.0 = s
+   If trace() = 'I' ! SCAN = 'Y' Then Call PrintStem
+   If SCAN = 'Y' Then LASTCC = 4
+   MAXCC = max(MAXCC, LASTCC)
+   Return MAXCC
+
+
+SetIF: Procedure Expose Stmt. n
+   Parse Arg s
+   d = Stmt.0.LVL.n.IF
+   If d > 0 Then Do
+      Stmt.d.NEXT = s+1
+      Stmt.0.LVL.n.IF = 0
+      End
+   Return
+
+
+PrintStem: Procedure Expose Stmt.
+   ot = trace('O')
+   Do s = 1 To Stmt.0
+      sn = right(s,2,'0')
+      op = right(Stmt.s.OPCODE,8,' ')
+      Select
+          When Stmt.s.OPCODE = 'IF' Then Do
+             Say 'Stmt' sn  op'   'Stmt.s.THEN',',
+                                   Stmt.s.ELSE',',
+                                   Stmt.s.NEXT'     ',
+                                   Stmt.s.CMDLINE
+             End
+          When Stmt.s.OPCODE = 'DO' Then Do
+             Say 'Stmt' sn  op'   'Stmt.s.LAST
+             End
+          Otherwise
+          Say 'Stmt' sn  op'              'Stmt.s.CMDLINE
+          End
+       End
+   ct = trace(ot)
+   Return
+
+
+ParseStmt:
+
+   s = s + 1
+   Select
+      When abbrev('HELP', word1, 2) ! word1 = '?' Then Do
+         Stmt.s.OPCODE = 'HELP'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         End
+
+      When abbrev('RESETRC', word1, 5) Then Do
+         Stmt.s.OPCODE = 'RESETRC'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         End
+
+      When word1 = 'SET' Then Do
+         Stmt.s.OPCODE = 'SET'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Call ParseSET(input)
+         End
+
+      When abbrev('APPLID', word1, 4) Then Do
+         Stmt.s.OPCODE = 'APPLID'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Stmt.s.CID = VerifyCID(word2)
+         End
+
+      When word1 = 'EXIT' Then Do
+         Stmt.s.OPCODE = 'EXIT'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         End
+
+      When word1 = 'NOP' Then Do
+         Stmt.s.OPCODE = 'NOP'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         End
+
+      When word1 = 'EXCI' Then Do
+         Stmt.s.OPCODE = 'EXCI'
+         Stmt.s.LINENO = i
+         Parse Var input . input
+         Stmt.s.CMDLINE = translate(GetQString())
+         Call ParseEXCI(input)
+         End
+
+      When word1 = 'CEMT' ! word1 = 'CEDA' Then Do
+         Stmt.s.OPCODE = 'EXCI'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = translate(input)
+         Stmt.s.CID = ''
+         Stmt.s.OPTS = 'LIST'
+         End
+
+      When word2 = 'CEMT' ! word2 = 'CEDA' Then Do
+         Stmt.s.OPCODE = 'EXCI'
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = translate(subword(input,2))
+         Parse Var input Stmt.s.CID Command
+         Stmt.s.CID = VerifyCID(Stmt.s.CID)
+         Stmt.s.OPTS = 'LIST'
+         End
+
+      When word1 = 'EXEC' Then Do
+         Stmt.s.OPCODE = "AOM"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Stmt.s.TEXT.0 = 1
+         Parse Var input . Stmt.s.TEXT.1
+         End
+
+      When word1 = 'CMD' Then Do
+         Stmt.s.OPCODE = "CMD"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Stmt.s.TEXT.0 = 1
+         Parse Var input . input
+         Stmt.s.Text.1 = GetQString()
+         End
+
+      When word1 = 'RSM' Then Do
+         Stmt.s.OPCODE = "RSM"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Parse Var input . input
+         Stmt.s.RSMCMD  = translate(GetQString())
+         Call ParseRSM(input)
+         End
+
+      When word1 = 'TSO' Then Do
+         Stmt.s.OPCODE = "TSO"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Stmt.s.TEXT.0 = 1
+         Parse Var input . input
+         Stmt.s.Text.1 = GetQString()
+         End
+
+      When word1 = 'WTO' Then Do
+         p = s - 1
+         If Stmt.p.OPCODE = "WTO" Then Do
+            t = Stmt.p.TEXT.0 + 1
+            s = p
+            End
+         Else Do
+            Stmt.s.OPCODE = "WTO"
+            Stmt.s.LINENO = i
+            Stmt.s.CMDLINE = input
+            t = 1
+            End
+         Stmt.s.TEXT.0 = t
+         Parse Var input . input
+         Stmt.s.Text.t = GetQString()
+         End
+
+      When word1 = 'WTOR' Then Do
+         Stmt.s.OPCODE = "WTOR"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Stmt.s.TEXT.0 = 1
+         Parse Var input . input
+         Stmt.s.Text.1 = GetQString()
+         Call ParseWTOR(input)
+         End
+
+      When word1 = 'DOM' Then Do
+         Stmt.s.OPCODE = "DOM"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Call ParseDOM(input)
+         End
+
+      When word1 = 'SMS' Then Do
+         Stmt.s.OPCODE = "SMS"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Parse Var input . Stmt.s.SMSNO input
+         Stmt.s.SMSTEXT = GetQString()
+         End
+
+      When word1 = 'MAIL' Then Do
+         Stmt.s.OPCODE = "MAIL"
+         Stmt.s.LINENO = i
+         Stmt.s.CMDLINE = input
+         Stmt.s.TEXT.0 = 0
+         Call ParseMAIL
+         End
+
+      Otherwise Do
+         out.MSG = 'Invalid command found on line' i',' word1
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      End
+
+   MAXCC = max(MAXCC, LASTCC)
+   Return MAXCC
+
+
+VerifyCID: Procedure expose CICSID.
+
+   Parse Arg aCID
+
+   CID = ''
+   aCID = translate(aCID,' ',',')
+   Do i = 1 To words(aCID)
+      c = wordpos(word(aCID,i), CICSID.IDs)
+      If c > 0 Then CID = CID CICSID.c
+               Else CID = CID word(aCID,i)
+      End
+   Return space(CID)
+
+
+GetNextLine:
+   input = ''
+   cont = ''
+   Do i = i to SYSIN.0
+      If cont = '-' Then O = 'T'
+                    Else O = 'B'
+      input = input !! strip(left(SYSIN.i,72),O)
+      cont = right(input,1)
+      If cont = '+' ! cont = '-' Then Do
+         input = left(input,length(input)-1)
+         Iterate
+         End
+      Else Leave
+      End
+   Parse Upper Var input word1 word2 .
+   Return
+
+
+MustBeBlank:
+   Parse Arg String
+   If String >< '' Then Do
+      out.MSG = 'Invalid Keyword on line' i', found: ' CmdBuf
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+   Return
+
+
+ParseIF:
+
+   Parse Upper Arg CmdBuf
+   Parse Var CmdBuf . v1 v2 v3 v4 v5
+
+   Select
+      When v1 = 'MAXCC' Then Stmt.s.OP1 = 'MAXCC'
+      When v1 = 'LASTCC' Then Stmt.s.OP1 = 'LASTCC'
+      When v1 = 'REPLY' Then Do
+         Stmt.s.OP1 = 'REPLY'
+         p = s - 1
+         If Stmt.p.OPCODE = 'WTOR' Then Do
+            If wordpos(v3,Stmt.p.VALID) = 0 Then Do
+               out.MSG = 'Invalid value in IF command on line',
+                      i', expected: 'Stmt.p.VALID',  found:' v3
+               Call PrintSyntaxError
+               LASTCC = 12
+               End
+            End
+         Else Do
+            out.MSG = 'REPLY in IF command on line' i,
+                      'is invalid, no preceeding WTOR found'
+            Call PrintSyntaxError
+            LASTCC = 12
+            End
+         End
+      Otherwise
+      out.MSG = 'Syntax error in IF command on line' i,
+                ', expected: LASTCC, MAXCC, REPLY   found:' v1
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   If Stmt.s.OP1 >< 'REPLY' Then Do
+      If verify(v3, '0123456789') > 0 Then Do
+         out.MSG = 'Syntax error in IF command on line' i,
+                   ', integer not numeric     found:' v3
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      End
+   Stmt.s.OP2 = v3
+
+   Select
+      When v2 = 'EQ' ! v2 = '='  Then Stmt.s.OP = '='
+      When v2 = 'NE' ! v2 = '\=' Then Stmt.s.OP = '\='
+      When v2 = 'GT' ! v2 = '>'  Then Stmt.s.OP = '>'
+      When v2 = 'LT' ! v2 = '<'  Then Stmt.s.OP = '<'
+      When v2 = 'GE' ! v2 = '>=' Then Stmt.s.OP = '>='
+      When v2 = 'NG' ! v2 = '\>' Then Stmt.s.OP = '\>'
+      When v2 = 'LE' ! v2 = '<=' Then Stmt.s.OP = '<='
+      When v2 = 'NL' ! v2 = '\<' Then Stmt.s.OP = '\<'
+      Otherwise
+      out.MSG = 'Syntax error in IF command on line' i,
+                ', expected:',
+                'EQ or =, NE or \=, GT or >, LT or <,',
+                'GE or >=, NG or \>, LE or <=,',
+                'NL or \<   found:' v2
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   If v4 >< 'THEN' Then Do
+      out.MSG = 'Syntax error in IF command on line' i,
+                ', expected: THEN   found:' v4
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   If v5 >< '' Then Do
+      SYSIN.i = v5
+      i = i - 1
+      End
+   Return
+
+
+ParseSET:
+
+   Parse Upper Arg CmdBuf
+   Parse Var CmdBuf . v1 '=' v3 CmdBuf
+
+   Call MustBeBlank CmdBuf
+
+   Select
+      When v1 = 'APPLID' Then Do
+         Stmt.s.OP1 = v1
+         Stmt.s.VNAME = 'Glb.Cid'
+         End
+      When v1 = 'MAXCC' Then Do
+         Stmt.s.OP1 = v1
+         Stmt.s.VNAME = 'MAXCC'
+         End
+      When v1 = 'HOSTNAME' Then Do
+         Stmt.s.OP1 = v1
+         Stmt.s.VNAME = 'Glb.HostName'
+         End
+      When v1 = 'PORT' Then Do
+         Stmt.s.OP1 = v1
+         Stmt.s.VNAME = 'Glb.Port'
+         End
+      Otherwise
+      out.MSG = 'Syntax error in SET command on line' i,
+                ', expected: APPLID, HOSTNAME, PORT, MAXCC   found:' v1
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   Stmt.s.OP = '='
+
+   If v1 = 'MAXCC',
+    ! v1 = 'PORT' Then Do
+      If verify(v3, '0123456789') > 0 Then Do
+         out.MSG = 'Syntax error in SET command on line' i,
+                   ', value not numeric     found:' v3
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      End
+   If v1 = 'APPLID' Then Do
+      If strip(v3) >< '*' Then v3 = VerifyCID(v3)
+      End
+   Stmt.s.OP2 = v3
+
+   Return
+
+
+ParseRSM:
+
+/*
+     RSM 'RCF START DSNC' ENV(SY1) TIMEOUT(600) PROMPT(60 W)
+*/
+   Number   = "0123456789"
+   RemoteId = ""
+
+   Parse Upper Arg CmdBuf
+
+   Parse Var CmdBuf c1 "ENV(" Stmt.s.ENV ")" c2
+   CmdBuf = c1 c2
+   Parse Var CmdBuf c1 "TIMEOUT(" Stmt.s.TIMEOUT ")" c2
+   CmdBuf = c1 c2
+   Parse Var CmdBuf c1 "PROMPT(" c ")" c2
+   c = translate(c,' ',',')
+   Parse Var c Stmt.s.SECONDS Stmt.s.DEFAULT
+   CmdBuf = c1 c2
+
+   Call MustBeBlank CmdBuf
+
+   If Stmt.s.RSMCMD = '' Then Do
+      out.MSG = 'Missing Command in RSM command on line' i
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+   Parse Var Stmt.s.RSMCMD RCF activity resource .
+   Select
+      When activity = 'ACTIVATE' Then Nop
+      When activity = 'CHECK' Then Nop
+      When activity = 'INACTIVATE' Then Nop
+      When activity = 'PREDECESSOR' Then Nop
+      When activity = 'SHOW' Then Nop
+      When activity = 'START' Then Do
+         If Resource = '*' Then Do
+            out.MSG = 'START * is not supported'
+            Call PrintSyntaxError
+            LASTCC = 12
+            End
+         End
+      When activity = 'STATUS' Then Nop
+      When activity = 'STOP' Then Do
+         If Resource = '*' Then Do
+            out.MSG = 'STOP * is not supported'
+            Call PrintSyntaxError
+            LASTCC = 12
+            End
+         End
+      When activity = 'SUCCESSOR' Then Nop
+      When activity = 'DISABLE',
+         ! activity = 'INITIATE',
+         ! activity = 'LIST',
+         ! activity = 'MONITOR',
+         ! activity = 'NOMONITOR',
+         ! activity = 'PURGE',
+         ! activity = 'RECOVERY',
+         ! activity = 'REFRESH',
+         ! activity = 'SCHEDULE',
+         ! activity = 'SET',
+         ! activity = 'TERMINATE',
+         ! activity = 'TRAPGROUP' Then Do
+         out.MSG = 'Invalid or unsupported RSM command on line' i,
+                   ', found:' activity
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      Otherwise
+      out.MSG = 'Invalid or unsupported RSM command on line' i,
+                ', found:' activity
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   If Stmt.s.TIMEOUT >< '' Then Do
+      If verify( Stmt.s.TIMEOUT, Number) > 0 Then Do
+         out.MSG = 'Invalid TIMEOUT value in RSM command on line' i,
+                   ', expected: numeric value   found:' Stmt.s.TIMEOUT
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      If Stmt.s.TIMEOUT > 1800 Then Do
+         out.MSG = 'Invalid TIMEOUT value in RSM command on line' i,
+                   ', expected: 0 <= Timeout < 1800   found:',
+                   Stmt.s.TIMEOUT
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      End
+   /* Else Stmt.s.TIMEOUT = 600    this is the default if no timeout
+                                   value can be retrieved from RSM
+                                   variables !! */
+
+   If Stmt.s.SECONDS = '' Then Stmt.s.SECONDS = 0
+   Else Do
+      If verify( Stmt.s.SECONDS, Number) > 0 Then Do
+         out.MSG = 'Invalid PROMPT value in RSM command on line' i,
+                   ', expected: numeric value   found:' Stmt.s.SECONDS
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      If Stmt.s.SECONDS < 0,
+       & (Stmt.s.SECONDS < 5 ! Stmt.s.SECONDS > 3600),
+      Then Do
+         out.MSG = 'Invalid PROMPT value in RSM command on line' i,
+                   ', expected: 0, or 5 < seconds < 3600   found:',
+                   Stmt.s.SECONDS
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      End
+
+   Select
+      When abbrev('YES', Stmt.s.DEFAULT, 1 ) Then Stmt.s.DEFAULT = 'Y'
+      When abbrev('NO', Stmt.s.DEFAULT, 1 ) Then Stmt.s.DEFAULT = 'N'
+      When abbrev('WAIT', Stmt.s.DEFAULT, 1 ) Then Stmt.s.DEFAULT = 'W'
+      When Stmt.s.DEFAULT = '' Then Stmt.s.DEFAULT = 'Y'
+      Otherwise
+      out.MSG = 'Invalid PROMPT value in RSM command on line' i,
+                ', expected: YES, NO, or WAIT   found:' Stmt.s.DEFAULT
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   Return 0
+
+
+ParseEXCI:
+
+/*
+     EXCI 'text' APPLID(cicsid)
+*/
+
+   Parse Upper Arg CmdBuf
+
+   Parse Var CmdBuf c1 "APPLID(" Stmt.s.CID ")" c2
+   CmdBuf = c1 c2
+   Parse Var CmdBuf c1 "OPTIONS(" Stmt.s.OPTS ")" c2
+   CmdBuf = c1 c2
+
+   Call MustBeBlank CmdBuf
+
+   If strip(Stmt.s.CID) = '*' Then Do
+   /* Stmt.s.CID = ''
+      Do c = 1 to CICSID.0
+         Stmt.s.CID = Stmt.s.CID CICSID.c
+         End*/
+      End
+   Else Stmt.s.CID = VerifyCID(Stmt.s.CID)
+
+   Stmt.s.OPT.LIST = 1
+   Do w = 1 to words(Stmt.s.OPTS)
+      word = word(Stmt.s.OPTS,w)
+      Select
+         When abbrev('LIST', word, 1 ) Then Stmt.s.OPT.LIST = 1
+         When abbrev('NOLIST', word, 3 ) Then Stmt.s.OPT.LIST = 2
+         Otherwise
+         out.MSG = 'Invalid option found in EXCI command on line' i,
+                   ', expected: LIST, NOLIST   found:' word
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      End
+   Stmt.s.OPTS = ''
+   Stmt.s.OPTS = Stmt.s.OPTS word('LIST NOLIST',Stmt.s.OPT.LIST)
+
+   Parse Var Stmt.s.CMDLINE Trx .
+   Select
+      When Trx = 'CEMT' Then Nop
+      When Trx = 'CEDA' Then Nop
+      When Trx = 'U7SVC' Then Nop
+      Otherwise
+      out.MSG = 'Invalid transaction found in EXCI command on line' i,
+                ', expected: CEMT, CEDA, U7SVC   found:' Trx
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   Return 0
+
+
+ParseWTOR:
+
+/*
+     WTOR 'text' TIMEOUT(60 reply) VALID(aaa bbb ccc)
+*/
+   Number   = "0123456789"
+
+   Parse Upper Arg CmdBuf
+
+   Parse Var CmdBuf c1 "TIMEOUT(" Stmt.s.SECONDS Stmt.s.DEFAULT ")" c2
+   CmdBuf = c1 c2
+   Parse Var CmdBuf c1 "VALID(" Stmt.s.VALID ")" c2
+   CmdBuf = c1 c2
+
+   Call MustBeBlank CmdBuf
+
+   If Stmt.s.SECONDS = '' Then Stmt.s.SECONDS = 600
+   If verify( Stmt.s.SECONDS, Number) > 0 Then Do
+      out.MSG = 'Invalid TIMEOUT value in WTOR command on line' i,
+                ', expected: numeric value   found:' Stmt.s.SECONDS
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+   If Stmt.s.SECONDS < 5,
+    ! Stmt.s.SECONDS > 1800 Then Do
+      out.MSG = 'Invalid TIMEOUT value in WTOR command on line' i,
+                ', expected: 5 <= Timeout < 1800   found:',
+                Stmt.s.SECONDS
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   If Stmt.s.VALID = '' Then Stmt.s.VALID = Stmt.s.DEFAULT
+   If Stmt.s.VALID = '' Then Stmt.s.VALID = 'U'
+   Else If wordpos(Stmt.s.DEFAULT, Stmt.s.VALID) = 0 Then Do
+      out.MSG = 'Invalid default reply in WTOR command on line' i,
+                ', expected: 'Stmt.s.VALID'   found:' Stmt.s.DEFAULT
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   If Stmt.s.DEFAULT = '' Then Stmt.s.DEFAULT = word(Stmt.s.VALID, 1)
+
+   Return 0
+
+
+ParseDOM:
+
+/*
+     DOM DELAY(seconds)
+*/
+   Number   = "0123456789"
+
+   Parse Upper Arg CmdBuf
+
+   Parse Var CmdBuf . c1 "DELAY(" Stmt.s.DELAY ")" c2
+   CmdBuf = c1 c2
+
+   Call MustBeBlank CmdBuf
+
+   Stmt.s.DELAY = strip(Stmt.s.DELAY)
+   If Stmt.s.DELAY = '' Then Stmt.s.DELAY = 0
+   If verify( Stmt.s.DELAY, Number) > 0 Then Do
+      out.MSG = 'Invalid DELAY value in DOM command on line' i,
+                ', expected: numeric value   found:' Stmt.s.DELAY
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+   If Stmt.s.DELAY > 1800 Then Do
+      out.MSG = 'Invalid DELAY value in DOM command on line' i,
+                ', expected: 0 <= DELAY < 1800   found:',
+                Stmt.s.DELAY
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   Return 0
+
+
+ParseMAIL:
+
+/*
+     MAIL
+     FROM:
+     TO:
+     CC:
+     BCC:
+     SUBJECT:
+     text line
+     text line
+     .
+*/
+   Do i = i+1 to SYSIN.0
+      MAXCC = max(MAXCC, LASTCC)
+      Call GetNextLine
+
+      Select
+         When input = '' & i > SYSIN.0 Then Iterate
+         When left(input,1) = '*' Then Iterate
+
+         When word1 = 'FROM:' Then Do
+            Parse Var input . Stmt.s.MAILFROM
+            End
+
+         When word1 = 'TO:' Then Do
+            Parse Var input . Stmt.s.MAILTO
+            End
+
+         When word1 = 'CC:' Then Do
+            Parse Var input . Stmt.s.MAILCC
+            End
+
+         When word1 = 'BCC:' Then Do
+            Parse Var input . Stmt.s.MAILBCC
+            End
+
+         When word1 = 'SUBJECT:' Then Do
+            Parse Var input . Stmt.s.SUBJECT
+            End
+
+         When word1 = '.' Then Do
+            If Stmt.s.MAILFROM = '' Then,
+               Stmt.s.MAILFROM = space('AOBATCH.'Glb.TIOCNJOB'.',
+                                        Glb.TIOCPSTN'.'Glb.TIOCJSTN,
+                                       '@AUA.COM',0)
+            Leave
+            End
+
+         Otherwise
+         t = Stmt.s.TEXT.0 + 1
+         Stmt.s.TEXT.t = input
+         Stmt.s.TEXT.0 = t
+         End
+      End
+   Return 0
+
+
+GetQString:
+
+   /* extracts a QSTRING from Variable "input" */
+
+   String = ''
+   input = strip(input)
+   dlm = left(input,1)
+   If dlm = "'" ! dlm = '"' Then Do
+      dlm1 = 0
+      Do p = 2 to length(input)
+         If substr(input,p,1) = dlm Then Do
+            If dlm1 = 0 Then Do
+               dlm1 = 1
+               Iterate
+               End
+            End
+         Else Do
+            If dlm1 = 1 Then Leave
+            End
+         String = String !! substr(input,p,1)
+         dlm1 = 0
+         End
+      If dlm1 = 0 Then Do
+         out.MSG = 'Mis-matched delimiter in',
+                    Stmt.s.OPCODE,
+                   'command on line' Stmt.s.LINENO
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      input = substr(input,p)
+      End
+   Else Do
+      out.MSG = 'Invalid delimiter in',
+                 Stmt.s.OPCODE,
+                'command on line' Stmt.s.LINENO,
+                ', expected: '' or "   found:' dlm
+      Call PrintSyntaxError
+      LASTCC = 12
+      End
+
+   Return String
+
+
+VerifyCC: Procedure expose LASTCC MAXCC REPLY
+
+   Parse arg op1 op op2
+   Interpret "If" op1 op "value('op2') Then c = 1; Else c = 0"
+   Return c
+
+
+SetValue: Procedure expose Glb. MAXCC
+
+   Parse arg op1 op op2
+   old = value(op1, op2)
+   Return old
+
+
+SortXCFGroup: Procedure expose PLXQUERY.
+
+   If PLXQUERY.0 < 2 Then Return
+   Do c = 1 to PLXQUERY.0
+
+      min.0 = c
+      min.1 = subword(PLXQUERY.c,1,1)
+      min.2 = PLXQUERY.c
+
+      Do i = c+1 to PLXQUERY.0 Until c+1 = PLXQUERY.0
+         If subword(PLXQUERY.i,1,1) < min.1 Then Do
+            min.0 = i
+            min.1 = subword(PLXQUERY.i,1,1)
+            min.2 = PLXQUERY.i
+            End
+         End
+
+      /* swap current With lowest */
+      If min.0 > c Then Do
+         a = PLXQUERY.c
+         PLXQUERY.c = min.2
+         i = min.0
+         PLXQUERY.i = a
+         End
+      End
+
+   Return
+
+
+GetActiveCicsIds:
+
+   Call PerformPLXQUERY
+   Call SortXCFGroup
+   CIDs = ''
+   Do p = 1 To PLXQUERY.0
+      Parse Var PLXQUERY.p xcfmbr status system .
+      If status = 'ACTIVE' Then CIDs = CIDs xcfmbr
+      End
+   Return space(CIDs)
+
+
+Phase2: Procedure expose Glb. Src. Stmt. MAXCC LASTCC SOCKET. n
+
+   Parse arg lbound, hbound .
+   If arg(2,'O') Then hbound = lbound
+
+   If trace() = 'I' Then Say 'Phase2' lbound'-'hbound
+
+   Do s = lbound to hbound
+      Select
+         When Stmt.s.OPCODE = 'IF' Then Do
+            c = VerifyCC(Stmt.s.OP1 Stmt.s.OP Stmt.s.OP2)
+            Call PrintIf
+            If c = 1 Then Do
+               Call Phase2 s+1
+               If Stmt.0.Exit = 1 Then Leave
+               If Stmt.s.ELSE > 0 Then Call PrintElse
+               End
+            Else Do
+               If Stmt.s.ELSE > 0 Then Do
+                  Call PrintElse
+                  Call Phase2 Stmt.s.ELSE
+                  If Stmt.0.Exit = 1 Then Leave
+                  End
+               End
+            If Stmt.s.NEXT > 0 Then s = Stmt.s.NEXT - 1
+                               Else s = hbound
+            End
+
+         When Stmt.s.OPCODE = 'DO' Then Do
+            Call PrintDo
+            n = n + 1
+            Call Phase2 s+1, Stmt.s.LAST
+            If Stmt.0.Exit = 1 Then Leave
+            Call PrintEndDo
+            s = Stmt.s.LAST + 1
+            n = n - 1
+            End
+
+         When Stmt.s.OPCODE = 'EXIT' Then Do
+            Stmt.0.Exit = 1
+            Call PrintExit
+            Leave
+            End
+
+         Otherwise
+         Call ExecuteStmt s
+         End
+
+      MAXCC = max(MAXCC, LASTCC)
+      End
+
+   MAXCC = max(MAXCC, LASTCC)
+   If trace() = 'I' Then Say 'Phase2' lbound'-'hbound 'Exit'
+   Return
+
+
+ExecuteStmt:
+
+   Parse Arg s
+
+   If trace() = 'I' Then,
+   Say left('Exec',15) s subword(Stmt.s.CMDLINE,1,8)
+
+   Glb.CmdCnt = Glb.CmdCnt + 1
+
+   Select
+      When Stmt.s.OPCODE = 'HELP' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         Call PrintHelp
+         LASTCC = 0
+         End
+
+      When Stmt.s.OPCODE = 'RESETRC' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         Call PrintReset
+         LASTCC = 0
+         MAXCC = 0
+         End
+
+      When Stmt.s.OPCODE = 'SET' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+
+         If Stmt.s.OP1 = 'HOSTNAME',
+          ! Stmt.s.OP1 = 'PORT' Then Call PerformCleanup
+
+         If Stmt.s.OP1 = 'APPLID',
+          & Stmt.s.OP2 = '*' Then Stmt.s.OP2 = GetActiveCicsIds()
+
+         OldValue = SetValue(Stmt.s.VNAME Stmt.s.OP Stmt.s.OP2)
+         Call PrintSet
+         End
+
+      When Stmt.s.OPCODE = 'NOP' Then Do
+         Call PrintNop
+         End
+
+      When Stmt.s.OPCODE = 'APPLID' Then Do
+         Glb.Cid = Stmt.s.CID
+         Glb.cCid = Glb.Cid
+         Call PrintHeader Stmt.s.CMDLINE, Glb.Cid
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformEXCI(Stmt.s.CID, Stmt.s.CMDLINE, '')
+         End
+
+      When Stmt.s.OPCODE = 'EXCI' Then Do
+         If Stmt.s.CID = '' Then Do
+            If Glb.Cid >< '' Then Stmt.s.CID = Glb.CID
+            Else Do
+               Call PrintHeader Stmt.s.CMDLINE, ''
+               out.MSG = 'No CICS Applid available for ',
+                          word(Stmt.s.CMDLINE,1) 'Command'
+               Call PrintSyntaxError
+               LASTCC = 12
+               End
+            End
+         If Stmt.s.CID = '*' Then Do
+            Stmt.s.CID = GetActiveCicsIds()
+            If Stmt.s.CID = '' Then Do
+               Call PrintHeader Stmt.s.CMDLINE, ''
+               out.MSG = 'No CICS is currently active '
+               LASTCC = 0
+               End
+            End
+         Do c = 1 To words(Stmt.s.CID)
+            Glb.cCID = word(Stmt.s.CID,c)
+            Call PrintHeader Stmt.s.CMDLINE, Glb.cCid
+            If SecurityCheck(s) = 0 Then,
+               LASTCC = PerformEXCI(Glb.cCID,,
+                                    Stmt.s.CMDLINE,,
+                                    Stmt.s.OPTS)
+            MAXCC = max(MAXCC, LASTCC)
+            Call PrintTrailer
+            End
+         End
+
+      When Stmt.s.OPCODE = 'AOM' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformAOM()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'CMD' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformCMD()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'RSM' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformRSM()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'TSO' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         LASTCC = PerformTSO()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'U7SVC' Then Do
+         Glb.Cid = Stmt.s.CID
+         Glb.cCid = Glb.Cid
+         Call PrintHeader Stmt.s.CMDLINE, Glb.Cid
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformEXCI(Stmt.s.CID, Stmt.s.CMDLINE, '')
+         End
+
+      When Stmt.s.OPCODE = 'WTO' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformWTO()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'WTOR' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformWTOR()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'DOM' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformDOM()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'SMS' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformSMS()
+         Call PrintTrailer
+         End
+
+      When Stmt.s.OPCODE = 'MAIL' Then Do
+         Call PrintHeader Stmt.s.CMDLINE
+         If SecurityCheck(s) = 0 Then,
+            LASTCC = PerformMAIL()
+         Call PrintTrailer
+         End
+
+      Otherwise Do
+         Call PrintHeader input
+         out.MSG = 'Error in Phase 2,',
+                   'Command not recognized:' Stmt.s.OPCODE
+         Call PrintSyntaxError
+         LASTCC = 12
+         End
+      End
+
+   MAXCC = max(MAXCC, LASTCC)
+   Return
+
+
+SecurityCheck:
+
+   Parse Arg s
+   LASTCC = 0
+   Entity = 'AOBATCH.'Stmt.s.OPCODE
+   Select
+      When Stmt.s.OPCODE = 'APPLID' Then Do
+         Entity = 'AOBATCH.EXCI.'Stmt.s.CID'.APPLID'
+         End
+      When Stmt.s.OPCODE = 'CMD' Then Do
+         Entity = Entity'.'word(Stmt.s.CMDLINE,1)
+         End
+      When Stmt.s.OPCODE = 'EXCI' Then Do
+         Entity = Entity'.'Glb.cCID'.'word(Stmt.s.CMDLINE,1)
+         End
+      When Stmt.s.OPCODE = 'AOM' Then Do
+         Entity = 'AOBATCH.EXEC.'word(Stmt.s.CMDLINE,2)
+         End
+      When Stmt.s.OPCODE = 'MAIL' Then Nop
+      When Stmt.s.OPCODE = 'RSM' Then Do
+         /* AOBATCH.RSM.STOP.resource */
+         Entity = Entity'.'word(Stmt.s.RSMCMD,2)'.'word(Stmt.s.RSMCMD,3)
+         End
+      When Stmt.s.OPCODE = 'SMS' Then Nop
+      When Stmt.s.OPCODE = 'WTO' Then Nop
+      When Stmt.s.OPCODE = 'WTOR' Then Do
+         End
+      Otherwise
+      Entity = ''
+      End
+
+   If Entity = '' Then LASTCC = 0
+   Else Do
+      Signal Off Error
+      "RACHECK NOMSG CLASS(FACILITY) ENTITY("Entity") ACCESS(READ)"
+      LASTCC = RC
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+      Select
+         When LASTCC = -3 Then Do
+            Say
+            Say 'AO/Batch is not running in TSO/E Environment!'
+            LASTCC = 20
+            Signal StopProcessing
+            End
+         When LASTCC = 4 Then Do
+            Say
+            Say 'AO/Batch Security warning'
+            Say 'CLASS(FACILITY) PROFILE('Entity') is not protected'
+            LASTCC = 0
+            End
+         When LASTCC >= 8 Then Do
+            Say
+            Say 'AO/Batch Security violation'
+            Say '         User' USERID() 'has insufficient authority',
+                'to CLASS(FACILITY) PROFILE('Entity')'
+            Say 'AO/Batch Request failed,  ',
+                'RC('LASTCC', 'SYSRACFRC', 'SYSRACFRS')'
+            End
+         Otherwise
+         End
+      End
+   Return LASTCC
+
+
+PrintHeader:
+   Parse arg Command, .
+   If arg(2,'E') Then Glb.cCID = arg(2)
+   Say copies('_',131)
+   line = 'AO/Batch from System Automation, by Christian Kulovits'
+   line = right(line, 131)
+   line = overlay(date() time(), line, 1)
+   If Stmt.s.OPCODE = 'EXCI',
+    ! Stmt.s.OPCODE = 'APPLID' Then Do
+      If Glb.cCID >< '' Then,
+      line = overlay('Applid( 'left(Glb.cCID,8)' )', line, 25)
+      End
+   If n > 0 Then indent = right(n,2,'0') copies(' ',n * 3)
+            Else indent = copies(' ',8)
+   Say line
+   Say
+   If s > 0 Then indent = right(Stmt.s.LINENO,6,'0') indent
+   bindent = copies(' ',length(indent))
+   Say indent !! Command
+   Return
+
+PrintTrailer:
+   Say
+   Say 'AO/Batch Request completed, RC('LASTCC')'
+   Return
+
+PrintEnd:
+   Say
+   Say 'AO/Batch from System Automation ended with',
+       'RC('MAXCC')'
+   Return
+
+PrintStop:
+   Say
+   Say 'AO/Batch from System Automation ended abnormally with',
+       'RC('MAXCC')'
+   Return
+
+PrintNoCMD:
+   Say
+   Say 'No command processed, RC('MAXCC')'
+   Return
+
+PrintAppl:
+   Parse Var out.1 l +2 v1 +8 v2 +4 v3 +6 v4 +8 v5 +8 v6 +4 v7 +6 .
+   Say
+   Say 'CICS Application ID is now set to' Glb.cCid
+   Say
+   Say '     Running on System:' v1 '  Level' v3 '   SMF Id:' v2
+   Say
+   Say '               JobName:' v4
+   Say '           Cics Applid:' v5 '  Level' v7 '    Sysid:' V6
+   Say
+   If Glb.HostName >< v1 Then Do
+      OldValue = SetValue('Glb.HostName' '=' v1)
+      Say '     HOSTNAME changed from' OldValue 'to' v1
+      End
+   Return
+
+
+PrintU7svc:
+   Return
+
+
+PrintCemt:
+   If left(out.1,length(in.1)) = in.1 Then Do
+      Say 'No response received'
+      MAXCC = 8
+      Return
+      End
+
+   NL = '15'x
+   Parse Var out.1 sf1 3 sf2 5 sf3 7 .
+   TR.Length = c2d(sf1)
+   TR.MsgCount = c2d(sf2)
+   TR.Severity = c2d(sf3)
+   Say
+   Say Trx 'Translate Stage:' right(TR.MsgCount,5),
+       'Message(s),  Severity('Tr.Severity')'
+   If TR.MsgCount > 0 Then Do
+      TR.Msgs = substr(substr(out.1,7,TR.Length-6),2)
+      Do Until TR.Msgs = ''
+         Parse Var TR.Msgs line (NL) TR.Msgs
+         Say line
+         End
+      End
+
+   If TR.Severity < 8 ! (Trx = 'CEMT' & TR.Severity < 12) Then Do
+      out.1 = substr(out.1,TR.Length+1)
+      Parse Var out.1 sf1 3 sf2 5 sf3 7 .
+      EX.Length = c2d(sf1)
+      EX.ResourceCount = c2d(sf2)
+      EX.ErrorCode = c2d(sf3)
+      Say Trx ' Execute Stage:' right(EX.ResourceCount,5),
+          'Resource(s), Last Error('EX.ErrorCode')  ',
+           DFHEIMDS(EX.ErrorCode)
+      Say
+      If EX.Length > 6 Then Do
+         EX.Msgs = substr(substr(out.1,7,EX.Length-6),2)
+         If wordpos('LIST',Option) > 0 Then Do Until EX.Msgs = ''
+            Parse Var EX.Msgs line (NL) EX.Msgs
+            Say line
+            End
+         End
+      If EX.ErrorCode > 0 Then EX.Severity = 8
+                          Else EX.Severity = 0
+      MAXCC = max(TR.Severity, EX.Severity)
+      End
+   Else MAXCC = TR.Severity
+   Return
+
+PrintReset:
+   Say
+   Say 'RESETRC done, highest Return Code was RC('MAXCC')'
+   Return
+
+PrintSet:
+   Say
+   Say 'SET done,' Stmt.s.OP1 "changed from '"OldValue"'",
+                                        "to '"Stmt.s.OP2"'"
+   Return
+
+PrintExit:
+   s = s + 1
+   Say
+   Say indent !! 'EXIT'
+   Say
+   Say 'AO/Batch processing stopping, MAXCC('MAXCC')'
+   Return
+
+PrintIf:
+   indent = right(Stmt.s.LINENO,6,'0'),
+            right(n,2,'0') copies(' ',n * 3)
+   Say
+   Say indent !! 'IF 'Stmt.s.OP1'('value(stmt.s.OP1)')' Stmt.s.OP,
+                      Stmt.s.OP2 'THEN'
+   Return
+
+PrintElse:
+   indent = right(Stmt.s.ELSE,6,'0'),
+            right(n,2,'0') copies(' ',n * 3)
+   Say
+   Say indent !! 'ELSE'
+   Return
+
+PrintNop:
+   indent = right(Stmt.s.LINENO,6,'0'),
+            right(n,2,'0') copies(' ',n * 3)
+   Say indent !! Stmt.s.CMDLINE
+   Return
+
+PrintDo:
+   indent = right(Stmt.s.LINENO,6,'0'),
+            right(n,2,'0') copies(' ',n * 3)
+   Say indent !! 'DO'
+   Return
+
+PrintEndDo:
+   indent = right(Stmt.s.LAST,6,'0'),
+            right(n,2,'0') copies(' ',n * 3)
+   Say indent !! 'END'
+   Return
+
+PrintHelp:
+   HelpLine = 0
+   Do i = 1 To sourceline()
+      Line = sourceline(i)
+      If HelpLine = 1 Then Do
+         If wordpos('</help>', Line) > 0 Then Leave
+         Say strip(Line, 'Trailing')
+         End
+      Else Do
+         If wordpos('<help>', Line) > 0 Then Do
+            HelpLine = 1
+            Iterate
+            End
+         End
+      End
+   If HelpLine = 0 Then Do
+      Say 'Sorry, no help is currently available !'
+      Say
+      End
+   Return
+
+PrintSyntaxError:
+
+   Say
+   Say strip(out.MSG)
+   Return
+
+PrintEXCIError:
+
+   Say
+   Say 'External CICS Interface request failed,  ' strip(out.MSG)
+   Say
+   Say 'Application:' cs.applid
+   Say '    Program:' cs.prog
+   Say 'Transaction:' cs.tran
+   Say '     Userid:' cs.userid
+   Say
+   Say '     Diagnose Data:' space(rcc)
+   Say '  EXCI Flow Status:' out.DIDFLOW
+   v = strip(out.AC,,'0')
+   If symbol('RXDPL.RCMAP.'v) = 'VAR' Then Do
+      v = substr(RXDPL.RCMAP.v,7)
+      v = translate(v,' ','_')
+      End
+   Else v = ''
+   Say '  EXCI Reason Code:' out.AC '    ' v
+   v = strip(out.RESP,,'0')
+   If symbol('RXDPL.RCMAP.'v) = 'VAR' Then Do
+      v = substr(RXDPL.RCMAP.v,7)
+      v = translate(v,' ','_')
+      End
+   Else v = ''
+   Say '  EXEC Return Code:' out.RESP '    ' v
+   Say '  EXEC Reason Code:' out.RESP2
+   Say '  EXEC  Abend Code:' out.ABEND
+   Return
+
+DFHEIMDS: Procedure
+   Parse Arg RC
+   MSG.0   = ''
+   MSG.1   = 'NOT FOUND'
+   MSG.2   = 'CLASS NOT FOUND'
+   MSG.3   = 'Error'
+   MSG.4   = 'BEGINS With DFH'
+   MSG.5   = 'CHANGE INVALID'
+   MSG.6   = 'CANNOT NEWCOPY'
+   MSG.7   = 'NOT AUTHORIZED'
+   MSG.8   = 'OPTION CONFLICT'
+   MSG.9   = 'PRIORITY > 255'
+   MSG.10  = 'NOT FOR CONSOLE'
+   MSG.11  = 'PROGRAM NOT FOUND'
+   MSG.12  = 'BROWSE Error'
+   MSG.13  = 'INVALID ATI / TTI'
+   MSG.14  = 'IS NOT INTRA'
+   MSG.15  = 'OPEN/SWITCH FAIL'
+   MSG.16  = 'SDUMP BUSY'
+   MSG.17  = 'NOT SUCCESSFUL'
+   MSG.18  = '0 > TRIGGER > 32767'
+   MSG.19  = 'NOT FOR INDIRECT'
+   MSG.20  = '0 > MAXIMUM > 999'
+   MSG.21  = 'IS NOT EXTRA'
+   MSG.22  = 'OPEN/CLOSE FAILED'
+   MSG.23  = 'SDUMP SUPPRESSED'
+   MSG.24  = 'BEGINS With C'
+   MSG.25  = 'JACD I/O Error'
+   MSG.26  = 'JACD LOGIC Error'
+   MSG.27  = 'NOT FOR SMF'
+   MSG.28  = 'ALREADY EXISTS'
+   MSG.29  = 'CATALOG I/O Error'
+   MSG.30  = '32 > MAXTASKS > 999'
+   MSG.31  = 'NOT FOR REMOTE'
+   MSG.32  = 'NOSTG DSALIMIT'
+   MSG.33  = '0 > AGING > 65535'
+   MSG.34  = 'AKP NOT IN SYSTEM'
+   MSG.35  = 'MAXTASK < AMAXTASK'
+   MSG.36  = 'NOT IN SYSTEM'
+   MSG.37  = 'ENA/DISA FAILED'
+   MSG.38  = '200 > AKP > 65535'
+   MSG.39  = 'CATALOG FULL'
+   MSG.40  = '2M > DSALIMIT > 16MB'
+   MSG.41  = '1 > MAXACTIVE > 999'
+   MSG.42  = 'INVALID DUMPCODE'
+   MSG.43  = 'FAILING'
+   MSG.44  = '500 > RUN. > 2700000'
+   MSG.45  = '100 > TIME > 3600000'
+   MSG.46  = 'BAD TRANSACTION CLASS'
+   MSG.47  = 'TIME < SCANDELAY'
+   MSG.48  = 'CEILING REACHED'
+   MSG.49  = '1 > MROBATCH > 255'
+   MSG.50  = '10M > EDSALIMIT > 1G'
+   MSG.51  = 'CLOSE FAILED'
+   MSG.52  = 'NOT FOR BDAM'
+   MSG.53  = 'CLOCK INOPERATIVE'
+   MSG.54  = 'NOT VALID VTAM'
+   MSG.55  = 'NOT FOR PATH'
+   MSG.56  = 'OPEN FILE'
+   MSG.57  = 'BEING CLOSED'
+   MSG.58  = 'BEING IMMCLOSED'
+   MSG.59  = '0 > SCANDELAY > 5000'
+   MSG.60  = 'NOT FOR SNASVCMG'
+   MSG.61  = 'NOT FOR THIS TASK'
+   MSG.62  = 'NOT FOR YOUR TERM'
+   MSG.63  = 'NOT FOR YOUR CU'
+   MSG.64  = 'NOT FOR YOUR LINE'
+   MSG.65  = 'Queue IS DISABLED'
+   MSG.66  = 'NOSTG EDSALIMIT'
+   MSG.67  = 'PARTIAL DUMP'
+   MSG.68  = 'DDNAME NOT FOUND'
+   MSG.69  = 'BEING ACQUIRED'
+   MSG.70  = 'BEING FORCECLOSED'
+   MSG.71  = 'NOT FOR HOLD PROG'
+   MSG.72  = 'LOAD FAILED'
+   MSG.73  = 'SDUMP FAILED'
+   MSG.74  = 'NOT CLOSED'
+   MSG.75  = 'NOT DISABLED'
+   MSG.76  = 'CLOSE REQUESTED'
+   MSG.77  = 'BEING OPENED'
+   MSG.78  = 'BEING UNENABLED'
+   MSG.79  = 'BEING DISABLED'
+   MSG.80  = 'READY FOR RECOVER'
+   MSG.81  = 'READY FOR DUMP'
+   MSG.82  = 'START/SWITCH FAIL'
+   MSG.83  = 'DLI NOT ACTIVE'
+   MSG.84  = 'INVALID INTERVAL'
+   MSG.85  = 'OUT & ACQ INVALID'
+   MSG.86  = 'SEE MSG DFH3768'
+   MSG.87  = 'SEE MSG DFH3786'
+   MSG.88  = 'NOT FOR MAPSET'
+   MSG.89  = 'SEE MSG DFH3771'
+   MSG.90  = 'NOT FOR PARTITION'
+   MSG.91  = 'SEE MSG DFH3773'
+   MSG.92  = 'SEE MSG DFH3787'
+   MSG.93  = 'SEE MSG DFH3775'
+   MSG.94  = 'SEE MSG DFH3776'
+   MSG.95  = 'SEE MSG DFH3777'
+   MSG.96  = 'SEE MSG DFH3778'
+   MSG.97  = 'SEE MSG DFH3779'
+   MSG.98  = 'SEE MSG DFH3780'
+   MSG.99  = 'SEE MSG DFH3781'
+   MSG.100 = 'SEE MSG DFH3791'
+   MSG.101 = 'ONLY FOR VTAM'
+   MSG.102 = 'GOING OUT'
+   MSG.103 = 'SPECIFY NUMBER'
+   MSG.104 = 'NUMBER Error'
+   MSG.105 = 'NEGPOLL INVALID'
+   MSG.106 = '> 20000'
+   MSG.107 = 'INVALID ENDOFDAY'
+   MSG.108 = 'MAX ! SHUTDOWN'
+   MSG.109 = 'LINE DCB NOT OPEN'
+   MSG.110 = 'JOURNAL NOT FOUND'
+   MSG.111 = 'SET FAILED'
+   MSG.112 = 'REMOVE FAILED'
+   MSG.113 = 'REQUEST FAILED'
+   MSG.114 = 'FILECOUNT > 0'
+   MSG.115 = 'NOT OPEN'
+   MSG.116 = 'BACKOUT FAILED'
+   MSG.117 = 'DAT X NOT READY'
+   MSG.118 = '> MAXIMUM'
+   MSG.119 = 'NOT LUC'
+   MSG.120 = 'PREV IRLM CLEANUP'
+   MSG.121 = 'NO LOCAL DLI'
+   MSG.122 = 'CONNECTION NOT ACQD'
+   MSG.123 = 'IRLM REQUEST FAIL'
+   MSG.124 = 'IN PROGRESS'
+   MSG.125 = 'IRLM NOT UP YET'
+   MSG.126 = 'NO IRLM SUPPORT'
+   MSG.127 = 'ALREADY CONNECTED'
+   MSG.128 = 'RESOURCE MISSING'
+   MSG.129 = 'STATS MISSING'
+   MSG.130 = 'IS SIT PARAMETER'
+   MSG.131 = 'CANNOT LOAD PLT'
+   MSG.132 = 'ALREADY EXISTS'
+   MSG.133 = 'NO DATASET'
+   MSG.134 = 'DLI I/F Error'
+   MSG.135 = 'PURGE FAILED'
+   MSG.136 = 'FILE IN USE'
+   MSG.137 = 'ONLY FOR BDAM'
+   MSG.138 = 'STOPPED'
+   MSG.139 = 'SEE MSG DFH3798'
+   MSG.140 = 'PROGRAM IS URM'
+   MSG.141 = 'IN USE'
+   MSG.142 = 'IN USE BY ICE'
+   MSG.143 = 'IN USE BY PCT'
+   MSG.144 = 'NOT RELEASED'
+   MSG.145 = 'DELETE FAILED'
+   MSG.146 = 'WORK PENDING'
+   MSG.147 = 'NOT OUTSERVICE'
+   MSG.148 = 'IN USE BY TCT'
+   MSG.149 = 'AUTOINSTALLED'
+   MSG.150 = 'IS ENABLED Exit'
+   MSG.151 = 'INV DTRPROGRAM'
+   MSG.152 = 'IN USE BY AID'
+   MSG.153 = 'NOT FOR SESSION'
+   MSG.154 = 'NOT FOR PIPELINE'
+   MSG.155 = 'NOT DISCARDABLE'
+   MSG.156 = 'NOT LOCAL SYSTEM'
+   MSG.157 = 'NOT FOR SYSTEM'
+   MSG.158 = 'NOT FOR MODEL'
+   MSG.159 = 'NO ACTION'
+   MSG.160 = 'CANNOT LOAD XLT'
+   MSG.161 = 'ISC NOT DEFINED'
+   MSG.162 = 'ALREADY ACTIVE'
+   MSG.163 = 'JOURNAL NOT TAPE'
+   MSG.164 = 'JOURNAL NOT SL'
+   MSG.165 = 'NO BWO SUPPORT'
+   MSG.166 = 'DSNB IS INVALID'
+   MSG.167 = 'DSNB BDAM OR PATH'
+   MSG.168 = 'UPDATE COUNT > 0'
+   MSG.169 = 'DSN NOT SMS MGD'
+   MSG.170 = 'BWO Error'
+   MSG.171 = 'DFHTMP Error'
+   MSG.172 = 'PRESET SIGNON ERR'
+   MSG.173 = 'NOT FOR CPSVCMG'
+   MSG.174 = 'PRM UNAVAILABLE'
+   MSG.175 = 'NOT When XLN DONE'
+   MSG.176 = 'INV PROGAUTOINST'
+   MSG.177 = 'INV PROGAUTOCTLG'
+   MSG.178 = 'INV PROGAUTOEXIT'
+   MSG.179 = 'FREE NOT COMPLETE'
+   MSG.180 = 'BEING RELEASED'
+   MSG.181 = 'REUSE DEFINED'
+   MSG.182 = 'UNBLOCKED DEFINED'
+   MSG.183 = '16 < MAX. < 16777215'
+   MSG.184 = 'FORMAT NOT VARBLE'
+   MSG.185 = 'NO LSRPOOL'
+   MSG.186 = 'NEVER OPENED'
+   MSG.187 = 'INVALID FREQUENCY'
+   MSG.188 = '1 > PURGET. > 1000000'
+   MSG.189 = 'INVALID PSDINT'
+   MSG.190 = 'NOT With XRF'
+   MSG.191 = 'SETLOGON FAILURE'
+   MSG.192 = 'BACK LEVEL VTAM'
+   MSG.193 = 'ACB CLOSED'
+   MSG.194 = 'RECOVERY Error'
+   MSG.195 = 'DEFERRED'
+   MSG.196 = 'NOT FOR LOCAL SYS'
+   MSG.197 = 'SEE MSG DFH3799'
+   MSG.198 = 'ONLY FOR APPC'
+   MSG.199 = 'ESM INACTIVE'
+   MSG.200 = 'REGISTER Error'
+   MSG.201 = 'DEREGISTER Error'
+   MSG.202 = 'AIDS CANCELED'
+   MSG.203 = 'ALREADY IN USE'
+   MSG.204 = 'SUFFIX NOT FOUND'
+   MSG.205 = 'INVALID SUFFIX'
+   MSG.206 = 'NOT REQUIRED'
+   MSG.207 = 'STILL CLOSING'
+   MSG.208 = 'NO AIDS CANCELED'
+   MSG.209 = 'INVALID IDLE'
+   MSG.210 = 'NOT If IN RESYNC'
+
+   If RC > 210 Then Do
+      RC = 'unknown'
+      MSG.RC = 'unknown'
+      End
+   Return MSG.RC
+
+
+PerformEXCI:
+
+   MAXCC = 0
+   Parse Upper Arg CICSid, Command, Option
+   Trx = word(Command,1)
+
+   rcc = RXDPL('INIT')
+
+   Drop cs.
+   cs.applid = CICSid
+   cs.prog = 'AOMEXCI'
+   cs.tran = 'CSMI'
+   cs.userid = userid()
+/*
+    If a DPL request has been issued specifying a USERID parameter, the
+    userid specified is subject to a surrogate user security if
+    SURROGCHK=YES is specified in the EXCI options table, DFHXCOPT.  The
+    surrogate security check verifies whether the EXCI batch region's
+    userid is authorized as a surrogate of the userid specified on the
+    DPL call.
+
+    If you want surrogate user checking, ensure that the EXCI batch
+    region's userid has READ access to the profile userid.DFHEXCI in the
+    SURROGAT general resource class, where userid is the userid
+    specified on the DPL call.
+
+    If you don't want surrogate user security checking, specify
+    SURROGCHK=NO in the DFHXCOPT options table.
+*/
+/* If cs.userid = 'CA7' Then cs.userid = 'AOM'*/
+
+
+   Drop in.
+   in.1 = ''
+   in.1 = overlay(Glb.TIOCNJOB, in.1, 1)
+   in.1 = overlay(Glb.TIOCPSTN, in.1, 9)
+   in.1 = overlay(Glb.TIOCJSTN, in.1, 17)
+   in.1 = overlay(copies('00'x,16), in.1, 25)
+   in.1 = overlay(Command, in.1, 43)
+   in.1 = overlay(d2c(length(Command),2), in.1, 41)
+   in.0 = length(in.1)
+
+   Drop out.
+   out.0 = 32500
+
+   rcc = RXDPL('LINK', 'cs.', 'in.', 'out.')
+
+   If symbol('out.DIDFLOW') = 'LIT' Then Do
+      out.DIDFLOW = 'N'
+      Parse Var rcc out.AC .
+      out.RESP = 'n/a'
+      out.RESP2 = 'n/a'
+      out.ABEND = 'n/a'
+      out.MSG = ''
+      End
+
+   If out.DIDFLOW = 'Y' Then Do
+      Select
+         When Trx = "APPLID" Then Call PrintAppl
+         When Trx = "U7SVC" Then Call PrintU7svc
+         Otherwise
+         Call PrintCemt
+         End
+      End
+   Else Do /* out.DIDFLOW = 'N' */
+      Call PrintEXCIError
+      If out.AC = RXDPL.NO_CICS,
+       ! out.AC = RXDPL.NO_CICS_IRC_STARTED,
+      Then MAXCC = 4
+      Else MAXCC = 16
+      End
+
+   rcc = RXDPL('TERM')
+   Return MAXCC
+
+
+PerformAOM:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.TEXT.0
+   c = c !! dlm !! Stmt.s.TEXT.1
+   c = c !! dlm
+   Call SockSendRequest "AOM ." c
+   Call PerformEpilog
+   Return LASTCC
+
+
+PerformCMD:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.TEXT.0
+   c = c !! dlm !! Stmt.s.TEXT.1
+   c = c !! dlm
+   Call SockSendRequest "CMD ." c
+   Call PerformEpilog
+   Return LASTCC
+
+
+PerformRSM:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.RSMCMD
+   c = c !! dlm !! Stmt.s.ENV
+   c = c !! dlm !! Stmt.s.TIMEOUT
+   c = c !! dlm !! Stmt.s.SECONDS
+   c = c !! dlm !! Stmt.s.DEFAULT !! dlm
+   Call SockSendRequest "RSM ." c
+   Call PerformEpilog
+   Return LASTCC
+
+
+PerformTSO:
+
+   x = outtrap('line.','*','CONCAT')
+   Signal Off Error
+   Interpret 'Address TSO "'Stmt.s.TEXT.1'"'
+   LASTCC = RC
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+   x = outtrap('OFF')
+   Say
+   Do l = 1 To Line.0
+      Say Line.l
+      End
+   Return LASTCC
+
+
+PerformWTO:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.TEXT.0
+   do t = 1 to Stmt.s.TEXT.0
+      c = c !! dlm !! Stmt.s.TEXT.t
+      If t > 1 Then Say bindent '   'Stmt.s.TEXT.t
+      End
+   c = c !! dlm
+   Call SockSendRequest "WTO ." c
+   Call PerformEpilog
+   Return LASTCC
+
+
+PerformWTOR:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.TEXT.0
+   c = c !! dlm !! Stmt.s.TEXT.1
+   c = c !! dlm !! Stmt.s.SECONDS
+   c = c !! dlm !! Stmt.s.DEFAULT
+   c = c !! dlm !! Stmt.s.VALID
+   c = c !! dlm
+   Call SockSendRequest "WTOR ." c
+   Call PerformEpilog
+   Parse Var Line . 'Reply to WTOR is;' REPLY .
+   Return LASTCC
+
+
+PerformDOM:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.DELAY
+   c = c !! dlm
+   Call SockSendRequest "DOM ." c
+   Call PerformEpilog
+   Return LASTCC
+
+
+PerformSMS:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.SMSNO
+   c = c !! dlm !! Stmt.s.SMSTEXT !! dlm
+   Call SockSendRequest "SMS ." c
+   Call PerformEpilog
+   Return LASTCC
+
+
+PerformMAIL:
+
+   Say bindent'   From:' Stmt.s.MAILFROM
+   Say bindent'     To:' Stmt.s.MAILTO
+   Say bindent'     Cc:' Stmt.s.MAILCC
+   Say bindent'    BCc:' Stmt.s.MAILBCC
+   Say bindent'Subject:' Stmt.s.SUBJECT
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! Stmt.s.MAILFROM
+   c = c !! dlm !! Stmt.s.MAILTO
+   c = c !! dlm !! Stmt.s.MAILCC
+   c = c !! dlm !! Stmt.s.MAILBCC
+   c = c !! dlm !! Stmt.s.SUBJECT
+   c = c !! dlm !! Stmt.s.TEXT.0
+   do t = 1 to Stmt.s.TEXT.0
+      c = c !! dlm !! Stmt.s.TEXT.t
+      Say bindent'        ' Stmt.s.TEXT.t
+      End
+   c = c !! dlm
+   Call SockSendRequest "MAIL ." c
+   Call PerformEpilog
+   Return LASTCC
+
+
+PerformPLXQUERY:
+
+   Call PerformProlog
+   c = dlm !! Glb.TIOCNJOB
+   c = c !! dlm !! 'n/a'
+   c = c !! dlm !! 'PLXQUERY'
+   c = c !! dlm !! 'GROUP'
+   c = c !! dlm !! 'DFHIR000'
+   c = c !! dlm
+   Call SockSendRequest "PLXQUERY ." c
+   Call SockReceiveData
+   Parse Var RESULT LASTCC Packet
+   If LASTCC = 0 Then Do
+      Parse Var Packet 1 LinkId 9 DataType 17 lReply 19 lSend 21 Data
+      Parse Var Data dlm 2 Lines (dlm) Data
+
+      Parse Var Data lLine (dlm) CC LASTCC (dlm) Data
+      Do i = 1 by 1 While length(Data) > 0
+         Parse Var Data lLine (dlm) Data
+         Parse Var Data PLXQUERY.i +(lLine) (dlm) Data
+         End
+      PLXQUERY.0 = i-1
+      End
+   Else Signal StopProcessing
+   Return
+
+
+PerformProlog:
+
+   ppMaxRetry = 3
+   If Socket.SocketId = '' Then Do ppRetry = 1 to ppMaxRetry
+      LASTCC = SockInit()
+      If LASTCC = 0 Then Do
+         LASTCC = SockConnect(Glb.HostName, Glb.Port, 3 20)
+         If LASTCC = 0 Then Do
+            LASTCC = SockSendId()
+            If LASTCC = 0 Then Do
+               LASTCC = SockReceiveId()
+               If LASTCC > 0 Then Do
+                  If ppRetry < ppMaxRetry Then Do
+                     Say "++ "Src.Exec !!,
+                         "TCP/IP Connection Setup failed, rc="LASTCC
+                     Call PerformCleanup
+                     Say "++ "Src.Exec !!,
+                         "TCP/IP Connection Cleanup completed,",
+                         "starting retry" ppRetry+1
+                     "WAIT SECONDS(5)"
+                     End
+                  Iterate
+                  End
+               Leave
+               End
+            End
+         End
+      If LASTCC > 0 Then Signal StopProcessing
+      End
+
+   dlm = '00'x
+   Return
+
+
+PerformEpilog:
+   Call SockReceiveData
+   Parse Var RESULT LASTCC Packet
+   If LASTCC = 0 Then Do
+      Parse Var Packet 1 LinkId 9 DataType 17 lReply 19 lSend 21 Data
+      Parse Var Data dlm 2 Lines (dlm) Data
+
+      i = 0
+      Say
+      If length(Data) > 0 Then Do
+         Do While length(Data) > 0
+            Parse Var Data lLine (dlm) Line (dlm) Data
+            If i = 0 Then Do
+               i = 1
+               Parse Var Line CC LASTCC Line
+               If datatype(LASTCC) = 'CHAR' Then LASTCC = 12
+               End
+            Say Line
+            End
+         End
+      Else Do
+         LASTCC = 16
+         Say 'No Response received from TCPIP server program'
+         End
+      End
+   Else Do
+      Signal StopProcessing
+      End
+
+/* Call SockSendRequest "DISCONNECT"
+   Call SockDisconnect
+   Call SockTerminate */
+   Return LASTCC
+
+
+PerformCleanup:
+
+/* Teminate all existing EXCI connections */
+
+/* Teminate Socket connection */
+   If Socket.SocketId >< '' Then Do
+      Call SockSendRequest "DISCONNECT"
+      Call SockDisconnect
+      Call SockTerminate
+      End
+   Return
+
+
+
+ProcessAfHost:
+   Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS', 'AOSMFID'
+   Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'
+
+   If AOTTYPE = 'WTO' Then Do
+      Return
+      End
+
+   If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do
+      Parse Upper Var Arg arg1 arg2 arg3 arg4 arg5 arg6 .
+
+      If arg2 = '.' Then arg2 = ''
+      activity = space(arg1 arg2)
+
+      Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+         When activity = 'START' Then Do
+            "TRAP DEL("Src.TrapId"*)"
+            If arg3 = '' Then SrvPort = Glb.Port
+                         Else SrvPort = arg3
+            Signal Off Error
+            "COMM STOP TYPE(TCPIP)",
+                       "PORTNUMBER("SrvPort")"
+            "COMM START TYPE(TCPIP)",
+                       "PORTNUMBER("SrvPort")",
+                       "AFPACKET(OFF)",
+                       "CONNECT_EXEC("Src.Exec")"
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+            End
+
+         When activity = 'ENABLE' Then Do
+            "TRAP CHANGE("Src.TrapId"*) ENABLE"
+            End
+
+         When activity = 'DISABLE' Then Do
+            "TRAP CHANGE("Src.TrapId"*) DISABLE"
+            End
+
+         When activity = 'MANAGE CONNECTION' Then Do
+            rc = COMADMIN('TAKE', arg4)
+
+            If RC = 0 Then Do
+               Call ConnectionManager arg3, arg4, arg6
+               If RESULT > 0 Then Do
+                  Data = 'Disconnected ...'
+                  Out.LinkId = ""
+                  Out.dType = "DATARERR"
+                  Out.lReply = 0
+                  Out.lData = length(Data)
+
+                  Buffer = ''
+                  Buffer = overlay(Out.LinkId,        Buffer, 1, 8)
+                  Buffer = overlay(Out.dType,         Buffer, 9, 8)
+                  Buffer = overlay(d2c(Out.lReply,2), Buffer, 17, 2)
+                  Buffer = overlay(d2c(Out.lData,2),  Buffer, 19, 2)
+                  Buffer = overlay(Data,              Buffer, 21)
+
+                  RC = COMSDRCV(arg4, Buffer, 'SEND')
+                  End
+               End
+            End
+
+         When activity = 'STOP' Then Do
+            "TRAP DEL("Src.TrapId"*)"
+            If arg3 = '' Then SrvPort = Glb.Port
+                         Else SrvPort = arg3
+            Signal Off Error
+            "COMM STOP TYPE(TCPIP)",
+                       "PORTNUMBER("SrvPort")"
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+            End
+
+         Otherwise
+         Queue "Exec" Src.Exec "does not support activity" activity
+         End
+      End
+
+   If AOTTYPE = 'COM' Then Do
+
+      Call GLBVGET 'AOMATNUM'
+
+      AOMATNUM = AOMATNUM
+
+      RC = COMSDRCV(,, 'RECEIVE',4096)
+
+      Packet = COMDATA.1
+      Void = c2x(Packet)
+      Parse Var Packet 1 In.LinkId,
+                       9 In.dType,
+                      17 In.lReply,
+                      19 In.lSend,
+                      21 Data
+
+      If a2e(In.dType) = 'ID' Then Do
+         In.LinkId = a2e(In.LinkId)
+         In.dType  = a2e(In.dType)
+         In.lReply = reverse(In.lReply)
+         In.lSend  = reverse(In.lSend)
+         Data = a2e(Data)
+         End
+
+      In.lReply = c2d(In.lReply)
+      In.lSend  = c2d(In.lSend)
+
+      If In.dType = 'ID' Then Do
+         Parse Var Data . 'NAME=' Conn.Name ';' .
+         Parse Var Data . 'VERSION=' Conn.Version ';' .
+         Parse Var Data . 'MAINTENANCE=' Conn.Maint ';' .
+         Parse Var Data . 'DATA=' Conn.DType ';' .
+         Parse Var Data . 'CLIENTID=' Conn.ConnId ';' .
+         Parse Var Data . 'REPLY=' Conn.Reply ';' .
+
+         Select
+            When Conn.DType = 'EBCDIC' Then Nop
+            When Conn.DType = 'ASCII' Then Nop
+            When Conn.DType = '' Then Conn.DType = 'EBCDIC'
+            Otherwise
+            Say "++ "Src.Exec": Invalid ID record, found DATA=" !!,
+                                Conn.DType
+            Return 12
+            End
+
+         Select
+            When Conn.Reply = 'YES' Then Nop
+            When Conn.Reply = 'NO' Then Nop
+            When Conn.Reply = '' Then Conn.Reply = 'NO'
+            Otherwise
+            Say "++ "Src.Exec": Invalid ID record, found REPLY=" !!,
+                                Conn.Reply
+            Return 12
+            End
+
+         If Conn.Reply = "YES" Then Do
+            Data = "NAME="Src.Exec";" !!,
+                   "VERSION=1;" !!,
+                   "MAINTENANCE=INITIAL," !!,
+                   " (c) Copyright Christian Kulovits 2003;" !!,
+                   "DATA="Conn.DType";" !!,
+                   "REPLY=NO;"
+
+            Out.LinkId = In.LinkId
+            Out.dType = "ID"
+            Out.lReply = 0
+            Out.lData = length(Data)
+
+            Buffer = ''
+            Buffer = overlay(Out.LinkId,        Buffer, 1, 8)
+            Buffer = overlay(Out.dType,         Buffer, 9, 8)
+            Buffer = overlay(d2c(Out.lReply,2), Buffer, 17, 2)
+            Buffer = overlay(d2c(Out.lData,2),  Buffer, 19, 2)
+            Buffer = overlay(Data,              Buffer, 21)
+
+            RC = COMSDRCV(, Buffer, 'SEND')
+            End
+
+         Do i = 1 To 10
+            RC = COMADMIN('ASSIGN', Conn.ConnId)
+            If RC = 0 Then Leave
+            If i < 10 Then "WAIT SECONDS(1)"
+            Else Do
+               Say "++ "Src.Exec": COMADMIN ASSIGN failed, RC="RC
+               Return 12
+               End
+            End
+
+        "TRAP ADD("Src.TrapId"CONN"AOMATNUM")",
+             "TOD(*)",
+             "ENABLE LOG",
+             "ACTION('EX "Src.Exec" ''MANAGE CONNECTION "AOMATNUM,
+                         Conn.ConnId In.Linkid Conn.DType"''')"
+
+         RC = COMADMIN('GIVE', Conn.ConnId, 120)
+         If RC > 0 Then Do
+            Say "++ "Src.Exec": COMADMIN GIVE failed, RC="RC
+            Return 12
+            End
+         End
+      End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   Return
+
+
+
+ConnectionManager:
+
+   Parse Arg MatNo, Conn.ConnId, Conn.DType
+
+   Do Forever
+
+      Packet = ''
+      In.lSend = 0
+      Do While length(Packet) < In.lSend + 20
+         RC = COMSDRCV(Conn.Connid,, 'RECEIVE',4096)
+         If RC = 0 Then Do
+            Void = c2x(COMDATA.1)
+            If Packet = '' Then Do
+               Parse Var COMDATA.1 1 In.LinkId,
+                                   9 In.dType,
+                                  17 In.lReply,
+                                  19 In.lSend,
+                                  21 In.cData
+               If Conn.DType = "ASCII" Then Do
+                  In.LinkId = a2e(In.LinkId)
+                  In.dType  = a2e(In.dType)
+                  In.lReply = reverse(In.lReply)
+                  In.lSend  = reverse(In.lSend)
+                  In.cData   = a2e(In.cData)
+                  End
+               Packet = In.LinkId !!,
+                        In.dType !!,
+                        In.lReply !!,
+                        In.lSend !!,
+                        In.cData
+               In.lSend  = c2d(In.lSend)
+               End
+            Else Do
+               If Conn.DType = "ASCII" Then COMDATA.1 = a2e(COMDATA.1)
+               Packet = Packet !! COMDATA.1
+               End
+            End
+         Else Do
+            Say "++ COMSDRCV RECEIVE failed, RC="RC
+            Return 16
+            End
+         End
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+      Parse Var Packet 1 In.LinkId,
+                       9 In.dType,
+                      17 In.lReply,
+                      19 In.lSend,
+                      21 Data
+      In.lReply = c2d(In.lReply)
+      In.lSend  = c2d(In.lSend)
+
+      Parse Var Data arg1 arg2 .
+
+      If arg2 = '.' Then arg2 = ''
+      activity = space(arg1 arg2)
+
+      Select
+
+         When activity = 'CMD' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Text.0 (dlm),
+                           Command (dlm),
+                           .
+            l = 0
+            Call ExecCMD
+            Line.0 = l
+            End
+
+         When activity = 'AOM' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Text.0 (dlm),
+                           Command (dlm),
+                           .
+            l = 0
+            Call ExecAOM
+            Line.0 = l
+            End
+
+         When activity = 'RSM' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Command (dlm),
+                           Environment (dlm),
+                           Timeout (dlm),
+                           Seconds (dlm),
+                           Default (dlm),
+                           .
+            l = 0
+            Call ExecRSM Command,,
+                         Environment,,
+                         Timeout,,
+                         Seconds,,
+                         Default
+            Line.0 = l
+            End
+
+         When activity = 'WTO' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Text.0 (dlm),
+                           Text
+            l = 0
+            Call ExecWTO
+            Line.0 = l
+            End
+
+         When activity = 'WTOR' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Text.0 (dlm),
+                           Text.1 (dlm),
+                           Seconds (dlm),
+                           Default (dlm),
+                           Valid (dlm),
+                           .
+            l = 0
+            Call ExecWTOR
+            Line.0 = l
+            End
+
+         When activity = 'DOM' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           DomDelay (dlm),
+                           .
+            l = 0
+            Call ExecDOM DomDelay
+            Line.0 = l
+            End
+
+         When activity = 'SMS' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Number (dlm),
+                           MsgText (dlm),
+                           .
+            l = 0
+            Call ExecSMS Number, MsgText
+            Line.0 = l
+            End
+
+         When activity = 'MAIL' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Mailfrom (dlm),
+                           Mailto (dlm),
+                           Mailcc (dlm),
+                           Mailbcc (dlm),
+                           Subject (dlm),
+                           Text.0 (dlm),
+                           Text
+            l = 0
+            Call ExecMAIL
+            Line.0 = l
+            End
+
+         When activity = 'PLXQUERY' Then Do
+            Parse Var Data . . CBUF
+            Parse Var CBUF dlm +1,
+                           JobName (dlm),
+                           JobId (dlm),
+                           Function (dlm),
+                           Parm1 (dlm),
+                           Parm2 (dlm) .
+            l = 0
+            Call ExecPLXQUERY
+            Line.0 = l
+            End
+
+         When activity = 'DISCONNECT' Then Do
+            Call DOM 120
+            Leave
+            End
+
+         Otherwise
+         Line.0 = 1
+         Line.1 = "Exec" Src.Exec "does not support activity" activity
+         End
+
+      dlm = '00'x
+      COMReply = dlm !! Line.0 !! dlm
+      Do l = 1 To Line.0
+         Line.l = strip(Line.l,'T')
+         COMReply = COMReply !! length(Line.l) !! dlm !! Line.l !! dlm
+         End
+
+      Out.LinkId = In.LinkId
+      Out.dType = "DATARESP"
+      Out.lReply = 0
+      Out.lData = length(COMReply)
+
+      Out.lReply = d2c(Out.lReply,2)
+      Out.lData = d2c(Out.lData,2)
+
+      If Conn.DType = "ASCII" Then Do
+         Out.LinkId = e2a(Out.LinkId)
+         Out.dType = e2a(Out.dType)
+         Out.lData = reverse(Out.lData)
+         COMReply = e2a(COMReply)
+         End
+
+      Buffer = ''
+      Buffer = overlay(Out.LinkId, Buffer, 1, 8)
+      Buffer = overlay(Out.dType,  Buffer, 9, 8)
+      Buffer = overlay(Out.lReply, Buffer, 17, 2)
+      Buffer = overlay(Out.lData,  Buffer, 19, 2)
+      Buffer = overlay(COMReply,   Buffer, 21)
+
+      Do While length(Buffer) > In.lReply
+         RC = COMSDRCV(Conn.Connid, left(Buffer,In.lReply), 'SEND')
+         Buffer = substr(Buffer,In.lReply+1)
+         If RC > 0 Then Return 16
+         End
+      RC = COMSDRCV(Conn.Connid, Buffer, 'SEND')
+      If RC > 0 Then Return 16
+      End
+
+   Return 0
+
+
+ExecCMD:
+
+   l = 1
+   Resp.0 = 0
+   RC = REDIRECT("Resp.", "*")
+   Call On Error Name ExecError
+   "OPER '"Command"' RESP "
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+   Line.1 = 'END 'RC
+   RC = REDIRECT("OFF")
+   Do r = 1 To Resp.0
+      l = l + 1
+      Line.l = Resp.r
+      End
+   Return
+
+ExecError:
+   pad = 16   /* Pad size */
+   pc  = "."  /* Pad character */
+   Line.2 = left("Check method",pad,pc) "Exception condition detected."
+   Line.3 = left("Exception type",pad,pc) condition("c")
+   Line.4 = left("Source line #",pad,pc) SIGL
+   Line.5 = left("Source",pad,pc) strip(sourceline(SIGL),"t")
+   Line.6 = left("Failed cmd",pad,pc) condition("d")
+   l = 6
+   Return
+
+
+ExecAOM:
+
+   l = 1
+   Call On Error  Name ExecError
+   Signal On Syntax Name ExecAOMSyntaxError
+   Interpret "Call" Command
+   If symbol('RESULT') = 'VAR' Then Do
+      RC = word(RESULT,1)
+      If datatype(RC) = 'CHAR' Then RC = 4
+      End
+   Else RC = 4
+   Line.1 = 'END 'RC
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+   Do i = 1 to queued()
+      l = l + 1
+      Parse Pull Line.l
+      End
+   Return
+
+ExecAOMSyntaxError:
+   pad = 16   /* Pad size */
+   pc  = "."  /* Pad character */
+   Line.1 = 'END 'RC
+   Line.2 = left("Check method",pad,pc) "Exception condition detected."
+   Line.3 = left("Exception type",pad,pc) condition("c")
+   Line.4 = left("Source line #",pad,pc) SIGL
+   Line.5 = left("Source",pad,pc) strip(sourceline(SIGL),"t")
+   Line.6 = left("Failed cmd",pad,pc) condition("d")
+   Line.7 = left("REXX error",pad,pc) RC !! "," errortext(RC)
+   l = 7
+   Return
+
+
+ExecRSM:
+
+   Parse Arg Command, Environment, Timeout, Seconds, Default
+   Parse Upper Var Command . Activity Resource Options
+
+   Select
+      When Environment = '*' Then Environment = AOSYSID
+      When Environment = ''  Then Environment = AOSYSID
+      When Environment = 'SY1' Then Nop
+      When Environment = 'SY2' Then Nop
+      When Environment = 'SY3' Then Nop
+      When Environment = 'SY4' Then Nop
+      When Environment = 'SY5' Then Nop
+      Otherwise
+      l = l + 1
+      Line.l = 'ABEND 999  Invalid Environment' Environment
+      Return
+      End
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   RCF = word(Command,1)
+
+   Select
+      When Activity = 'START' Then Do
+         Msg.Success = AOM.Wto.MsgPrefix'403I *RCF' Resource
+         Msg.Failure = AOM.Wto.MsgPrefix'403E *RCF' Resource
+         If Timeout = '' Then Call GetTimeout
+         End
+      When Activity = 'STOP' Then Do
+         Msg.Success = AOM.Wto.MsgPrefix'404I *RCF' Resource
+         Msg.Failure = AOM.Wto.MsgPrefix'404E *RCF' Resource
+         If Timeout = '' Then Call GetTimeout
+         End
+      Otherwise Do
+         RC = REDIRECT("Resp.", "*")
+         "OPER '"Command"' RESP "
+         l = 1
+         Line.l = 'END 'RC
+         RC = REDIRECT("OFF")
+         Do r = 1 To Resp.0
+            l = l + 1
+            Line.l = Resp.r
+            End
+         Return
+         End
+      End
+/* Msg.Error = 'KAO02017 Resource' Resource */
+/*
+KAO02013 Request STOP ignored. Resource T4 is unrecoverable and must be
+reset. (KAORRCFF)
+   KAO02013 Request EVENT ignored. Resource TEST is unrecoverable
+   and must be reset. (KAORREVF)
+   KAO09010 Requested resource TEST1 not found.
+   KAO02017 Resource LLA already in START state. Event cancelled.
+     (KAORRRSF)
+*/
+/* KAO02017  = 'KAO02017 Resource' Resource */
+   KAO02017  = 'KAO02017 *' Resource
+   Msg.Error = AOM.Wto.MsgPrefix'000E'
+/* KAO02013  = 'KAO02013 * Resource' Resource */
+   KAO02013  = 'KAO02013 *' Resource
+/* KAO09010  = 'KAO09010 Requested resource' Resource */
+   KAO09010  = 'KAO09010 *' Resource
+
+/* KAO09048 Resource/Group name(TCICS44) is invalid. */
+   KAO09048  = 'KAO09048 * name('Resource')'
+
+/* KAO09006 Function ..... not found. */
+
+/*
+   šAOP0405 '0' IS NOT A VALID SECONDS LIMIT   KUL 20090128
+*/
+   If Timeout > 0 Then SECONDS = "SECONDS("Timeout")"
+                  Else SECONDS = ''
+
+   Do Retry = 1 To 2
+      "WAIT WTO('"Msg.Success" *',",
+               "'"Msg.Failure" *',",
+               "'"KAO02017" *',",
+               "'"Msg.Error" *',",
+               "'"KAO02013" *',",
+               "'"KAO09010" *',",
+               "'"KAO09048" *')",
+           "AFTER('OPER ''"Command"''')" SECONDS
+/*         "SECONDS("Timeout")"*/
+
+      RC = GLBVGET('AOCASE')
+
+      Select
+         When AOCASE=1 Then Do
+            l = l + 1
+            Line.l = 'END 0  Request completed successfully'
+            End
+         When AOCASE=2 Then Do
+            Text = "RSM Command '"RCF Activity Resource"' failed.",
+                   "See AF/Operator log"
+            If Seconds > 0 Then Call PromptOperator 8, Text
+            Else Do
+               l = l + 1
+               Line.l = 'END 8 ' Text
+               End
+            End
+         When AOCASE=3 Then Do
+            l = l + 1
+            Line.l = 'END 4 ',
+                 'Resource already in' Activity 'state.',
+                 'Command cancelled'
+            End
+         When AOCASE=4 Then Do
+            l = l + 1
+            Line.l = 'END 20 ',
+                 'Error in REXX Exec 'Src.Exec
+            End
+         When AOCASE = 5 Then Do
+            Text = "RSM Command '"RCF Activity Resource"' failed.",
+                   "Resource is unrecoverable"
+            If Retry = 1 Then Do
+               RC=GLBVGET('AOWTTEXT')
+               Parse Var AOWTTEXT . 'Resource' ResourceName .
+               "WAIT WTO('KAO01104 *')",
+                    "AFTER('OPER ''"RCF" RESET "ResourceName" YES''')",
+                    "SECONDS(30)"
+               RC = GLBVGET('AOCASE')
+               If AOCASE = 1 Then Iterate
+               End
+            If Seconds > 0 Then Call PromptOperator 8, Text
+            Else Do
+               l = l + 1
+               Line.l = 'END 8 ' Text
+               End
+            End
+         When AOCASE=6 Then Do
+            Text = "RSM Command '"RCF Activity Resource"' failed.",
+                   "Resource not found"
+            If Seconds > 0 Then Call PromptOperator 8, Text
+            Else Do
+               l = l + 1
+               Line.l = 'END 8 ' Text
+               End
+            End
+         When AOCASE=7 Then Do
+            Text = "RSM Command '"RCF Activity Resource"' failed.",
+                   "Resource name is invalid"
+            If Seconds > 0 Then Call PromptOperator 8, Text
+            Else Do
+               l = l + 1
+               Line.l = 'END 8 ' Text
+               End
+            End
+         When AOCASE=11 Then Do   /* time out */
+            Text = "RSM Command '"RCF Activity Resource,
+                   "' has timed out on" date('E') "at" time()
+            If Seconds > 0 Then Call PromptOperator 12, Text
+            Else Do
+               l = l + 1
+               Line.l = 'END 12 ' Text
+               End
+            End
+         Otherwise
+         l = l + 1
+         Line.l = 'ABEND 999 ',
+              'AOCASE' AOCASE 'not supported in REXX Exec'Src.Exec
+         End
+      Leave
+      End
+
+   Return
+
+
+GetTimeout:
+
+   /* retrieve timeout value from RSM variables
+      This is the logic for non sysplex mode !!! */
+
+   Qualifier = Options
+   w = wordpos(Qualifier,'PURGE')
+   If w > 0 Then delword(Qualifier,w,1)
+   w = wordpos(Qualifier,'FORCE')
+   If w > 0 Then delword(Qualifier,w,1)
+   w = wordpos(Qualifier,'INCLUDE')
+   If w > 0 Then delword(Qualifier,w,1)
+   w = wordpos(Qualifier,'BELOW')
+   If w > 0 Then delword(Qualifier,w,1)
+   w = wordpos(Qualifier,'ABOVE')
+   If w > 0 Then delword(Qualifier,w,1)
+
+   If words(Qualifier) > 1 Then Qualifier = ''
+
+   RC = SHARVGET("SYSTEM","šAFY_AC."AOSMFID"."Resource)
+   If RC = 0 Then Do
+      vv = value("šAFY_AC."AOSMFID"."Resource)
+      Parse Var vv dlm 2 Acnt (dlm) vv  /* number of activities */
+      Do a = 1 To Acnt
+         If pos(dlm,vv) = 0 Then Do   /* emergency exit */
+            Timeout=10
+            Leave
+            End
+         Parse Var vv          . (dlm),    /* activity process     */
+                            ACT  (dlm),    /* activity             */
+                            QUAL (dlm),    /* activity qualifier   */
+                               . (dlm),    /* activity failure     */
+                               . (dlm),    /* resource name        */
+                               . (dlm),    /* activity success     */
+                         Timeout (dlm),    /* activity timeout     */
+                               . (dlm),    /* activity retry count */
+                           AMcnt (dlm),    /* action message count */
+                               . (dlm) vv
+         If space(Activity Qualifier) = space(ACT QUAL) Then Leave
+         Do am = 1 To AMcnt
+            Parse Var vv . (dlm) . (dlm) . (dlm) vv
+            End
+         End
+      End
+   Else Timeout = 10
+   Timeout = Timeout * 60
+   Return
+
+
+ExecWTO:
+
+   If Text.0 > 1 Then Do
+      Z99W = 'Job' JobName', Jobno('JobId')',
+             'Connection('ConnId') Match('MatNo')'
+      RC = GLBVPUT("Z99W")
+
+      Z99W0 = Text.0
+      RC = GLBVPUT("Z99W0")
+      Do i = 1 to Text.0
+         Parse Var Text Text.i (dlm) Text
+         Call Value 'Z99W'i, Text.i
+         RC = GLBVPUT("Z99W"i)
+         Say Text.i
+         End
+
+      "MLWTO Z99W WTONO(MSGID) ROUT(1) DESC(2,11,12) MSGID(AO/Batch)"
+      End
+   Else Do
+      Parse Var Text Text.1 (dlm) .
+      "WTO '"ZQUOTE(Text.1)"' WTONO(MSGID)",
+            "ROUT(1) DESC(2,11,12) MSGID(AO/Batch)"
+      End
+
+   RC = GLBVGET("MSGID")
+   If MsgId > 0 Then Do
+      Vname = "AOM.Exec."Src.Exec"."MatNo".WTONR"
+      RC = value(Vname,'')
+      RC = SHARVGET("SYSTEM", Vname)
+      Vvalue = space(value(Vname) MsgId)
+      RC = value(Vname, Vvalue)
+      RC = SHARVPUT("SYSTEM", Vname)
+      RC = '0 WTO NO('MsgId') issued'
+      End
+   Else RC = 8
+   l = l + 1
+   Line.l = 'END 'RC
+   Do i = 1 to queued()
+      l = l + 1
+      Parse Pull Line.l
+      End
+
+   Return
+
+
+ExecWTOR:
+
+   WTOR.status = '?'
+   Do Until WTOR.status = 'ok'
+      "WTOR '"ZQUOTE(Text.1)"'",
+            "MSGID(AO/Batch)",
+            "ROUT(1)",
+            "DESC(2)",
+            "REPLY(REPLY)",
+            "TIMEOUT("Seconds",'TIMEOUT')"
+
+      Call GLBVGET 'REPLY'
+      Upper REPLY
+
+      If REPLY = 'TIMEOUT' Then Do
+         WRC = 4
+         REPLY = DEFAULT
+         WTOR.status = 'ok'
+         End
+      Else Do
+         If wordpos(REPLY, VALID) > 0 Then Do
+            WTOR.status = 'ok'
+            WRC = 0
+            End
+         Else Do
+            "WTO 'Invalid Reply, valid is "VALID"'",
+                 "MSGID(AO/Batch)",
+                 "ROUT(1)"
+            End
+         End
+      End
+   l = l + 1
+   Line.l = 'END 'WRC 'Reply to WTOR is;'REPLY
+   Return
+
+
+ExecDOM:
+   Parse arg DomDelay
+   Call DOM DomDelay
+   l = l + 1
+   Line.l = 'END 0'
+   Do i = 1 to queued()
+      l = l + 1
+      Parse Pull Line.l
+      End
+
+   Return
+
+
+ExecSMS:
+   Parse Arg Number, MsgText
+   If pos('&',MsgText) > 0 Then Do
+      Call GetSymbols
+      MsgText = SubSymbols(MsgText)
+      End
+   RC = aom$sms(Number MsgText)
+   Select
+      When RC = 'Y' Then RC = 0
+      When RC = 'N' Then RC = 8
+      Otherwise
+      RC = 16
+      End
+   l = l + 1
+   Line.l = 'END 'RC
+   Do i = 1 to queued()
+      l = l + 1
+      Parse Pull Line.l
+      End
+
+   Return
+
+
+ExecMAIL:
+
+   Call GetSymbols
+   Say 'MAIL'
+   Mailfrom = SubSymbols(Mailfrom)
+   Say 'From:' Mailfrom
+   Say '  To:' Mailto
+   Say '  Cc:' Mailcc
+   Say ' BCc:' Mailbcc
+   Subject = SubSymbols(Subject)
+   Say '     ' Subject
+   Do i = 1 to Text.0
+      Parse Var Text Text.i (dlm) Text
+      Text.i = SubSymbols(Text.i)
+      Queue Text.i
+      Say '      ' Text.i
+      End
+
+   RC = aom$smtp(Mailfrom, Mailto, Mailcc, Mailbcc, Subject, 'QUEUE')
+   Say '  RC:' RC
+
+   l = l + 1
+   Line.l = 'END 'RC
+   Do i = 1 to queued()
+      l = l + 1
+      Parse Pull Line.l
+      End
+
+   Return
+
+
+ExecPLXQUERY:
+
+   Parm1 = "'"Parm1"'"
+   If Parm2 >< '' Then Parm2 = ",'"Parm2"'"
+   Interpret 'RC = 'Function'(' Parm1 Parm2 ')'
+   l = 1
+   Line.l = 'END 'RC
+   Do p = 1 To PLXQUERY.0
+      l = l + 1
+      Line.l = PLXQUERY.p
+      End
+   Return
+
+
+PromptOperator:
+
+   Parse Arg ReturnCode, Text.2
+
+/* If AOTTYPE = 'COM' Then Do
+      COMReply = 'PROMPT' ReturnCode Text.2
+      Return
+      End */
+
+   Text.1 = "Automation failed for job" JobName JobId
+   Text.3 = "Should Job" JobName JobId "fail? "
+   Text.W = Text.3 "(Yes/No)"
+   Text.3 = Text.3 "(Yes/No/Wait);   "Default" after "Seconds" secs"
+
+   Do i = 1 to 2
+      "WTO '"ZQUOTE(Text.i)"'",
+           "MSGID(!AOM001E)",
+           "WTONO(WTONO)",
+           "ROUT(1)",
+           "DESC(2)"
+      Call GLBVGET 'WTONO'
+      WTONO.i = WTONO
+      End
+
+   WTOR.status = '?'
+   Do Until WTOR.status = 'ok'
+      "WTOR '"Text.3"'",
+            "MSGID(!AOM001A)",
+            "ROUT(1)",
+            "DESC(2)",
+            "REPLY(REPLY)",
+            "TIMEOUT("Seconds",'TIMEOUT')"
+
+      Call GLBVGET 'REPLY'
+      Upper REPLY
+
+      REPLY = left(REPLY,1)
+      If REPLY = 'T' Then Do
+         TEXT.4 = 'by Operator Prompt Timeout'
+         REPLY = Default
+         End
+      Else TEXT.4 = 'by Operator request'
+
+      Select
+         When REPLY = 'Y' Then Do
+            WTOR.status = 'ok'
+            l = l + 1
+            Line.l = 'END 8  Failed' Text.4
+            End
+         When REPLY = 'N' Then Do
+            WTOR.status = 'ok'
+            l = l + 1
+            Line.l = 'END 4  Completed' Text.4
+            End
+         When REPLY = 'W' Then Do
+            Do Until WTOR.status = 'ok'
+               "WTOR '"Text.W"'",
+                     "MSGID(!AOM001A)",
+                     "ROUT(1)",
+                     "DESC(2)",
+                     "REPLY(REPLY)"
+
+               Call GLBVGET 'REPLY'
+               Upper REPLY
+
+               REPLY = left(REPLY,1)
+               Select
+                  When REPLY = 'Y' Then Do
+                     WTOR.status = 'ok'
+                     l = l + 1
+                     Line.l = 'END 8  Failed by Operator request'
+                     End
+                  When REPLY = 'N' Then Do
+                     WTOR.status = 'ok'
+                     l = l + 1
+                     Line.l = 'END 4  Completed by Operator request'
+                     End
+                  Otherwise
+                  "WTO 'Invalid Reply'",
+                       "MSGID(!AOM000I)",
+                       "ROUT(1)"
+                  End
+               End
+            End
+         Otherwise
+         "WTO 'Invalid Reply'",
+              "MSGID(!AOM000I)",
+              "ROUT(1)"
+         End
+      End
+   Do i = 1 to 2
+      "DOM" WTONO.i
+      End
+
+   Return
+
+
+DOM:
+
+   Parse Arg DomDelay
+
+   Vname = "AOM.Exec."Src.Exec"."MatNo".WTONR"
+   RC = SHARVGET("SYSTEM", Vname)
+   If RC = 0 Then Do
+      Do i = 1 To Words(value(Vname))
+         MsgId =  word(value(Vname),i)
+         If DomDelay > 0 Then Do
+            tod = ZSECONDS(DomDelay)
+            "TRAP ADD(DOM#"MsgId")",
+               "TOD("tod")",
+               "ACTION('DOM" MsgId"')"
+            Queue 'DOM ('MsgId') TOD('tod') issued, RC='RC
+            End
+         Else Do
+            "DOM" MsgId
+            Queue 'DOM ('MsgId') done, RC='RC
+            End
+         End
+      RC = SHARVDEL("SYSTEM", Vname)
+      End
+   Return
+
+
+GetSymbols: Procedure Expose Symbol.
+
+   SysSym = RxSysSym()
+   Symbol.0 = 0
+   If length(SysSym) > 0 Then Do
+      Parse Var SysSym NL 2 SysSym
+      Do i = 1 By 1 Until length(SysSym) = 0
+         Parse Var SysSym dlm 2 '&' Symbol.i.Name '.',
+                         (dlm)  Symbol.i.Value (NL) SysSym
+         Symbol.0 = Symbol.0 + 1
+         End
+      End
+
+   AoVars = RxAoVars()
+   If length(AoVars) > 0 Then Do
+      Parse Var AoVars NL 2 AoVars
+      Do i = Symbol.0 +1 By 1 Until length(AoVars) = 0
+         Parse Var AoVars dlm 2 '&' Symbol.i.Name '.',
+                         (dlm)  Symbol.i.Value (NL) AoVars
+         Symbol.0 = Symbol.0 + 1
+         End
+      End
+   Return
+
+
+SubSymbols: Procedure Expose Symbol.
+
+   SrcLine = arg(1)
+
+   AlphaNum = 'abcdefghijklmnopqrstuvwxyz„”á' !! ,
+              'ABCDEFGHIJKLMNOPQRSTUVWXYZŽ™š' !! ,
+              '0123456789'
+
+   NewLine = ''
+   Do until length(SrcLine) = 0
+      p = pos('&',SrcLine)
+      If p > 0 Then Do
+         NewLine = NewLine !! left(SrcLine,p-1)
+         SrcLine = substr(SrcLine,p+1)
+         If substr(SrcLine,1,1) = '&' Then Do
+            NewLine = NewLine !! left(SrcLine,1)
+            SrcLine = substr(SrcLine,2)
+            End
+         Else Do
+            dlm = verify(SrcLine,AlphaNum,'N')
+            If dlm = 0 Then Do
+               dlm = length(SrcLine)
+               VarName = translate(SrcLine)
+               End
+            Else VarName = translate(left(SrcLine,dlm-1))
+            If dlm < length(SrcLine),
+             & substr(SrcLine,dlm,1) >< '.' Then dlm = dlm - 1
+            subst = 0
+            Do s = 1 to Symbol.0
+               If VarName = Symbol.s.Name Then Do
+                  NewLine = NewLine !! Symbol.s.Value
+                  SrcLine = substr(SrcLine,dlm+1)
+                  subst = 1
+                  Leave
+                  End
+               End
+            If subst = 0 Then Do
+               NewLine = NewLine !! '&'VarName
+               SrcLine = substr(SrcLine,dlm+1)
+               End
+            End
+         End
+      Else Do
+         NewLine = NewLine !! SrcLine
+         SrcLine = ''
+         End
+      End
+   Return NewLine
+
+
+/*-INCLUDE AO$SOCK  */
+/*         AO$SOCK - TCPIP Socket Client Connection to AF/Operator    */
+/*                   for use in Environments where COMSDRCV is        */
+/*                   unavailable                                      */
+/* ------------------------------------------------------------------ */
+
+/*
+On Entry:
+      Socket. = ''
+      Socket.SubTaskId = 'AO/BATCH'
+      Socket.ConnectHostName = 'LOCALHOST'
+      Socket.ConnectPort = 2087
+
+      Socket.LinkId            for SendId
+      Socket.ClientId          for SendId
+
+On Return:
+      Socket.Version
+      Socket.HostId
+      Socket.HostName
+      Socket.Domain
+*/
+
+SockInit: Procedure expose Socket. Src.
+
+   If Socket.SubTaskId = '' Then,
+      Socket.SubTaskId = left(translate('123456789ABXYZ',,
+                              time('L'),'12X34Y56Z789AB'),8)
+
+   Parse Value Socket('Version'),
+          With API_RC,
+               Socket.Version
+
+   Parse Value Socket('Initialize',,
+                      Socket.SubTaskId),
+          With API_RC,
+               API_Data
+
+   If API_RC = 0 Then Do
+      Parse Value API_Data,
+             With Socket.SubTaskId,
+                  Socket.MaxDesc,
+                  Socket.Service
+      End
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockInit:"
+      Say E "Socket(Initialize) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Parse Value Socket('GetHostId'),
+          With API_RC,
+               Socket.HostId
+
+   Parse Value Socket('GetHostName'),
+          With API_RC,
+               Socket.HostName
+
+   Parse Value Socket('GetDomainName'),
+          With API_RC,
+               Socket.Domain
+
+   Return API_RC
+
+
+SockConnect: Procedure expose Socket. Src.
+
+/*----------------------------------------------------------------*/
+/*                                                                */
+/* Connect to the server                                          */
+/*                                                                */
+/* If connect fails (ETIMEDOUT), we must close the socket,        */
+/* get a new one and try to connect to the next IP Address        */
+/* in the list, we received on the gethostbyname Call.            */
+/*                                                                */
+/*----------------------------------------------------------------*/
+
+   Parse Arg ConnectHostName, ConnectPort, Retries, Option
+
+   If words(Retries) > 1 Then Do
+      Delay = word(Retries,2)
+      Retries = word(Retries,1)
+      End
+   If Retries = '' Then Do
+      Retries = 1
+      Delay = ''
+      End
+   Else Do
+      If verify(Retries,'0123456789') > 0 Then Retries = 1
+      If Retries > 5 Then Retries = 5
+      Delay = ''
+      End
+   If Delay = '' Then Delay = 20
+   Else Do
+      If verify(Delay,'0123456789') > 0 Then Delay = 20
+      If Delay > 120  Then Delay = 120
+      End
+
+   connected = 0
+   E = "++" Src.Exec ":"
+
+   Parse Value Socket('GetHostByName', ConnectHostName),
+          With API_RC,
+               ConnectHostIpAddressList
+
+   If API_RC = 0 Then Do
+      ips = words(ConnectHostIpAddressList)
+      Do i = 1 to ips
+         ConnectHostIpAddress.i = word(ConnectHostIpAddressList,i)
+         End
+      ConnectHostIpAddress.0 = ips
+      End
+   Else Do
+      ConnectHostIpAddress.1 = ConnectHostName
+      ConnectHostIpAddress.0 = 1
+      End
+
+   Do r = 1 To Retries Until(connected)
+      Do i = 1 To ConnectHostIpAddress.0 Until(connected)
+
+         Parse Value Socket('Socket',,
+                            'AF_INET',,
+                            'SOCK_STREAM'),
+                With API_RC,
+                     API_Data
+         If API_RC = 0 Then Do
+            Parse Value API_Data,
+                   With Socket.SocketId
+            End
+         Else Do
+            Parse Value API_Data,
+                   With Error.Name,
+                        Error.Socket,
+                        Error.Description
+            Say E "SockConnect:"
+            Say E "Socket(Socket) failed at" stck()","
+            Say E "   Error Number" API_RC
+            Say E "   Message Name" Error.Name
+            Say E "   Socket Type " Error.Socket
+            Say E "   Description " Error.Description
+            Exit API_RC
+            End
+
+         If API_RC = 0 & Option >< '' Then Do until Option = ''
+            Parse Var Option OptName '(' OptVal ')' Option
+            OptName = strip(OptName)
+            OptVal = strip(OptVal)
+            Parse Value Socket('SetSockOpt',,
+                                Socket.SocketId,,
+                               'SOL_SOCKET',,
+                                OptName,,
+                                OptVal),
+                   With API_RC,
+                        API_Data
+            If API_RC > 0 Then Do
+               Parse Value API_Data,
+                      With Error.Name,
+                           Error.Socket,
+                           Error.Description
+               Say E "SockConnect:"
+               Say E "Socket(SetSockOpt) failed at" stck()","
+               Say E "   Error Number" API_RC
+               Say E "   Message Name" Error.Name
+               Say E "   Socket Type " Error.Socket
+               Say E "   Description " Error.Description
+               Exit API_RC
+               End
+            End
+
+         Parse Value Socket('Connect',,
+                             Socket.SocketId,,
+                            'AF_INET',
+                             ConnectPort,
+                             ConnectHostIpAddress.i),
+                With API_RC,
+                     API_Data
+         If API_RC = 0 Then Do
+            connected = 1
+            End
+         Else Do
+            Parse Value API_Data,
+                   With Error.Name,
+                        Error.Socket,
+                        Error.Description
+            Say E "SockConnect:"
+            Say E "Socket(Connect) failed at" stck()","
+            Say E "   Error Number" API_RC
+            Say E "   Message Name" Error.Name
+            Say E "   Socket Type " Error.Socket
+            Say E "   Description " Error.Description
+            Say E "   Socket Id   " Socket.SocketId
+            Say E "   Port Number " ConnectPort
+            Say E "   Host Address" ConnectHostIpAddress.i
+
+            Parse Value Socket('Close',,
+                                Socket.SocketId),
+                   With CLAPI_RC,
+                        CLAPI_Data
+            Socket.SocketId = ''
+            If CLAPI_RC > 0 Then Do
+               Parse Value CLAPI_Data,
+                      With Error.Name,
+                           Error.Socket,
+                           Error.Description
+               Say E "SockConnect:"
+               Say E "Socket(Close) failed at" stck()","
+               Say E "   Error Number" CLAPI_RC
+               Say E "   Message Name" Error.Name
+               Say E "   Socket Type " Error.Socket
+               Say E "   Description " Error.Description
+               Exit CLAPI_RC
+               End
+            If r < Retries Then Do
+               If syscalls('ON') = 0 Then Do
+                  Address SYSCALL "sleep " Delay
+                  RC = syscalls('OFF')
+                  End
+               End
+            End
+         End
+      End
+
+   Return API_RC
+
+
+SockSendId: Procedure expose Socket. Src.
+
+   dType = "ID"
+   lReply = 4096
+   Data = "NAME=AO/SOCKET;" !! ,
+          "Version=1;" !! ,
+          "MAINTENANCE=INITIAL," !! ,
+                      " (c) Copyright Christian Kulovits 2004;" !! ,
+          "DATA=EBCDIC;" !! ,
+          "CLIENTID="Socket.ClientId";" !! ,
+          "REPLY=YES;"
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Socket.LinkId, Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,2), Buffer, 17, 2)
+   Buffer = overlay(d2c(lSend,2),  Buffer, 19, 2)
+   Buffer = overlay(Data,          Buffer, 21)
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockSendId:"
+      Say E "Socket(Send) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+   Return API_RC
+
+
+SockReceive: Procedure expose Socket. Src.
+
+   Parse Value Socket('Recv',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockReceive:"
+      Say E "Socket(Recv) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+   Return API_RC API_Data
+
+
+SockReceiveId: Procedure expose Socket. Src.
+   Parse Value SockReceive(),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      E = "++" Src.Exec ":"
+      Say E "SockReceiveId:"
+      Say E "Socket(Recv) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Error Text  " API_Data
+      End
+   Return API_RC
+
+
+SockSendData: Procedure expose Socket. Src.
+
+   Parse Arg Buffer
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockSendData:"
+      Say E "Socket(Send) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+   Return API_RC
+
+
+SockReceiveData: Procedure expose Socket. Src.
+
+   Packet = ''
+   lSend = 0
+   Do While length(Packet) < lSend + 20
+      Parse Value Socket('Recv',,
+                          Socket.SocketId),
+             With API_RC,
+                  API_Data
+
+      If API_RC = 0 Then Do
+         Parse Var API_Data lData Data
+         If Packet = '' Then Do
+            Parse Var Data 1 LinkId 9 dType 17 lReply 19 lSend 21 .
+            lSend = c2d(lSend)
+            Packet = Data
+            End
+         Else Packet = Packet !! Data
+         End
+      Else Do
+         E = "++" Src.Exec ":"
+         Say E "SockReceiveData:"
+         Say E "Socket(Recv) failed at" stck()","
+         Say E "   Error Number" API_RC
+         Say E "   Error Text  " API_Data
+         Leave
+         End
+      End
+
+   Return API_RC Packet
+
+
+SockSendRequest: Procedure expose Socket. Src.
+
+   Parse Arg Request
+
+   dType = "EXEC"
+   lReply = 32767
+   Data = Request
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Socket.LinkId, Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,2), Buffer, 17, 2)
+   Buffer = overlay(d2c(lSend,2),  Buffer, 19, 2)
+   Buffer = overlay(Data,          Buffer, 21)
+
+   RC = SockSendData(Buffer)
+   Return RC
+
+
+SockDisconnect: Procedure expose Socket. Src.
+
+   Parse Value Socket('Close',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC = 0 Then Socket.SocketId = ''
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockDisconnect:"
+      Say E "Socket(Close) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+
+   Return API_RC
+
+
+SockTerminate: Procedure expose Socket. Src.
+
+
+   Parse Value Socket('Terminate',,
+                       Socket.SubTaskId),
+          With API_RC,
+               API_Data
+   If API_RC = 0 Then Socket.SubTaskId = ''
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockTerminate:"
+      Say E "Socket(Terminate) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Return API_RC
+
+
+a2e: Procedure
+
+   RC = SHARVGET("SYSTEM", "AOASCII")
+   RC = SHARVGET("SYSTEM", "AOEBCDIC")
+   Return translate(arg(1), AOEBCDIC, AOASCII)
+
+
+e2a: Procedure
+
+   RC = SHARVGET("SYSTEM", "AOASCII")
+   RC = SHARVGET("SYSTEM", "AOEBCDIC")
+   Return translate(arg(1), AOASCII, AOEBCDIC)
+
+
+stck: Procedure
+
+  Return translate('1234.56.78',date('S'),'12345678')"  "time('L')
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

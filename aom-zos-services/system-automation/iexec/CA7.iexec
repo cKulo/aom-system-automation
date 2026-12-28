@@ -1,0 +1,727 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.39  2008.02.27   14:59:40.616940 */
+/*
+<help>
+
+   CA7
+   designed for AO/Batch from System Automation, by Christian Kulovits
+
+   CA-7 is a comprehensive Automated Production Control system.
+   It has the capability to address the broad range of activities
+   traditionally considered the responsibility of computer
+   operation's production control. CA-7 is an online, realtime,
+   interactive system which automatically controls, schedules and
+   initiates work according to time-driven and/or event-driven
+   activities.
+
+
+   AOM EX CA7 'activity qualifier instance'
+
+               activity     requested activity
+               qualifier    enter a dot(.) if not needed
+               instance     CA7 instance, valid:
+                              CA71, or PROD
+                              CA72, or TEST
+                              CA7 (only for r3.3)
+
+   Available Activities
+
+     START
+     START   SUCCESS        setup automation and monitoring
+     START   VTAM           open VTAM ACB
+     STOP
+     STOP    CANCEL
+     STOP    VTAM           close VTAM ACB
+     LOGON
+     MONITOR QUEUES
+
+     mfg Kulovits/ITSOC
+
+</help>
+*/
+
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+globals = 'AOSYSID CA7I Src.Exec'
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'
+
+CA7I = RXCA7I(arg3)
+Src.Resource = CA7I
+
+MAXCC = 0
+
+If AOTTYPE = 'WTO' Then Do
+   RC = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT')
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'CA-7.INW3' Then Call ZREPLY AOREPID, 'YES', 30
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+   /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+/*
+    *52 CA-7.INW3  DELETE JOBS/NETWORKS?  REPLY YES/NO.
+*/
+         "TRAP ADD("Src.TrapId"CA7INW3)",
+          "WTO('## CA-7.INW3 *')",
+          "JOBNAME("CA7I")",
+          "ACTION('EX "Src.Exec" ''. . "CA7I"''')",
+          "LOG",
+          "ENABLE"
+
+         "OPER 'S "CA7I"'"
+         End
+
+      When activity = 'START SUCCESS' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+         "TRAP ADD("Src.TrapId"MONITORQUEUES)",
+          "TOD(06:00:00) INTERVAL(06:00:00)",
+          "ACTION('EX "Src.Exec" ''MONITOR QUEUES "CA7I"''')",
+          "LOG",
+          "ENABLE"
+         End
+
+      When activity = 'START VTAM' Then Do
+         Call PerformLogon
+         Call PerformCommand '/OPEN,GROUP=VTAM'
+         End
+
+      When activity = 'STOP VTAM' Then Do
+         Call PerformCommand '/CLOSE,GROUP=VTAM'
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         Call PerformLogon
+         Call PerformShutdown
+         If result <> 0 Then Call PerformShutdown ',Z3'
+         End
+
+      when activity = 'STOP CANCEL' then do
+         Call ZCANCEL CA7I
+         end
+
+      When activity = 'LOGON' Then Do
+         Call PerformLogon
+         End
+
+      When activity = 'LOGOFF' Then Do
+         Call PerformLogoff
+         End
+
+      When activity = 'MONITOR QUEUES' Then Do
+         Call MonitorQueuesPovi
+         End
+
+      Otherwise
+   /*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+If Src.Mode = 'COMMAND' Then Do
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   End
+Return MAXCC
+
+
+PerformCommand: Procedure Expose (globals)
+
+   Parse Arg Command
+
+/* Call PerformLogon */
+   RC = REDIRECT("line.", "*")
+   "OPER 'F "CA7I","Command"' RESP"
+   RC = REDIRECT("OFF")
+
+   Do l = 1 to line.0
+      Call INFO line.l
+      End
+   Return
+
+
+PerformLogon: Procedure Expose (globals)
+   RC = SHARVGET("SYSTEM","AOM.RACF.")
+   "WAIT WTO('CA-7.023 * OPERATOR IS LOGGED ON TO TERMINAL CONSOLE*',",
+            "'SCM7-05 INVALID OR OMITTED CMD=/LOGON *')",
+        "AFTER('OPER ''F "CA7I",/LOGON "AOM.RACF.Userid"," !! ,
+                                        AOM.RACF.Password"''')",
+        "SYSID('"AOSYSID"')",
+        "SECONDS(20)"
+   RC=GLBVGET('AOCASE')
+   Select
+      When AOCASE=1 Then Do
+         Return 0
+         End
+      When AOCASE=2 Then Do
+         Call INFO "Exec" Src.Exec ": PerformLogon sequence Error"
+         Return 0
+         End
+      When AOCASE=11 Then Do   /* time out */
+         Call INFO "Exec" Src.Exec ": PerformLogon has timed out"
+         Exit 12
+         End
+      Otherwise Nop
+      End
+   Return 8
+
+
+PerformLogoff: Procedure Expose (globals)
+   RC = SHARVGET("SYSTEM","AOM.RACF.")
+   "WAIT WTO('CA-7.024 * OPERATOR AT TERMINAL (CONSOLE) LOGGED OFF',",
+            "'SCM7-05 INVALID OR OMITTED CMD=/LOGON *')",
+        "AFTER('OPER ''F "CA7I",/LOGOFF "AOM.RACF.Userid"''')",
+        "SYSID("AOSYSID")",
+        "JOBNAME("CA7I")",
+        "SECONDS(20)"
+   RC=GLBVGET('AOCASE')
+   Select
+      When AOCASE=1 Then Do
+         Return 0
+         End
+      When AOCASE=2 Then Do
+         Call INFO "Exec" Src.Exec ": PerformLogoff sequence Error"
+         Return 0
+         End
+      When AOCASE=11 Then Do   /* time out */
+         Call INFO "Exec" Src.Exec ": PerformLogoff has timed out"
+         Exit 12
+         End
+      Otherwise Nop
+      End
+   Return 8
+
+
+PerformShutdown: Procedure Expose (globals)
+
+   Parse Arg type .
+
+/*
+ To shutdown CA7 you must enter the /SHUTDOWN command twice. The
+ first command will receive the following messages:
+
+   /SHUTDOWN
+   SCM2-30 SHUTDOWN TO BE DONE With FOLLOWING OPTIONS:
+             NONE
+           RE-ENTER COMMAND TO VERIFY
+
+ After this you must enter the /SHUTDOWN command the second time
+ and you will receive the following messages:
+
+   /SHUTDOWN
+   CA-7.003 PHASE I SHUTDOWN IN PROGRESS AT 19:49:35 ON 99.033
+            ALL SYSTEM FUNCTIONS COMPLETE.
+            PHASE I SHUTDOWN COMPLETE AT 19:49:35
+   CA-7.026 - V3L2 (9802) CA-7  SHUTDOWN COMPLETE     AT 19:49:38 ON 99.
+   CA-7.V266 I V044 (03AE) DISCONNECTED DSN = CA7.IDS
+   CA-7.V266 I V044 (03AE) DISCONNECTED DSN = CA7.SASDS
+   CA-7.V266 I V044 (03AE) DISCONNECTED DSN = CA7.SASJOB
+   CA-7.V267 I V040 (06D8) DISCONNECTION COMPLETED SUCCESSFULLY
+   CA-7.928 - LOG DATASET CLOSED
+   CA-7.TARI - ARF DATA BASE IS NOW OFFLINE
+   CA-7.TARI - ARF DATA BASE SHUTDOWN COMPLETE
+   CA-7.TVRM-03 RESOURCE FILE SUCESSFULLY CLOSED
+   CA-7.404 SUBTASK JBSM TERMINATED.  TCBCMP = 00000000
+   CA-7.404 SUBTASK LIBR TERMINATED.  TCBCMP = 00000000
+   CA-7.404 SUBTASK MSUB TERMINATED.  TCBCMP = 00000000
+   CA-7.510 - CA-7 SHUTDOWN COMPLETE
+*/
+
+   "WAIT WTO('*RE-ENTER COMMAND TO VERIFY*',",
+            "'CA-7.510 - CA-7 SHUTDOWN COMPLETE*')",
+        "AFTER('OPER ''F "CA7I",/SHUTDOWN"type"''')",
+        "SYSID("AOSYSID")",
+        "JOBNAME("CA7I")",
+        "SECONDS(180)"
+   RC=GLBVGET('AOCASE')
+   Select
+      When AOCASE=1 Then Do
+         "WAIT SECONDS(2)"
+         Call PerformShutdown
+         Return result
+         End
+      When AOCASE=2 Then Do
+         Return 0
+         End
+      When AOCASE=11 Then Do   /* time out */
+         Call INFO "Exec" Src.Exec ": PerformShutdown has timed out"
+         Return 4
+         End
+      Otherwise Nop
+      End
+   Return 8
+
+
+MonitorQueuesPovi:
+
+   MAXCC = 0
+   Msg.0 = 0
+   PoviAppl = CA7I
+   E = '('PoviAppl') '
+
+   RC = POVISEL(PoviAppl, PoviAppl)
+   If RC = 0 Then Do
+      Call POVITYPE 'HOME', '/DISPLAY,Q=ALL'
+      Call POVIKEY 'ENTER'
+      If pos('QUEUE DISPLAY',POVILINE(,3)) > 0 Then Do
+         Msg = ''
+         Do l = 6 To 14
+            Call GLBVGET 'LINE'l
+            LINE = value('LINE'l)
+            If LINE >< '' Then Do
+               Parse Var LINE QueueId Tracks Avail .
+               If datatype(Tracks) = 'NUM',
+                & datatype(Avail) = 'NUM' Then Do
+                  Usage = 100 - format((Avail*100)/Tracks,,0)
+                  Msg = Msg QueueId Usage'%,'
+                  If length(Msg) > 36 Then Do
+                     Msg = strip(Msg,'T',',')
+                     Call qMsg E 'CA-7 queue usage:' Msg
+                     Msg = ''
+                     End
+                  End
+               End
+            End
+         If Msg >< '' Then Do
+            Msg = strip(Msg,'T',',')
+            Call qMsg E 'CA-7 queue usage:' Msg
+            End
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E '/DISPLAY,Q=ALL failed'
+         MAXCC = 8
+         End
+
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HERE', 'LQ'
+      Call POVIKEY 'ENTER'
+      If pos('JOB  QUEUE',POVILINE(,4)) > 0 Then Do
+         req = 0
+         rdy = 0
+         act = 0
+         LastScr = 'N'
+         Do While (LastScr = 'N')
+            Do l = 7 to 24 While (LastScr = 'N')
+               Call GLBVGET 'LINE'l
+               LINE = value('LINE'l)
+               Qty = word(LINE,2)
+               Select
+                  When Qty = 'REQ' Then req = req + 1
+                  When Qty = 'RDY' Then rdy = rdy + 1
+                  When Qty = 'ACT' Then act = act + 1
+                  Otherwise
+                  If (l = 24 & pos('SLIF-00',LINE) ^= 0),
+                   ! l <= 22 Then LastScr = 'Y'
+                  End
+               End
+            If LastScr = 'N' Then Do
+               Call POVIKEY 'PF8'
+               End
+            End
+
+         Msg = ''
+         If req > 0 Then Msg = Msg 'REQ:' req','
+         If rdy > 0 Then Msg = Msg 'RDY:' rdy','
+         If act > 0 Then Msg = Msg 'ACT:' act','
+         Msg = strip(Msg,'T',',')
+         Call qMsg E '  Jobs in queues:' Msg
+         End
+      Else Do
+         /* SLIF-19 NO QUEUE RECORDS MATCH PARAMETERS ENTERED */
+         If pos('SLIF-19 NO QUEUE',POVILINE(,3)) > 0 Then Do
+            Call qMsg E 'No jobs in queues'
+            End
+         Else Do
+            Call qBuffer
+            Call qMsg E 'LQ command failed'
+            MAXCC = 8
+            End
+         End
+
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HOME','/LOGOFF'
+      Call POVIKEY 'PF3'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qBuffer
+      Call qMsg E 'POVI logon failed for applid' PoviAppl', RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 4 Then Call WriteErrorMsg
+   Return MAXCC
+
+/*-INCLUDE AO$BTCH */
+/*         AO$BTCH - Subroutines for execs running in the
+                     AO/BATCH environment
+*/
+
+CopyWaitVars: Procedure expose Msg.
+
+   If GLBVGET('AOWTX#') Then Do
+      Do i = 1 to AOWTX#
+         RC = GLBVGET('AOWTX'i)
+         Call qMsg value('AOWTX'i)
+         End
+      End
+   Else Do
+      RC = GLBVGET('AOWTTEXT')
+      Call qMsg AOWTTEXT
+      End
+   Return
+
+
+qMsg: Procedure Expose Msg.
+   m = Msg.0 + 1
+   Msg.m = arg(1)
+   Msg.0 = m
+   Return
+
+
+qBuffer: Procedure Expose Msg.
+   Address MVS "NEWSTACK"
+   Call ZRESPBUF 0, 'FIFO NOEMPTY'
+   Do i = 1 To queued()
+      Parse pull qElement
+      Call qMsg qElement
+      End
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteMsg: Procedure Expose Msg.
+
+   Do m = 1 to Msg.0
+      Queue Msg.m
+      End
+   Return
+
+
+WriteErrorMsg:
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'eMail(ONCALL-MVS)',,
+                 'eMail(KUL)',,
+                 '',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteSM7Msg:
+
+   Parse Arg Urgency, AffectedCI
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Urgency:' Urgency
+   Queue 'Affected CI:' AffectedCI
+   Queue ' '
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'sm7.incidents@austrian.com',,
+                 ,,
+                 'eMail(ONCALL-MVS, KUL)',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

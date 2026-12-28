@@ -1,0 +1,856 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.18  2005.09.13   09:04:10.341645 */
+/*
+<help>
+
+   SAPR2
+
+   designed for AO/Batch from System Automation, by Christian Kulovits
+
+
+   Use SAPR2 to start and stop SAP R2 CICS instances or to
+   start SAP R2 batch input processing.
+
+   Input:
+     activity  cicsid  parameter  MODE(mode)
+
+     activity
+        START .        synonym for "START LONG"
+        START LONG     D1SI START, D1SI VSTR
+        START SHORT    D1SI START
+        STOP  .        synonym for "STOP LONG"
+        STOP  LONG     D1SI VSTP, D1SI STOP
+        STOP  SHORT    D1SI VSTP
+        RUN   .        executes parameter
+
+     cicsid      e.g: CICST1, TCICS1, T1
+     parameter   required for activity "RUN ."
+     mode        CONSOLE or POVI, default is POVI
+
+
+   Usage from console:
+
+     subsys EXEC SAPR2 'START . T1'
+     subsys EXEC SAPR2 'START SHORT T1 MODE(POVI)'
+     subsys EXEC    'RUN . T1 D1SI SBDC MODE(CONSOLE)'
+
+         where subsys is the Subsystem name of the AF/Operator
+         address space where you want the command to execute.
+
+   Usage from AOMBTCH:
+
+     EXEC SAPR2 'START . T1'
+     EXEC SAPR2 'START SHORT T1 MODE(POVI)'
+     EXEC       'RUN . T1 D1SI SBDC MODE(CONSOLE)'
+
+
+     mfg Kulovits/ITSOC
+
+</help>
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 arg4
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOSID'
+
+MAXCC = 0
+
+If aottype = 'WTO' Then Do
+
+   /* Wait max 30 seconds for exclusive REXX Exec enqueue */
+   RC = enqueue('AFOPER',Src.Exec!!CICSId,'STEP','EXCL','WAIT',30)
+   If RC = 100 Then Do
+      Queue '++' Src.Exec 'Enqueue timout expired, exec terminating'
+      Exit 16
+      End
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   If left(msgid,1) = '+' Then msgid = substr(msgid,2)
+   Select
+/*    When msgid = 'DFHSI1572'  Then Call .... */
+      When msgid = 'DFHSI1572'  Then Nop
+      Otherwise
+      End
+   End
+
+If aottype = 'CMD',
+ ! aottype = 'TOD' Then Do
+
+   Parse Var arg4 arg4 'MODE(' ProcMode ')'
+   Select
+      When abbrev('POVI',ProcMode) Then ProcMode = 'Povi'
+      When abbrev('CONSOLE',ProcMode) Then ProcMode = 'Console'
+      Otherwise
+      ProcMode = 'Povi'
+      End
+
+   If activity >< '?',
+    & activity >< 'HELP' Then Do
+      If arg3 = '' Then Do
+         Queue '++' Src.Exec 'Missing CICS System Name'
+         MAXCC = 8
+         End
+      Src.Resource = arg3
+      CicsId = arg3
+
+      Parse Value ZCICS(CicsId),
+             With RC CicsEnv CicsJob CicsSys CicsStat CicsAppl .
+      If CicsStat >< 'ACTIVE' Then Do
+         Queue CicsId 'status' CicsStat,
+              'is not valid for requested Function'
+         MAXCC = 4
+         End
+      End
+
+   If MAXCC = 0 Then Do
+      SAP.504 = 'SAPTHCI 504:' /* DAS SAP-SYSTEM IST GESCHLOSSEN */
+      SAP.509 = 'SAPTHCI 509:' /* D1SI VSTP: VERBUCHUNG GESTOPPT */
+      SAP.518 = 'SAPTHCI 518:' /* BATCH INPUT GESTARTET */
+      SAP.540 = 'SAPTHCI 540:' /* DAS SAP-SYSTEM IST INITIALISIERT */
+      SAP.548 = 'SAPTHCI 548:' /* DAS SAP-SYSTEM IST NICHT GESCHLOSSEN*/
+      SAP.549 = 'SAPTHCI 549:' /* D1SI VSTR: VERBUCHUNG GESTARTET */
+
+      Msg.0 = 0
+
+      Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+         When activity = 'START',
+            ! activity = 'START LONG' Then Do
+            Interpret "Call StartSAP"ProcMode "'L'"
+            End
+
+         When activity = 'START SHORT' Then Do
+            Interpret "Call StartSAP"ProcMode "'S'"
+            End
+
+         When activity = 'STOP',
+            ! activity = 'STOP LONG' Then Do
+            Interpret "Call StopSAP"ProcMode "'L'"
+            End
+
+         When activity = 'STOP SHORT' Then Do
+            Interpret "Call StopSAP"ProcMode "'S'"
+            End
+
+         When activity = 'RUN' Then Do
+            Interpret "Call StartSAPBatch"ProcMode' strip(arg4)'
+            End
+
+         Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+         End
+      End
+   End
+
+If Src.Mode = 'COMMAND' Then Do
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   End
+Return MAXCC
+
+
+StartSAPPovi:
+
+   Parse Arg SAPm
+
+   MAXCC = 0
+   E = Src.Exec':  ('CicsAppl') '
+   Command = 'D1SI START'
+
+   RC = POVISEL(CicsEnv, CicsAppl)
+   If RC = 0 Then Do
+      Do 2
+         Call qMsg
+         Call qMsg E 'Running now tran' Command
+         Call POVIKEY 'CLEAR'
+         Call POVITYPE 'HOME', Command
+         Buffer = POVIKEY('ENTER')
+         Token = strip(POVILINE(Buffer,1),'T')
+         If pos(SAP.548,translate(Token)) = 0 Then Leave
+         Call qMsg E Token
+         Call qMsg E Command 'failed, retry ....'
+         Command = 'D1SI'
+         End
+
+      If pos(SAP.540,translate(Token)) > 0 Then Do
+         Call qMsg E Token
+         MAXCC = 0
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E Command 'was not successful'
+         MAXCC = 8
+         End
+
+      If SAPm = 'L' Then Do
+         Command = 'D1SI VSTR'
+         Call qMsg
+         Call qMsg E 'Running now tran' Command
+         Call POVIKEY 'CLEAR'
+         Call POVITYPE 'HOME', Command
+         Buffer = POVIKEY('ENTER')
+         Token = strip(POVILINE(Buffer,1),'T')
+         If pos(SAP.549,translate(Token)) > 0 Then Do
+            Call qMsg E Token
+            MAXCC = max(MAXCC, 0)
+            End
+         Else Do
+            Call qBuffer
+            Call qMsg E Command 'was not successful'
+            MAXCC = 8
+            End
+         End
+
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HERE','CESF LOGO'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qMsg E 'POVI logon failed for applid' CicsAppl 'RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 0 Then Call WriteErrorMsg
+   Return
+
+
+StartSAPConsole:
+
+   Parse Arg SAPm
+
+   If CicsSys >< AOSYSID Then Do
+      Queue CicsId 'is running on system' CicsSys
+      Return 8
+      End
+
+   MAXCC = 0
+   E = Src.Exec':  ('CicsAppl') '
+   Command = 'D1SI START'
+
+   Do 2
+      Call qMsg
+      Call qMsg E 'Running now tran' Command
+
+      "WAIT WTO('+* SAPTHCI 540: *',",
+               "'+* SAPTHCI 548: *',",
+               "'+DFHAC2001 *',",
+               "'+DFHAC2002 *',",
+               "'+DFHAC2015 *')",
+           "AFTER('OPER ''F "CicsJob","Command"'' RESP')",
+           "JOBNAME("CicsJob")",
+           "SECONDS(120)"
+
+      Call CopyWaitVars 0
+      RC = GLBVGET('AOCASE')
+      Select
+         When AOCASE=1 Then MAXCC = 0
+         When AOCASE=2 Then Do
+            Call qMsg E Command 'failed, retry ....'
+            Command = 'D1SI'
+            Iterate
+            End
+         Otherwise
+         If AOCASE = 11 Then Call qMsg E 'Timeout occured'
+         MAXCC = 8
+         End
+      Leave
+      End
+
+   If SAPm = 'L' Then Do
+      Command = 'D1SI VSTR'
+      Call qMsg
+      Call qMsg E 'Running now tran' Command
+
+      "WAIT WTO('+* SAPTHCI 549: *',",
+               "'+* SAPTHCI 504: *',",
+               "'+DFHAC2001 *',",
+               "'+DFHAC2002 *',",
+               "'+DFHAC2015 *')",
+           "AFTER('OPER ''F "CicsJob","Command"'' RESP')",
+           "JOBNAME("CicsJob")",
+           "SECONDS(120)"
+
+      Call CopyWaitVars 0
+      RC = GLBVGET('AOCASE')
+      Select
+         When AOCASE=1 Then MAXCC = max(MAXCC, 0)
+         Otherwise
+         If AOCASE = 11 Then Call qMsg E 'Timeout occured'
+         MAXCC = 8
+         End
+      End
+
+   Call WriteMsg
+   If MAXCC > 0 Then Call WriteErrorMsg
+   Return
+
+
+StopSAPPovi:
+
+   Parse Arg SAPm
+
+   MAXCC = 0
+   E = Src.Exec':  ('CicsAppl') '
+   Command = 'D1SI VSTP'
+
+   RC = POVISEL(CicsEnv, CicsAppl)
+   If RC = 0 Then Do
+      Call qMsg ' '
+      Call qMsg E 'Running now tran' Command
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HOME', Command
+      Buffer = POVIKEY('ENTER')
+      Token = strip(POVILINE(Buffer,1),'T')
+      If pos(SAP.504,translate(Token)) > 0,
+       ! pos(SAP.509,translate(Token)) > 0 Then Do
+         Call qMsg E Token
+         MAXCC = 0
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E Command 'was not successful'
+         MAXCC = 8
+         End
+
+      If SAPm = 'L' Then Do
+         "WAIT SECONDS(4)"
+         Command = 'D1SI STOP'
+         Call qMsg
+         Call qMsg E 'Running now tran' Command
+         Call POVIKEY 'CLEAR'
+         Call POVITYPE 'HOME', Command
+         Buffer = POVIKEY('ENTER')
+         Token = strip(POVILINE(Buffer,1),'T')
+         If pos(SAP.504,translate(Token)) > 0 Then Do
+            Call qMsg E Token
+            MAXCC = max(MAXCC, 0)
+            End
+         Else Do
+            Call qBuffer
+            Call qMsg E Command 'was not successful'
+            MAXCC = 8
+            End
+         End
+
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HERE','CESF LOGO'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qMsg E 'POVI logon failed for applid' CicsAppl 'RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 0 Then Call WriteErrorMsg
+   Return
+
+
+StopSAPConsole:
+
+   Parse Arg SAPm
+
+   If CicsSys >< AOSYSID Then Do
+      Queue CicsId 'is running on system' CicsSys
+      Return 8
+      End
+
+   MAXCC = 0
+   E = Src.Exec':  ('CicsAppl') '
+   Command = 'D1SI VSTP'
+   Call qMsg
+   Call qMsg E 'Running now tran' Command
+
+   "WAIT WTO('+* SAPTHCI 509: *',",
+            "'+DFHAC2001 *',",
+            "'+DFHAC2002 *',",
+            "'+DFHAC2015 *')",
+        "AFTER('OPER ''F "CicsJob","Command"'' RESP')",
+        "JOBNAME("CicsJob")",
+        "SECONDS(120)"
+
+   Call CopyWaitVars 0
+   RC = GLBVGET('AOCASE')
+   Select
+      When AOCASE=1 Then MAXCC = 0
+      Otherwise
+      If AOCASE = 11 Then Call qMsg E 'Timeout occured'
+      MAXCC = 8
+      End
+
+   If SAPm = 'L' Then Do
+      "WAIT SECONDS(4)"
+      Command = 'D1SI STOP'
+      Call qMsg
+      Call qMsg E 'Running now tran' Command
+
+      "WAIT WTO('+* SAPTHCI 504: *',",
+               "'+DFHAC2001 *',",
+               "'+DFHAC2002 *',",
+               "'+DFHAC2015 *')",
+           "AFTER('OPER ''F "CicsJob","Command"'' RESP')",
+           "JOBNAME("CicsJob")",
+           "SECONDS(120)"
+
+      Call CopyWaitVars 0
+      RC = GLBVGET('AOCASE')
+      Select
+         When AOCASE=1 Then MAXCC = 0
+         Otherwise
+         If AOCASE = 11 Then Call qMsg E 'Timeout occured'
+         MAXCC = 8
+         End
+      End
+
+   Call WriteMsg
+   If MAXCC > 0 Then Call WriteErrorMsg
+   Return
+
+
+StartSAPBatchPOVI:
+
+   Parse Arg Command
+
+   MAXCC = 0
+   E = Src.Exec':  ('CicsAppl') '
+
+   RC = POVISEL(CicsEnv, CicsAppl)
+   If RC = 0 Then Do
+      Call qMsg
+      Call qMsg E 'Running now tran' Command
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HOME', Command
+      Buffer = POVIKEY('ENTER')
+
+      If pos(SAP.518,translate(Buffer)) > 0 Then Do
+         Call qBuffer
+         MAXCC = 0
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E Command 'was not successful'
+         MAXCC = 8
+         End
+
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HERE','CESF LOGO'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qMsg E 'POVI logon failed for applid' CicsAppl 'RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 0 Then Call WriteErrorMsg
+   Return
+
+
+StartSAPBatchConsole:
+
+/*
++DFHCE3549 Sign-on is complete (Language ENU).
++07:07:00 SAPTHCI 518: Batch Input gestartet.
++PCICS9   U084 280604 070706 D0002  12 ACCOUNT_ALPS .... CB10     1
++PCICS9   U084 280604 070710 D0002  18 FAKTUEB      .... CB10     1
++07:07:10 SAPTHCI 500: Sitzung beendet.
++DFHCE3590 Sign-off is complete.
+*/
+   Parse Arg Command
+
+   MAXCC = 0
+   E = Src.Exec':  ('CicsAppl') '
+
+   Call qMsg
+   Call qMsg E 'Running now tran' Command
+
+   "WAIT WTO('+* SAPTHCI 518: *',",
+            "'+DFHAC2001 *',",
+            "'+DFHAC2002 *',",
+            "'+DFHAC2015 *')",
+        "AFTER('OPER ''F "CicsJob","Command"'' RESP')",
+        "JOBNAME("CicsJob")",
+        "SECONDS(120)"
+
+   Call CopyWaitVars 0
+   RC = GLBVGET('AOCASE')
+   Select
+      When AOCASE=1 Then MAXCC = 0
+      Otherwise
+      If AOCASE = 11 Then Call qMsg E 'Timeout occured'
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 0 Then Call WriteErrorMsg
+   Return
+
+
+/*-INCLUDE AO$BTCH */
+/*         AO$BTCH - Subroutines for execs running in the
+                     AO/BATCH environment
+*/
+
+CopyWaitVars: Procedure expose Msg.
+
+   If GLBVGET('AOWTX#') Then Do
+      Do i = 1 to AOWTX#
+         RC = GLBVGET('AOWTX'i)
+         Call qMsg value('AOWTX'i)
+         End
+      End
+   Else Do
+      RC = GLBVGET('AOWTTEXT')
+      Call qMsg AOWTTEXT
+      End
+   Return
+
+
+qMsg: Procedure Expose Msg.
+   m = Msg.0 + 1
+   Msg.m = arg(1)
+   Msg.0 = m
+   Return
+
+
+qBuffer: Procedure Expose Msg.
+   Address MVS "NEWSTACK"
+   Call ZRESPBUF 0, 'FIFO NOEMPTY'
+   Do i = 1 To queued()
+      Parse pull qElement
+      Call qMsg qElement
+      End
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteMsg: Procedure Expose Msg.
+
+   Do m = 1 to Msg.0
+      Queue Msg.m
+      End
+   Return
+
+
+WriteErrorMsg:
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'eMail(ONCALL-MVS)',,
+                 'eMail(KUL)',,
+                 '',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteSM7Msg:
+
+   Parse Arg Urgency, AffectedCI
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Urgency:' Urgency
+   Queue 'Affected CI:' AffectedCI
+   Queue ' '
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'sm7.incidents@austrian.com',,
+                 ,,
+                 'eMail(ONCALL-MVS, KUL)',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

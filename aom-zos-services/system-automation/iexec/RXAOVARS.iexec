@@ -1,0 +1,158 @@
+/* Rexx */
+/*%Copyright Copyright (c)  2004.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.02  2004.08.23   10:41:05.590911 */
+/*
+  List AF/Operator System and Global Match Variables.
+
+  Sample Invocation:
+
+      AoVars = RxAOVARS()
+      If length(AoVars) > 0 Then Do
+         Parse Var AoVars NL 2 AoVars
+         Do i = 1 By 1 Until length(AoVars) = 0
+            Parse Var AoVars dlm 2 AoVars.i.Name,
+                            (dlm)  AoVars.i.Value (NL) AoVars
+            End
+         End
+
+*/
+
+Parse Source . Mode .
+If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do
+   StackOption = translate(arg(1))
+   End
+Else Parse Upper Arg StackOption
+
+Select
+   When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'
+   When StackOption = 'FIFO' Then Nop
+   When StackOption = 'LIFO' Then Nop
+   When StackOption = 'NONE' Then Nop
+   When StackOption = 'FUNCTION' Then Nop
+   Otherwise
+   StackOption = 'NONE'
+   End
+
+NL = '15'x
+FuncResp = NL
+
+Call SystemVariable 'AOARM'
+Call SystemVariable 'AOASCII'
+Call SystemVariable 'AOCACHE'
+Call SystemVariable 'AOCMSAD'
+Call SystemVariable 'AOCMSLN'
+Call SystemVariable 'AOCONSID'
+Call SystemVariable 'AOCONUSE'
+Call SystemVariable 'AOCPULIM'
+Call SystemVariable 'AOCPUMOD'
+Call SystemVariable 'AOCPUSER'
+Call SystemVariable 'AOCSAFRE'
+Call SystemVariable 'AOCSASIZ'
+Call SystemVariable 'AOEBCDIC'
+Call SystemVariable 'AOLINKID'
+Call SystemVariable 'AOLSYSNM'
+Call SystemVariable 'AOMAXMAT'
+Call SystemVariable 'AOMAXTRP'
+Call SystemVariable 'AOMSGLIM'
+Call SystemVariable 'AONVICMD'
+Call SystemVariable 'AONVICTM'
+Call SystemVariable 'AORLS'
+Call SystemVariable 'AOSMFID'
+Call SystemVariable 'AOSSCTAD'
+Call SystemVariable 'AOSUBSYS'
+Call SystemVariable 'AOSYSCNM'
+Call SystemVariable 'AOSYSCON'
+Call SystemVariable 'AOSYSID'
+Call SystemVariable 'AOSYSNUM'
+Call SystemVariable 'AOTASK'
+Call SystemVariable 'AOTASKAS'
+Call SystemVariable 'AOVSADD'
+Call SystemVariable 'AOVSDEL'
+Call SystemVariable 'AOVSMOD'
+Call SystemVariable 'AOVSN'
+
+Call GlobalMatchVariable 'AOAREAID'
+Call GlobalMatchVariable 'AOASID'
+Call GlobalMatchVariable 'AOAUTOTK'
+Call GlobalMatchVariable 'AOCASE'
+Call GlobalMatchVariable 'AOCLNTEX'
+Call GlobalMatchVariable 'AOCLNTID'
+Call GlobalMatchVariable 'AOCMDNO'
+Call GlobalMatchVariable 'AOCONNID'
+Call GlobalMatchVariable 'AOCONNM'
+Call GlobalMatchVariable 'AOCONS'
+Call GlobalMatchVariable 'AOCOUNT'
+Call GlobalMatchVariable 'AOCTLFLG'
+Call GlobalMatchVariable 'AOCPULIM'
+Call GlobalMatchVariable 'AODESC'
+Call GlobalMatchVariable 'AODOMNO'
+Call GlobalMatchVariable 'AODOMWTN'
+Call GlobalMatchVariable 'AODSPFLG'
+Call GlobalMatchVariable 'AOECBFLG'
+Call GlobalMatchVariable 'AOENDCC'
+Call GlobalMatchVariable 'AOERRLN'
+Call GlobalMatchVariable 'AOGDATE'
+Call GlobalMatchVariable 'AOGDATE4'
+Call GlobalMatchVariable 'AOHCPYID'
+Call GlobalMatchVariable 'AOJCLAS'
+Call GlobalMatchVariable 'AOJID'
+Call GlobalMatchVariable 'AOJNAME'
+Call GlobalMatchVariable 'AOJTYPE'
+Call GlobalMatchVariable 'AOLASTCC'
+Call GlobalMatchVariable 'AOLID'
+Call GlobalMatchVariable 'AOLINTYP'
+Call GlobalMatchVariable 'AOMATENT'
+Call GlobalMatchVariable 'AOMATNUM'
+Call GlobalMatchVariable 'AOMAXCC'
+Call GlobalMatchVariable 'AOMCSFLG'
+Call GlobalMatchVariable 'AOMLWFLG'
+Call GlobalMatchVariable 'AOMSCFLG'
+Call GlobalMatchVariable 'AOMSGPFX'
+Call GlobalMatchVariable 'AOMSGTYP'
+Call GlobalMatchVariable 'AONVCLST'
+Call GlobalMatchVariable 'AOPTYPE'
+Call GlobalMatchVariable 'AOREPID'
+Call GlobalMatchVariable 'AOROUT'
+Call GlobalMatchVariable 'AOSID'
+Call GlobalMatchVariable 'AOSTATUS'
+Call GlobalMatchVariable 'AOTEXT'
+Call GlobalMatchVariable 'AOTIME'
+Call GlobalMatchVariable 'AOTRAP'
+Call GlobalMatchVariable 'AOTTYPE'
+Call GlobalMatchVariable 'AOUSERID'
+Call GlobalMatchVariable 'AOUSR'
+Call GlobalMatchVariable 'AOVERSN'
+Call GlobalMatchVariable 'AOVUTIMO'
+Call GlobalMatchVariable 'AOWTONO'
+Call GlobalMatchVariable 'AOXANSID'
+Call GlobalMatchVariable 'CP'
+If Mode = "FUNCTION" Then Return FuncResp
+Return 0
+
+SystemVariable:
+   Parse Arg VarName
+   If 'SYSVGET'(VarName) Then Call Stack "&"VarName".", value(VarName)
+   Return
+
+GlobalMatchVariable:
+   Parse Arg VarName
+   If 'GLBVGET'(VarName) Then Call Stack "&"VarName".", value(VarName)
+   Return
+
+Stack:
+   Parse Arg VarName, VarValue
+   Select
+      When StackOption = 'FIFO' Then Do
+         Queue '>'VarName'>'VarValue
+         End
+      When StackOption = 'LIFO' Then Do
+         Push '>'VarName'>'VarValue
+         End
+      When StackOption = 'FUNCTION' Then Do
+         FuncResp = FuncResp !! '>'VarName'>'VarValue !! NL
+         End
+      Otherwise
+      Say left(VarName,10) '=' VarValue
+      End
+   Return

@@ -1,0 +1,504 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+   Uses TCP/IP REXX Socket API to send Messages to the Message
+   Collector Session of the AF/Remote PC.
+
+   Arg1:   Activity
+             START    Connect to Message Collector
+             SEND     Store Message in Queue and post Queue
+             STOP     Disconnect from Message Collector
+             DOIT     includes START, SEND, STOP
+
+   Arg2:   AF/Remote Name
+             AFR1
+
+   Arg3:   Message (if activity = SEND, DOIT)
+
+
+   Usage:    call aom$afr 'SEND' 'AFR1' msg
+             rc = aom$afr('SEND' 'AFR1' msg)
+
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+parse upper var arg arg1 arg2 .
+parse var arg . . arg3
+
+activity = arg1
+afrpc = arg2
+
+AOM.AFR.AFR1.IPAddress      = "10.1.193.10"
+AOM.AFR.AFR1.Port           = "1000"
+AOM.AFR.AFR1.QUEUE.WaitTime = 1
+
+call SYSVGET 'AOSYSID'
+rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".")
+
+if symbol("AOM.AFR."afrpc".IPAddress") >< "VAR" then do
+   if Src.Mode = "COMMAND" then do
+      say Src.Exec afrpc ": Unknown destination requested ..."
+      return
+      end
+
+   if Src.Mode = "FUNCTION" then do
+      return 12
+      end
+
+   if Src.Mode = "SUBROUTINE" then do
+      return 12
+   end
+
+   end
+
+if symbol("AOM.AFR."afrpc".Queue.0") >< "VAR" then,
+           AOM.AFR.afrpc.Queue.0 = 0
+if symbol("AOM.AFR."afrpc".WaitTime") >< "VAR" then,
+           AOM.AFR.afrpc.WaitTime = 1
+if symbol("AOM.AFR."afrpc".Port") >< "VAR" then,
+           AOM.AFR.afrpc.Port = 1000
+
+Qname = 'AOM'
+Rname = 'AOM$AFR QUEUE:' left(afrpc, 8)
+
+select
+   when activity = 'START' then do
+      if StartConnection() = 0 then do
+         call WaitQueue
+         rc = StopConnection()
+         end
+      end
+   when activity = 'SEND' then do
+      call PostQueue arg3
+      end
+   when activity = 'STOP' then do
+      call StopQueue
+      end
+   when activity = 'DOIT' then do
+      if StartConnection() = 0 then do
+         rc = SendMessage(arg3)
+         rc = StopConnection()
+         end
+      end
+   otherwise
+      call INFO "Exec" Src.Exec "does not support activity" activity
+   end
+
+return
+
+
+WaitQueue:
+
+   say Src.Exec afrpc ": WaitQueue entered ..."
+   rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")
+   if symbol("AOM.AFR."afrpc".Queue.0") >< "VAR" then,
+      AOM.AFR.afrpc.Queue.0 = 0
+   AOM.AFR.afrpc.QUEUE.Status = "ON"
+   rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")
+
+   do until AOM.AFR.afrpc.QUEUE.Status = 'OFF'
+      rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')
+      if rc = 0 then do
+         rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")
+         do i = 1 to AOM.AFR.afrpc.QUEUE.0
+            rc = SendMessage(AOM.AFR.afrpc.QUEUE.i)
+            if rc > 0 then AOM.AFR.afrpc.QUEUE.Status = 'OFF'
+            drop AOM.AFR.afrpc.QUEUE.i
+            rc = SHARVDEL("SYSTEM","AOM.AFR."afrpc".QUEUE."i)
+            end
+         AOM.AFR.afrpc.QUEUE.0 = 0
+         rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")
+         rc = DEQUEUE(Qname, Rname, 'STEP')
+         end
+      else do
+         say Src.Exec afrpc ": WaitQueue ENQUEUE failed"
+         say Src.Exec afrpc ": rc = "rc
+         say Src.Exec afrpc ": qname = "qname
+         say Src.Exec afrpc ": rname = "rname
+         leave
+         end
+      "WAIT SECONDS("AOM.AFR.afrpc.QUEUE.WaitTime")"
+      end
+   say Src.Exec afrpc ": WaitQueue done ..."
+   return
+
+
+PostQueue:
+
+   parse arg Message
+
+   rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')
+   if rc = 0 then do
+      rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")
+      if symbol("AOM.AFR."afrpc".Queue.0") >< "VAR" then,
+         AOM.AFR.afrpc.Queue.0 = 0
+      i = AOM.AFR.afrpc.QUEUE.0 + 1
+      AOM.AFR.afrpc.QUEUE.0 = i
+      Message = left(AOSYSID,4),
+                time(),
+                Message,
+                d2c(37)
+      AOM.AFR.afrpc.QUEUE.i = Message
+      rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")
+      rc = DEQUEUE(Qname, Rname, 'STEP')
+      end
+   else do
+      say Src.Exec afrpc ": PostQueue ENQUEUE failed"
+      say Src.Exec afrpc ": rc = "rc
+      say Src.Exec afrpc ": qname = "qname
+      say Src.Exec afrpc ": rname = "rname
+      end
+   say Src.Exec afrpc ": PostQueue done ..."
+   return
+
+
+StopQueue:
+
+   rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')
+   if rc = 0 then do
+      rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")
+      AOM.AFR.afrpc.QUEUE.Status = 'OFF'
+      rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")
+      rc = DEQUEUE(Qname, Rname, 'STEP')
+      end
+   else do
+      say Src.Exec afrpc ": StopQueue ENQUEUE failed"
+      say Src.Exec afrpc ": rc = "rc
+      say Src.Exec afrpc ": qname = "qname
+      say Src.Exec afrpc ": rname = "rname
+      end
+   rc = SHARVDEL("SYSTEM","AOM.AFR."afrpc".SOCKET.")
+   say Src.Exec afrpc ": StopQueue done ..."
+   return
+
+
+StartConnection:
+
+   parse value Socket('Version'),
+          with API_rc,
+               AOM.AFR.afrpc.Socket.Version
+
+   parse value Socket('Initialize',,
+                      'AFRSEND'),
+          with API_rc,
+               API_Data
+
+   if API_rc = 0 then do
+      parse value API_Data,
+             with AOM.AFR.afrpc.Socket.SubTaskId,
+                  AOM.AFR.afrpc.Socket.MaxDesc,
+                  AOM.AFR.afrpc.Socket.Service
+      end
+   else do
+      parse value API_Data,
+             with Error.Name,
+                  Error.Socket,
+                  Error.Description
+      say Src.Exec afrpc ": Socket(Initialze) failed,"
+      say Src.Exec afrpc ":    Error Number" API_rc
+      say Src.Exec afrpc ":    Message Name" Error.Name
+      say Src.Exec afrpc ":    Socket Type " Error.Socket
+      say Src.Exec afrpc ":    Description " Error.Description
+      return API_rc
+      end
+
+   parse value Socket('GetHostId'),
+          with API_rc,
+               AOM.AFR.afrpc.Socket.Host
+
+   parse value Socket('GetHostName'),
+          with API_rc,
+               AOM.AFR.afrpc.Socket.HostName
+
+   parse value Socket('GetDomainName'),
+          with API_rc,
+               AOM.AFR.afrpc.Socket.DomainName
+
+   parse value Socket('Socket',,
+                      'AF_INET',,
+                      'SOCK_STREAM'),
+          with API_rc,
+               API_Data
+   if API_rc = 0 then do
+      parse value API_Data,
+             with AOM.AFR.afrpc.Socket.Id
+      end
+   else do
+      parse value API_Data,
+             with Error.Name,
+                  Error.Socket,
+                  Error.Description
+      say Src.Exec afrpc ": Socket(Socket) failed,"
+      say Src.Exec afrpc ":    Error Number" API_rc
+      say Src.Exec afrpc ":    Message Name" Error.Name
+      say Src.Exec afrpc ":    Socket Type " Error.Socket
+      say Src.Exec afrpc ":    Description " Error.Description
+      return API_rc
+      end
+
+   parse value Socket('SetSockOpt',,
+                       AOM.AFR.afrpc.Socket.Id,,
+                      'SOL_SOCKET',,
+                      'SO_ASCII',,
+                      'On'),
+          with API_rc,
+               API_Data
+   if API_rc > 0 then do
+      parse value API_Data,
+             with Error.Name,
+                  Error.Socket,
+                  Error.Description
+      say Src.Exec afrpc ": Socket(SetSockOpt) failed,"
+      say Src.Exec afrpc ":    Error Number" API_rc
+      say Src.Exec afrpc ":    Message Name" Error.Name
+      say Src.Exec afrpc ":    Socket Type " Error.Socket
+      say Src.Exec afrpc ":    Description " Error.Description
+      return API_rc
+      end
+
+   parse value Socket('Connect',,
+                       AOM.AFR.afrpc.Socket.Id,,
+                      'AF_INET',
+                       AOM.AFR.afrpc.Port,
+                       AOM.AFR.afrpc.IpAddress),
+          with API_rc,
+               API_Data
+   if API_rc > 0 then do
+      parse value API_Data,
+             with Error.Name,
+                  Error.Socket,
+                  Error.Description
+      say Src.Exec afrpc ": Socket(Connect) failed,"
+      say Src.Exec afrpc ":    Error Number" API_rc
+      say Src.Exec afrpc ":    Message Name" Error.Name
+      say Src.Exec afrpc ":    Socket Type " Error.Socket
+      say Src.Exec afrpc ":    Description " Error.Description
+      return API_rc
+      end
+
+   rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".SOCKET.","CKPT")
+
+   return 0
+
+
+SendMessage:
+
+   parse arg Message
+
+   parse value Socket('Send',,
+                       AOM.AFR.afrpc.Socket.Id,,
+                       Message),
+          with API_rc,
+               API_Data
+   if API_rc > 0 then do
+      parse value API_Data,
+             with Error.Name,
+                  Error.Socket,
+                  Error.Description
+      say Src.Exec afrpc ": Socket(Send) failed,"
+      say Src.Exec afrpc ":    Error Number" API_rc
+      say Src.Exec afrpc ":    Message Name" Error.Name
+      say Src.Exec afrpc ":    Socket Type " Error.Socket
+      say Src.Exec afrpc ":    Description " Error.Description
+      return API_rc
+      end
+
+   return 0
+
+StopConnection:
+
+   parse value Socket('Close',,
+                       AOM.AFR.afrpc.Socket.Id),
+          with API_rc,
+               API_Data
+   if API_rc > 0 then do
+      parse value API_Data,
+             with Error.Name,
+                  Error.Socket,
+                  Error.Description
+      say Src.Exec afrpc ": Socket(Close) failed,"
+      say Src.Exec afrpc ":    Error Number" API_rc
+      say Src.Exec afrpc ":    Message Name" Error.Name
+      say Src.Exec afrpc ":    Socket Type " Error.Socket
+      say Src.Exec afrpc ":    Description " Error.Description
+      end
+
+   parse value Socket('Terminate',,
+                       AOM.AFR.afrpc.Socket.SubTaskId),
+          with API_rc,
+               API_Data
+   if API_rc > 0 then do
+      parse value API_Data,
+             with Error.Name,
+                  Error.Socket,
+                  Error.Description
+      say Src.Exec afrpc ": Socket(Close) failed,"
+      say Src.Exec afrpc ":    Error Number" API_rc
+      say Src.Exec afrpc ":    Message Name" Error.Name
+      say Src.Exec afrpc ":    Socket Type " Error.Socket
+      say Src.Exec afrpc ":    Description " Error.Description
+      end
+
+   return 0
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

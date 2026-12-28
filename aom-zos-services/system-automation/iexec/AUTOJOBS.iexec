@@ -1,0 +1,575 @@
+/* Rexx */
+/*%Copyright Copyright (c) 2003.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.20  2008.02.21   14:54:02.658652 */
+/*
+<help>
+
+   Perform activities necessary to run batch jobs successfully.
+
+   Monitor DFHSM on SY1, SY2:
+     + If DFHSM is initialized on any monitored system, a CA-7
+       resource is activated to allow new jobs to be submitted.
+
+     + If DFHSM is stopped, a CA-7 resource is set to prevent
+       submission of jobs.
+
+   Available activities
+      START           Start monitoring
+      START   BATCH
+      STOP    BATCH
+      CHECK  [BATCH]
+      CHECK   DFHSM
+      LOCK   [CA7]
+      UNLOCK [CA7]
+      STOP
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT', 'AOMATNUM'
+Call SYSVGET 'AOSYSID', 'AOTASKAS'
+
+If AOTTYPE = "CMD" ! AOTTYPE = "WTO",
+   Then If AOSYSID >< AOSID Then Return 8
+
+Systems = "SY1 SY2"
+
+RC = SHARVGET("SYSPLEX","POOLID")
+If RC > 8 Then POOLID = 'SYSTEM'
+          Else POOLID = 'SYSPLEX'
+
+If wordpos(AOSYSID, Systems) = 0 Then Return 8
+
+
+If AOTTYPE = 'WTO' Then Do
+   Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'ARC0008I'  Then Do
+         Call HsmStarted
+         Call UnlockCA7
+         End
+      When msgid = 'ARC1522I',
+         ! msgid = 'ARC1523I'  Then Do
+         Call UnlockCA7
+         End
+      When msgid = 'ARC0016I' Then Do
+         Call HsmStopping
+         Call HsmCrossCheck
+         If RC = 4 Then Call LockCA7
+         End
+      When msgid = 'IEF404I',
+         ! msgid = 'IEF450I'  Then Do
+         Call HsmStopped
+         Call HsmCrossCheck
+         If RC = 4 Then Call LockCA7
+         End
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+   ARC0008I DFSMSHSM INITIALIZATION SUCCESSFUL
+*/
+         "TRAP ADD("Src.TrapId"ARC0008I)",
+          "WTO('ARC0008I *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+   ARC1522I THIS HOST HAS TAKEN OVER THE PRIMARY HOST 096
+   ARC1522I (CONT.) RESPONSIBILITIES FOR HOST 1 ON
+   ARC1522I (CONT.) SYSTEM IPO1
+*/
+         "TRAP ADD("Src.TrapId"ARC1522I)",
+          "WTO('ARC1522I *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+   ARC1523I THIS HOST HAS TAKEN BACK ITS PRIMARY HOST 422
+   ARC1523I (CONT.) RESPONSIBILITIES FROM HOST 5 ON
+   ARC1523I (CONT.) SYSTEM IPO5
+*/
+         "TRAP ADD("Src.TrapId"ARC1523I)",
+          "WTO('ARC1523I *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+   ARC0016I * SHUTDOWN HAS BEEN REQUESTED
+*/
+         "TRAP ADD("Src.TrapId"ARC0016I)",
+          "WTO('ARC0016I *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+   IEF404I * - ENDED - TIME=hh.mm.ss
+*/
+         "TRAP ADD("Src.TrapId"IEF404I)",
+          "WTO('IEF404I *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+   IEF450I * - ABEND=Sxxx Uxxxx REASON=00000000
+           TIME=hh.mm.ss
+*/
+         "TRAP ADD("Src.TrapId"IEF450I)",
+          "WTO('IEF450I *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         Call HsmCheck
+         End
+
+      When activity = 'START BATCH' Then Do
+         Call HsmCrossCheck
+         If RC = 0 Then Call UnlockCA7
+         If RC > 0 Then Queue "START BATCH failed !"
+         End
+
+      When activity = 'CHECK',
+         ! activity = 'CHECK BATCH' Then Do
+         Call HsmCrossCheck
+         End
+
+      When activity = 'STOP BATCH',
+         ! activity = 'LOCK',
+         ! activity = 'LOCK CA7' Then Do
+         Call LockCA7
+         End
+
+      When activity = 'UNLOCK',
+         ! activity = 'UNLOCK CA7' Then Do
+         Call UnlockCA7
+         End
+
+      When activity = 'CHECK DFHSM' Then Do
+         Call HsmCrossCheck
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+      Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+HsmStopping:
+
+   AOM.DFHSM.AOSYSID.Status = 'STOPPING'
+
+   RC = SHARVPUT(POOLID,"AOM.DFHSM."AOSYSID".","CKPT")
+
+   Return
+
+
+HsmStopped:
+
+   AOM.DFHSM.AOSYSID.Status = 'STOPPED'
+
+   RC = SHARVPUT(POOLID,"AOM.DFHSM."AOSYSID".","CKPT")
+
+   Return
+
+
+HsmStarted:
+
+   AOM.DFHSM.AOSYSID.Status = 'STARTED'
+
+   RC = SHARVPUT(POOLID,"AOM.DFHSM."AOSYSID".","CKPT")
+
+   Return RC
+
+
+HsmCheck:
+
+   AOM.DFHSM.AOSYSID.Status = 'UNKNOWN'
+   RC = SHARVGET(POOLID,"AOM.DFHSM."AOSYSID".")
+   OldStatus = value("AOM.DFHSM."AOSYSID".Status")
+
+   If AOM.DFHSM.AOSYSID.Status >< 'STOPPING' Then Do
+      If active('DFHSM') Then AOM.DFHSM.AOSYSID.Status = 'STARTED'
+                         Else AOM.DFHSM.AOSYSID.Status = 'STOPPED'
+      End
+
+   RC = SHARVPUT(POOLID,"AOM.DFHSM."AOSYSID".","CKPT")
+
+   If OldStatus = 'STOPPED',
+    ! OldStatus = 'STOPPING' Then RC = 4
+                             Else RC = 0
+   Return RC
+
+
+HsmCrossCheck:
+
+   Call HsmCheck
+
+   PlxSystems = ''
+   RC = PLXQUERY('SYSPLEX')
+   If RC = 0 Then Do
+      Do s = 1 To PLXQUERY.0
+         Parse Var PLXQUERY.s PlxSystem StatusUpdate .
+         PlxSystems = PlxSystems PlxSystem
+         If wordpos(PlxSystem, Systems) > 0 Then Do
+            AOM.DFHSM.PlxSystem.Status = 'UNKNOWN'
+            If POOLID = 'SYSPLEX' Then Do
+               RC = SHARVGET("SYSPLEX","AOM.DFHSM."PlxSystem".")
+               End
+            Else Do
+               If AOSYSID = PlxSystem Then Do
+                  RC = SHARVGET("SYSTEM","AOM.DFHSM."PlxSystem".")
+                  End
+               Else Do
+                  XVARS = XSHRVGET(PlxSystem, "AOM.DFHSM."PlxSystem".")
+                  If length(XVARS) > 1 Then Do
+                     Parse Var XVARS dlm 2 RetCode (dlm) XVARS
+                     Do Until length(XVARS) = 0
+                        Parse Var XVARS VarName (dlm),
+                                        VarValue (dlm) XVARS
+                        RC = value(VarName, VarValue)
+                        End
+                     End
+                  End
+               End
+
+            Queue "                         " strip(PlxSystem)":",
+                   AOM.DFHSM.PlxSystem.Status
+            End
+         Else Do
+            Queue "                         " strip(PlxSystem)":",
+                  "Not monitored"
+            End
+         End
+      End
+
+/* RC = SHARVGET("SYSPLEX","AOM.DFHSM.")*/
+
+/* When SY1, SY2, SY5 are connected to the Common Recall Queue,
+   and all these hosts have SETSYS PROMOTE(PRIMARYHOST(YES)) defined,
+   only one instance of DFHSM is needed to process recalls for any
+   system. */
+
+/*
+   "TRAP ADD("Src.Trapid"IXC360I"AOMATNUM")",
+     "WTO('IXC360I *')",
+     "SYSID('"AOSYSID"')",
+     "ASID('"AOTASKAS"')",
+     "MATCHLIM(1)",
+     "ALTACT('TRAP DEL(&&AOTRAP)')"
+     "SUP ENA NORETAIN NOLOG"
+
+   RC = REDIRECT("line.", "*")
+   "OPER 'D XCF,STR,STRNM=(SYSARC_*)'"
+   Do j = line.0 to 1 by -1
+      Parse Var ConnName ConnId . ConnSys ConnJob ConnAsid ConnState
+      If left(ConnName,1) = '-' Then Leave
+      If status = 'DUMP REQUIRED' Then,
+         "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"
+      End
+*/
+
+   Do i = 1 To words(Systems)
+      System = word(Systems, i)
+      If wordpos(System, PlxSystems) > 0 Then Do
+         If AOM.DFHSM.System.Status = 'STARTED' Then Do
+            RC = 0
+            Leave
+            End
+         Else RC = 4
+         End
+      Else Do
+         Queue "                         " strip(System)":",
+               "Not active in sysplex"
+         End
+      End
+
+   Return RC
+
+
+LockCA7:
+/*
+   Use the PRSQA command to activate a corequisite
+   resource. When a job is connected to a corequisite
+   resource and the resource usage type is N or active,
+   the corequisite resource must be activated using the
+   PRSQA command.  */
+
+
+   AOM.CA7.HSMLOCK = "UNKNOWN"
+/* RC = SHARVGET("SYSPLEX","AOM.CA7.HSMLOCK")*/
+   RC = SHARVGET(POOLID,"AOM.CA7.HSMLOCK")
+
+   If AOM.CA7.HSMLOCK >< "ACTIVATED" Then Do
+      RC = SHARVGET("SYSTEM","AOM.RACF.")
+      U7RC = õU7SVC("/LOGON "AOM.RACF.Userid";",
+                    "PRSQA,RSRC=HSM-LOCK;/LOGOFF", "FIFO")
+      If U7RC = 0 Then AOM.CA7.HSMLOCK = "ACTIVATED"
+                  Else AOM.CA7.HSMLOCK = "UNKNOWN"
+/*    RC = SHARVPUT("SYSPLEX","AOM.CA7.HSMLOCK")*/
+      RC = SHARVPUT(POOLID,"AOM.CA7.HSMLOCK")
+      End
+   Else Do
+      Queue "LockCA7 bypassed, AOM.CA7.HSMLOCK is" AOM.CA7.HSMLOCK
+      U7RC = 0
+      End
+
+   Return U7RC
+
+
+UnlockCA7:
+
+   /* Use the PRSQD command to deactivate a corequisite
+      resource activated by a PRSQA command. This command
+      is the only way to deactivate a corequisite
+      resource.  */
+
+   AOM.CA7.HSMLOCK = "UNKNOWN"
+/* RC = SHARVGET("SYSPLEX","AOM.CA7.HSMLOCK")*/
+   RC = SHARVGET(POOLID,"AOM.CA7.HSMLOCK")
+
+   If AOM.CA7.HSMLOCK >< "DEACTIVATED" Then Do
+      RC = SHARVGET("SYSTEM","AOM.RACF.")
+      U7RC = õU7SVC("/LOGON "AOM.RACF.Userid";",
+                    "PRSQD,RSRC=HSM-LOCK;/LOGOFF", "FIFO")
+      If U7RC = 0 Then AOM.CA7.HSMLOCK = "DEACTIVATED"
+                  Else AOM.CA7.HSMLOCK = "UNKNOWN"
+/*    RC = SHARVPUT("SYSPLEX","AOM.CA7.HSMLOCK")*/
+      RC = SHARVPUT(POOLID,"AOM.CA7.HSMLOCK")
+      End
+   Else Do
+      Queue "UnlockCA7 bypassed, AOM.CA7.HSMLOCK is" AOM.CA7.HSMLOCK
+      U7RC = 0
+      End
+
+   Return U7RC
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

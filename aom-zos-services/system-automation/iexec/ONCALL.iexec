@@ -1,0 +1,642 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.100  2009.10.29   14:09:29.784192 */
+/*
+<help>
+
+   Use ONCALL to handle Standby Duty Setup.
+
+   Available activities
+
+      START
+      ENABLE
+      DISABLE
+      SET  MVS|UNIX|AV       KUL / FLA  [NOCALL NOPAGE]
+      SHOW MVS|UNIX|AV
+      PAGE MVS|UNIX|AV    message text
+      STOP
+
+ mfg Kulovits/ITSOC
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'
+
+If AOTTYPE = 'WTO' Then Do
+   Return
+   End
+
+If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do
+   Parse Upper Var Arg arg1 arg2 .
+   Parse Var Arg . . arg3
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.Trapid"*)"
+
+         "TRAP ADD("Src.Trapid"CMD)",
+          "CMD('"AOSUBSYS" ONCALL *CMD')",
+          "ACTION('EX "Src.Exec" ''&&CMD''')",
+          "AOTRAP SUPPRESS",
+          "LOG",
+          "ENABLE"
+
+         tr.0 = 0
+
+/*       Call SetTrap 'MVS','05.11.2008','08:00','KUL'
+         Call SetTrap 'MVS','24.11.2008','08:00','FLA'
+         Call SetTrap 'MVS','08.12.2008','08:00','KUL'
+         Call SetTrap 'MVS','22.12.2008','08:00','FLA'
+         Call SetTrap 'MVS','05.01.2009','08:00','KUL'
+         Call SetTrap 'MVS','26.01.2009','08:00','FLA'
+         Call SetTrap 'MVS','09.02.2009','08:00','KUL'
+         Call SetTrap 'MVS','23.02.2009','08:00','FLA'
+         Call SetTrap 'MVS','06.03.2009','00:00','KUL'
+
+         Call SetTrap 'MVS','26.03.2009','08:00','FLA'
+         Call SetTrap 'MVS','01.04.2009','00:00','NEMO'
+         Call SetTrap 'MVS','03.04.2009','16:06','KUL'
+         Call SetTrap 'MVS','04.04.2009','00:00','FLA'
+         Call SetTrap 'MVS','13.04.2009','08:00','KUL'
+         Call SetTrap 'MVS','14.04.2009','08:00','NEMO'
+         Call SetTrap 'MVS','17.04.2009','16:06','KUL'
+         Call SetTrap 'MVS','21.04.2009','08:00','NEMO'
+         Call SetTrap 'MVS','27.04.2009','16:06','FLA'
+         Call SetTrap 'MVS','28.04.2009','08:00','NEMO'
+         Call SetTrap 'MVS','30.04.2009','16:06','FLA'
+         Call SetTrap 'MVS','04.05.2009','08:00','NEMO'
+         Call SetTrap 'MVS','05.05.2009','16:06','FLA'
+         Call SetTrap 'MVS','11.05.2009','08:00','NEMO'
+         Call SetTrap 'MVS','12.05.2009','16:06','KUL'
+         Call SetTrap 'MVS','14.05.2009','08:00','NEMO'
+         Call SetTrap 'MVS','15.05.2009','16:06','KUL'
+         Call SetTrap 'MVS','18.05.2009','08:00','NEMO'
+         Call SetTrap 'MVS','19.05.2009','16:06','KUL'
+         Call SetTrap 'MVS','22.05.2009','08:00','NEMO'
+         Call SetTrap 'MVS','26.05.2009','16:06','FLA'
+         Call SetTrap 'MVS','28.05.2009','08:00','NEMO'
+         Call SetTrap 'MVS','29.05.2009','16:06','FLA'
+         Call SetTrap 'MVS','02.06.2009','08:00','NEMO'
+         Call SetTrap 'MVS','04.06.2009','16:06','FLA'
+         Call SetTrap 'MVS','08.06.2009','08:00','KUL'
+         Call SetTrap 'MVS','15.06.2009','08:00','NEMO'
+         Call SetTrap 'MVS','18.06.2009','16:06','KUL'
+         Call SetTrap 'MVS','22.06.2009','08:00','NEMO'
+         Call SetTrap 'MVS','25.06.2009','16:06','FLA'
+         Call SetTrap 'MVS','29.06.2009','08:00','NEMO'
+         Call SetTrap 'MVS','03.07.2009','16:06','FLA'
+         Call SetTrap 'MVS','06.07.2009','08:00','KUL'
+         Call SetTrap 'MVS','10.07.2009','08:00','NEMO'
+         Call SetTrap 'MVS','13.07.2009','16:06','KUL'
+         Call SetTrap 'MVS','14.07.2009','08:00','NEMO'
+         Call SetTrap 'MVS','17.07.2009','16:06','KUL'
+         Call SetTrap 'MVS','20.07.2009','00:00','FLA'
+         Call SetTrap 'MVS','21.07.2009','08:00','NEMO'
+         Call SetTrap 'MVS','27.07.2009','16:06','FLA'
+         Call SetTrap 'MVS','28.07.2009','08:00','NEMO'
+         Call SetTrap 'MVS','31.07.2009','16:06','FLA'
+         Call SetTrap 'MVS','03.08.2009','08:00','NEMO'
+         Call SetTrap 'MVS','05.08.2009','16:06','FLA'
+         Call SetTrap 'MVS','10.08.2009','00:00','KUL'
+         Call SetTrap 'MVS','11.08.2009','08:00','NEMO'
+         Call SetTrap 'MVS','12.08.2009','16:06','KUL'
+         Call SetTrap 'MVS','17.08.2009','08:00','NEMO'
+         Call SetTrap 'MVS','19.08.2009','16:06','KUL'
+
+         Call SetTrap 'MVS','21.08.2009','08:00','NEMO'
+         Call SetTrap 'MVS','26.08.2009','16:06','KUL'
+         Call SetTrap 'MVS','31.08.2009','00:00','FLA'
+         Call SetTrap 'MVS','31.08.2009','08:00','NEMO'
+         Call SetTrap 'MVS','01.09.2009','16:06','FLA'
+         Call SetTrap 'MVS','03.09.2009','08:00','NEMO'
+         Call SetTrap 'MVS','07.09.2009','16:06','FLA'
+         Call SetTrap 'MVS','08.09.2009','08:00','NEMO'
+         Call SetTrap 'MVS','10.09.2009','16:06','FLA'
+         Call SetTrap 'MVS','14.09.2009','08:00','NEMO'
+         Call SetTrap 'MVS','17.09.2009','16:06','KUL'
+         Call SetTrap 'MVS','21.09.2009','08:00','NEMO'
+         Call SetTrap 'MVS','24.09.2009','16:06','KUL'
+         Call SetTrap 'MVS','28.09.2009','08:00','NEMO'
+         Call SetTrap 'MVS','01.10.2009','16:06','FLA'
+         Call SetTrap 'MVS','07.10.2009','08:00','NEMO'
+         Call SetTrap 'MVS','12.10.2009','08:00','KUL'
+         Call SetTrap 'MVS','14.10.2009','08:00','NEMO'
+         Call SetTrap 'MVS','16.10.2009','16:06','KUL'  */
+
+/*       Call SetTrap 'MVS','21.10.2009','08:00','NEMO'
+         Call SetTrap 'MVS','27.10.2009','16:06','KUL'
+         Call SetTrap 'MVS','28.10.2009','08:00','NEMO'
+         Call SetTrap 'MVS','30.11.2009','16:06','KUL'
+         Call SetTrap 'MVS','04.11.2009','08:00','NEMO'
+         Call SetTrap 'MVS','06.11.2009','16:06','KUL'
+         Call SetTrap 'MVS','09.11.2009','08:00','NEMO'
+         Call SetTrap 'MVS','12.11.2009','16:06','KUL'
+         Call SetTrap 'MVS','16.11.2009','08:00','NEMO'
+         Call SetTrap 'MVS','19.11.2009','16:06','FLA'
+         Call SetTrap 'MVS','23.11.2009','08:00','NEMO'
+         Call SetTrap 'MVS','26.11.2009','16:06','FLA'
+         Call SetTrap 'MVS','30.11.2009','08:00','NEMO'
+         Call SetTrap 'MVS','01.12.2009','16:06','KUL'
+         Call SetTrap 'MVS','07.12.2009','08:00','NEMO'
+         Call SetTrap 'MVS','10.12.2009','16:06','FLA'
+         Call SetTrap 'MVS','14.12.2009','08:00','NEMO'
+         Call SetTrap 'MVS','17.12.2009','16:06','FLA'
+         Call SetTrap 'MVS','21.12.2009','08:00','NEMO'
+         Call SetTrap 'MVS','24.12.2009','16:06','FLA'
+         Call SetTrap 'MVS','28.12.2009','08:00','NEMO' */
+
+         Call SetTrap 'MVS','29.10.2009','08:00','KUL'
+         Call SetTrap 'MVS','02.11.2009','08:00','FLA'
+         Call SetTrap 'MVS','09.11.2009','08:00','KUL'
+         Call SetTrap 'MVS','16.11.2009','08:00','FLA'
+         Call SetTrap 'MVS','23.11.2009','08:00','KUL'
+         Call SetTrap 'MVS','30.11.2009','08:00','FLA'
+         Call SetTrap 'MVS','07.12.2009','08:00','KUL'
+         Call SetTrap 'MVS','14.12.2009','08:00','FLA'
+         Call SetTrap 'MVS','21.12.2009','08:00','KUL'
+         Call SetTrap 'MVS','28.12.2009','08:00','FLA'
+
+/*       Call SetTrap 'AV',02.06.2008,,'SED'
+         Call SetTrap 'AV',23.06.2008,,'KAH'*/
+
+         Call SetTrap /* issue only notexpired traps */
+         End
+
+      When activity = 'ENABLE' Then Do
+         "TRAP ENABLE("Src.Trapid"0*)"
+         End
+
+      When activity = 'DISABLE' Then Do
+         "TRAP DISABLE("Src.Trapid"0*)"
+         End
+
+      When activity = 'SET AV',
+         ! activity = 'SET MVS',
+         ! activity = 'SET UNIX' Then Do
+         Parse Var Arg . . arg3 arg4
+/*       Select
+            When arg2 = 'MVS'     Then Extension = 115501
+            When arg2 = 'UNIX'    Then Extension = 115502
+            When arg2 = 'DB'      Then Extension = 115503
+            When arg2 = 'INTEL'   Then Extension = 115504
+            When arg2 = 'TELEKOM' Then Extension = 115505
+            When arg2 = 'SAP'     Then Extension = 115506
+            When arg2 = 'AV'      Then Extension = 115507
+            Otherwise
+            End
+         Call SetOnCall Extension, 'ONCALL-'arg2, arg3, arg4 */
+         Call SetOnCall 'ONCALL-'arg2, arg3, arg4
+         Call ShowOnCall 'ONCALL-'arg2
+         End
+
+      When activity = 'SHOW AV',
+         ! activity = 'SHOW MVS',
+         ! activity = 'SHOW UNIX' Then Do
+         Call ShowOnCall 'ONCALL-'arg2
+         End
+
+      When activity = 'PAGE AV',
+         ! activity = 'PAGE MVS',
+         ! activity = 'PAGE UNIX' Then Do
+         Parse Var Arg . . arg3
+         If arg3 = '' Then arg3 = 'Please Call OS IT Service Center',
+                                  '+43 5 1766 11525'
+         RC = aom$sms('ONCALL-'arg2 arg3)
+         If RC = 'N' Then Do
+            Queue "Page request (maybe) failed !!!!"
+            Queue "Repeat Page request, or use other method"
+
+            Call aom$smtp '',,
+                          'SMS(ONCALL-'arg2')',,
+                          '',,
+                          '',,
+                          arg3,,
+                          ''
+
+            Call aom$smtp '',,
+                          'eMail(KUL)',,
+                          'eMail(ONCALL-'arg2')',,
+                          '',,
+                          "Page request (maybe) failed !!!!",,
+                          'ONCALL-'arg2 'SMS' arg3
+            End
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.Trapid"*)"
+         End
+
+      Otherwise
+         Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+SetOnCall: Procedure expose Src. AOM.
+
+   Parse Arg ReqGroup, ReqUser, ReqOption
+
+   RC = SHARVGET("SYSTEM","AOM.PhoneBook.PoolName")
+   PoolName = AOM.PhoneBook.PoolName
+
+   RC = SHARVGET(PoolName, "AOM.User.")
+   RC = SHARVGET(PoolName, "AOM.Group.")
+
+   iGrp = SearchList(PoolName, "AOM.Group.", "Name", ReqGroup)
+   If iGrp > 0 Then Do
+      iUsr = SearchList(PoolName, "AOM.User.", "NickName", ReqUser)
+      If iUsr > 0 Then Do
+         If AOM.User.iUsr.Office.Mobile = "" Then Do
+            Queue "No Mobile phone number available for",
+                   AOM.User.iUsr.DisplayAs
+            Return 8
+            End
+
+         Do m = 1 to AOM.Group.iGrp.Member.0
+            mUsr = value('AOM.User.'AOM.Group.iGrp.Member.m.Token)
+            If iUsr = mUsr Then Do
+               If AOM.Group.iGrp.CheckAssign = '1' Then Do
+                  AOM.Group.iGrp.OnDuty = iUsr
+                  Do i = 1 To AOM.Group.iGrp.Member.0
+                     AOM.Group.iGrp.Member.i.Status = ''
+                     End
+                  AOM.Group.iGrp.Member.m.Status = 'OnDuty'
+                  End
+               Else Do
+                  If wordpos(iUsr,AOM.Group.iGrp.OnDuty) = 0 Then Do
+                     AOM.Group.iGrp.OnDuty = space(,
+                                       AOM.Group.iGrp.OnDuty iUsr)
+                     AOM.Group.iGrp.Member.m.Status = 'OnDuty'
+                     End
+                  End
+/*             AOM.Group.iGrp.User.0 = 1
+               AOM.Group.iGrp.User.1 = iUsr*/
+               RC = SHARVPUT(PoolName,"AOM.Group."iGrp".")
+
+/*             RemoteExec = 'CCqPUT ACQ'
+               ReqTimeOut = 60
+               ReqNumber = space(AOM.User.iUsr.Office.Mobile,0)
+
+               Data = "Call REXX "RemoteExec ReqTimeOut,
+                                          "/"ReqGroup !!,
+                                          "/"ReqNumber !!,
+                                          "/"ReqOption"/" */
+               RemoteExec = 'SETONCALL'
+               ReqNumber = space(AOM.User.iUsr.Office.Mobile,0)
+
+               Data = "Call REXX "RemoteExec ReqGroup,
+                                             ReqNumber,
+                                             ReqOption
+               RC = LNKCHECK('COM1')
+               IF RC = -4 Then Do
+                  "LINK START LINKID('COM1')"
+                  RC = LNKCHECK('COM1')
+                  End
+               If RC = 0 Then Do
+                  RC = COMSDRCV('COM1', Data, 'USRDATA',4096)
+                  If RC = 0 Then Do
+                     COMDATA.1 = COMDATA.1
+                     Parse Var COMDATA.1 dlm 2 lines.0 (dlm) lines
+                     Do lines.0
+                        Parse Var lines line (dlm) lines
+                        Queue line
+                        End
+                     End
+                  Else Do
+                     Queue "++" Src.Exec "LINK COM1 SEND/RCV failed!!!!"
+                     Return 12
+                     End
+                  End
+               Else Do
+                  Queue "++" Src.Exec "LINK COM1 is inactive !!!!!"
+                  Return 12
+                  End
+               Leave
+               End
+            End
+
+         If iUsr >< mUsr Then Do
+            Queue "User" ReqUser "is not valid for group" ReqGroup
+            Return 8
+            End
+         End
+      Else Do
+         Queue "User" ReqUser "not found"
+         Return 8
+         End
+      End
+   Else Do
+      Queue "Group" ReqGroup "not found"
+      Return 8
+      End
+
+   Return 0
+
+
+ShowOnCall: Procedure
+
+   Parse Arg ReqGroup
+
+   RC = SHARVGET("SYSTEM","AOM.PhoneBook.PoolName")
+   PoolName = AOM.PhoneBook.PoolName
+
+   RC = SHARVGET(PoolName,"AOM.User.")
+   RC = SHARVGET(PoolName,"AOM.Group.")
+
+   iGrp = SearchList(PoolName, "AOM.Group.", "Name", ReqGroup)
+   If iGrp > 0 Then Do
+      Do i = 1 To words(AOM.Group.iGrp.OnDuty)
+         iUsr = word(AOM.Group.iGrp.OnDuty,i)
+         Queue 'Standby Duty for' ReqGroup', Group-ID('iGrp')'
+         Queue '  User' iUsr
+         If iUsr > 0 Then Do
+            Queue '  Name:         ' AOM.User.iUsr.DisplayAs
+            Queue '  Nick Name:    ' AOM.User.iUsr.NickName
+            Queue '  Tel (Office): ' AOM.User.iUsr.Office.Phone
+            Queue '  Tel (Mobile): ' AOM.User.iUsr.Office.Mobile
+            Queue '  eMail:        ' AOM.User.iUsr.eMailAddr
+            End
+         End
+      End
+   Else Do
+      Queue "Group" ReqGroup "not found"
+      End
+
+   Return
+
+
+SearchList: Procedure
+
+   Parse Arg PoolName, List, Key, String
+
+   RC = SHARVGET(PoolName,List)
+   Do i = 1 to value(List"0")
+      If value(List""i"."Key) = String Then Do
+         Return i
+         End
+      End
+   Return 0
+
+
+SetTrap:
+
+   Parse Upper Arg argGroup, ddmmyyyy, hhmm, argBoy
+
+   If tr.0 = -1 Then Return
+
+   If arg() > 0 Then Do
+      If arg(3,'Omitted') = 1 Then hhmm = "08:00"
+      mmddyyyy = translate('12.34.5678',ddmmyyyy,'34.12.5678')
+      mmddyyyy = translate(mmddyyyy, '/', '.')
+      TOD = translate('1234.56.78',ddmmyyyy,'78.56.1234') hhmm":01"
+
+      If tr.0 > 0 Then Do
+         t = tr.0
+/*       if tr.t.sTOD >= TOD Then Do
+            Say '++' Src.Exec": SetTraps not in sort order, id="t
+            tr.0 = -1
+            Return
+            End */
+         tr.t.eTOD = TOD
+         End
+
+      t = tr.0 + 1
+      tr.t.GROUP = argGroup
+      tr.t.sTOD = TOD
+      tr.t.eTOD = "9999.12.31 24:00:00"
+      tr.t.TIME = hhmm":01"
+      tr.t.DATE = mmddyyyy
+      tr.t.BOY = argBoy
+      tr.0 = t
+
+      End
+   Else Do
+      id = 0
+      cTOD = translate('1234.56.78',date('S'),'12345678') time('N')
+      Do t = 1 to tr.0
+         Select
+            When cTOD > tr.t.eTOD Then Nop
+            When zbetween(cTOD, tr.t.sTOD, tr.t.eTOD) Then
+               "TRAP ADD("TrapId()") TOD(*)",
+                 "ACTION('EX "Src.Exec" ''SET" tr.t.GROUP tr.t.BOY,
+                 "NOCALL NOPAGE'' ')",
+                 "DISABLE"
+            Otherwise
+               "TRAP ADD("TrapId()") TOD("tr.t.TIME tr.t.DATE")",
+                 "ACTION('EX "Src.Exec" ''SET" tr.t.GROUP tr.t.BOY,
+                 "'' ')",
+                 "DISABLE"
+            End
+         End
+      End
+
+   Return
+
+
+/* Returns an unique TRAP Identifier */
+
+TrapId:
+   Return Src.Trapid''right(value('id',id+1),8,'0')
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

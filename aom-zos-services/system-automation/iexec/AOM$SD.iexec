@@ -1,0 +1,380 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.16  2008.05.28   20:33:59.273434 */
+/*
+<help>
+
+   AOM EXEC AOM$SD 'CPC(cpc [,cpc])
+                    LPAR(lpar [,lpar])
+                    SYSTEM(system [, system])'
+
+   Shutdown a system using System Automation
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Call SYSVGET 'AOSMFID'
+
+Parse Upper Var Arg arg1 arg2 .
+
+Parse Upper Var Arg "CPC(" CPC ")"
+Parse Upper Var Arg "LPAR(" LPAR ")"
+Parse Upper Var Arg "SYSTEM(" SYS ")"
+/*Parse Upper Var Arg "RESET(" ResetMode ")"*/
+
+CpcName = mvsvar('SYMDEF','CPCNAME')
+LparName = mvsvar('SYMDEF','LPARNAME')
+If LparName = '' Then LparName = mvsvar('SYMDEF','LPARNAM')
+If LparName = '' Then LparName = mvsvar('SYMDEF','LPAR')
+SysName = mvsvar('SYMDEF','SYSNAME')
+
+If CPC = '*' Then CPC = CpcName
+If LPAR = '*' Then LPAR = LparName
+If SYS = '*' Then SYS = SysName
+
+If pos(CPC, CpcName) > 0 ! CPC = '*' Then Do
+   If pos(LPAR, LparName) > 0 ! LPAR = '*' Then Do
+      If pos(SYS, SysName) > 0 ,
+      Then Do
+         Echo = 'CPC('Cpcname') LPAR('LparName') SYSTEM('SysName')'
+         Reply = '?'
+         Do Until Reply = 'OK'
+            "WTOR 'Reenter Shutdown Option ''"Echo"'' or ''CANCEL'''",
+                 "REPLY(Reply)",
+                 "TIMEOUT(120,'CANCEL')"
+            Call GLBVGET('REPLY')
+            Upper Reply
+            Select
+               When Reply = 'CANCEL' Then Do
+                  Call Info '++' Src.Exec 'Shutdown canceled'
+                  Reply = 'OK'
+                  End
+               When Reply = Echo ,
+                  ! Reply = "'"Echo"'" ,
+               Then Do
+                  Call Info '++' Src.Exec 'Prepare for Shutdown'
+                  Call Shutdown
+                  Reply = 'OK'
+                  End
+               Otherwise
+                  "WTO 'Invalid Reply: "Reply"'",
+                       "MSGID(!AOM000I)",
+                       "ROUT(1)"
+                  Reply = 'BAD'
+               End
+            End
+         End
+      End
+   End
+
+Return
+
+ShutDown: Procedure expose AOSMFID Src.
+
+/*
+RCF STOP * PURGE
+ KAO09000 Verify STOP action to ALL resources. (KAORRCFF)
+*27 KAO09001 Reply Y to continue or N to abort. The default is Y.
+    (KAORRCFF)
+*/
+   Do Retry = 1 To 2
+      "WAIT WTO('##REPID KAO09001 *')",
+           "AFTER('OPER ''RCF STOP * PURGE SMFID="AOSMFID"''')",
+           "SECONDS(60)"
+
+      RC = GLBVGET('AOCASE')
+
+      Select
+         When AOCASE = 1 Then Do
+            RC = GLBVGET('REPID')
+            Call ZREPLY REPID, 'Y', 30
+            End
+         When AOCASE = 11 Then Do   /* time out */
+            Call INFO '++' Src.Exec "No WTOR after 'RCF STOP *' command"
+            Return 8
+            End
+         Otherwise
+         End
+
+      Leave
+      End
+
+
+/*
+RCF SHOW * WAIT
+KAO09800 13.45.54 AF/OPERATOR 275
+Profile:OSPLEX     WAIT QUEUE STATUS         SYSTEM
+Smfid Resource     Activity    Waiting on Resources
+----- ------------ --------    --------------------
+IPO3  NFS          STOP        NFSLOCKD™IPO3
+                               NFSSTATD™IPO3
+IPO3  NFSSTATD     STOP        NFSLOCKD™IPO3
+
+*** End of List ***
+*/
+   RC = REDIRECT("Line.", "*")
+
+
+   JES3wasActive = 0
+   Do Retry = 1 to 20
+      If active('JES3') Then Do
+         "WAIT WTO('IEF404I JES3 - ENDED *') SECONDS(60)"
+         JES3wasActive = 1
+         End
+      Else Do
+         If JES3wasActive = 0 Then "WAIT SECONDS(60)"
+         End
+
+      "OPER 'RCF SHOW * WAIT SMFID="AOSMFID"' RESP"
+
+      RC = GLBVGET('AOCASE')
+
+      Select
+         When AOCASE = 0 Then Do
+            If Line.0 = 6 Then Do
+               If Line.6 = '*** End of List ***' Then Leave
+               End
+            Do l = 1 To Line.0
+               If space(Line.l) ^= '' Then Queue Line.l
+               End
+            Call ZINFO
+            End
+         Otherwise /* any kind of timeout has occured */
+         End
+
+      End /* Retry */
+
+   RC = REDIRECT("OFF")
+
+
+/*
+Z EOD
+IEE334I HALT EOD SUCCESSFUL
+IEE498I HALT    LOGREC   ERROR. RETURN CODE = 0016
+IEE497I HALT     COMPLETED WITH ERRORS.
+*/
+
+   "WAIT WTO('IEE334I HALT EOD SUCCESSFUL*',",
+            "'IEE497I HALT COMPLETED WITH ERRORS*')",
+        "AFTER('OPER ''Z EOD''')",
+        "SECONDS(60)"
+
+   RC = GLBVGET('AOCASE')
+
+   Select
+      When AOCASE = 1 Then Nop
+      When AOCASE = 2 Then Nop
+      When AOCASE = 11 Then Do   /* time out */
+         Call INFO '++' Src.Exec "Z EOD timed out"
+         End
+      Otherwise
+      End
+
+
+/*
+90 IXC371D CONFIRM REQUEST TO VARY SYSTEM SY3 OFFLINE. REPLY SYSNAME=SY3
+TO REMOVE SY3 OR C TO CANCEL.
+*/
+   Call SYSVGET 'AOSYSID'
+
+   "WAIT WTO('##REPID IXC371D * SYSTEM "AOSYSID" OFFLINE. * ')",
+        "AFTER('OPER ''V XCF,"AOSYSID",OFFLINE''')",
+        "SYSID('"AOSYSID"')",
+        "SECONDS(20)"
+
+   RC = GLBVGET('AOCASE')
+
+   Select
+      When AOCASE = 1 Then Do
+         Call GLBVGET 'REPID'
+         Call ZREPLY REPID, 'SYSNAME='AOSYSID, 30
+         End
+      When AOCASE = 11 Then Do   /* time out */
+         Call INFO "++" Src.Exec ": WAIT WTO has timed out"
+         End
+      Otherwise
+      End
+
+
+   "AF FREE(RKOGLOGM)"
+   "AF STOP"
+
+   Return 0
+
+
+
+RouteCommand: Procedure
+
+   Parse Arg LinkId CmdBuffer
+
+   RC = LNKCHECK(LinkId)
+   If RC = 0 Then Do
+      RC = COMSDRCV(LinkId, CmdBuffer, 'EXEC')
+      End
+   Else Do
+      Say Src.Exec': Link' LinkId 'not Ready !!'
+      End
+   Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

@@ -1,0 +1,407 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(RXSYSSYM))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(RXSYSSYM))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(RXSYSSYM))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(RXSYSSYM))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(RXSYSSYM))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx */                                                                                  00000100
+                 2   /*%Copyright Copyright (c)  2004.  Christian Kulovits  */                                   00000200
+                 3   /*%Copyright All Rights Reserved.  */                                                       00000300
+                 4   /*%Copyright Version 01.02  2004.08.12   13:17:32.147087 */                                 00000402
+                 5   /*                                                                                          00000500
+                 6     List Static System Symbols.                                                               00000600
+                 7                                                                                               00000700
+                 8     Sample Invocation:                                                                        00000800
+                 9                                                                                               00000900
+                10         SysSym = RxSysSym()                                                                   00001000
+                11         If length(SysSym) > 0 Then Do                                                         00001100
+                12            Parse Var SysSym NL 2 SysSym                                                       00001200
+                13            Do i = 1 By 1 Until length(SysSym) = 0                                             00001300
+                14               Parse Var SysSym dlm 2 SysSym.i.Name,                                           00001400
+                15                               (dlm)  SysSym.i.Value (NL) SysSym                               00001500
+                16               End                                                                             00001600
+                17            End                                                                                00001700
+                18                                                                                               00001800
+                19   */                                                                                          00001900
+                20                                                                                               00002000
+                21   Parse Source . Mode .                                                                       00002100
+                22   If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do                                           00003000
+   1   1        23      StackOption = translate(arg(1))                                                          00004000
+   1            24      End                                                                                      00005000
+                25   Else Parse Upper Arg StackOption                                                            00006000
+                26                                                                                               00007000
+                27   Select                                                                                      00008000
+           1    28      When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'                                     00009000
+           1    29      When StackOption = 'FIFO' Then Nop                                                       00009100
+           1    30      When StackOption = 'LIFO' Then Nop                                                       00009200
+           1    31      When StackOption = 'NONE' Then Nop                                                       00009300
+           1    32      When StackOption = 'FUNCTION' Then Nop                                                   00009400
+           1    33      Otherwise                                                                                00009500
+           2    34      StackOption = 'NONE'                                                                     00009600
+                35      End                                                                                      00009700
+                36                                                                                               00010000
+                37   NL = '15'x                                                                                  00070000
+                38   FuncResp = NL                                                                               00071000
+                39                                                                                               00071100
+                40   Numeric digits 10                         /* allow for fullword addr */                     00071200
+                41   CVT = c2d(storage(10,4))                     /* point to CVT         */                     00071401
+                42   FMIDNUM = storage(d2x(CVT - 32),7)           /* point to fmid        */                     00071801
+                43                                                                                               00072100
+                44   /*                                                                                          00072200
+                45     Find System Symbols  - ASASYMBP MACRO                                                     00072300
+                46      ECVT+X'128' = ECVTSYMT                                                                   00072400
+                47      2nd half word = # of symbols , after that each entry is 4 words                          00072500
+                48      1st word = offset to symbol name                                                         00072600
+                49      2nd word = length of symbol name                                                         00072700
+                50      3rd word = offset to symbol Value                                                        00072800
+                51      4th word = length of symbol Value                                                        00072900
+1===> Source Listing                             AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                52   */                                                                                          00073000
+                53   If substr(FMIDNUM,4,4) >= 5520 Then Do                                                      00073100
+   1   1        54      ECVT = c2d(storage(d2x(CVT + 140),4))         /* point to CVTECVT  */                    00073201
+   1   1        55      ECVTSYMT = c2d(storage(d2x(ECVT + 296),4))    /* point to ECVTSYMT */                    00073301
+   1   1        56      Syms = c2d(storage(d2x(ECVTSYMT + 2),2))      /* number of symbols */                    00073401
+   1   1        57      If StackOption = 'NONE' Then Do                                                          00073500
+   2   2        58         Say 'Static System Symbol Values:'                                                    00073600
+   2   1        59         End                                                                                   00074000
+   1   1        60      Do s = 1 to Syms                                                                         00074301
+   1   2        61         SymOff = s*16-16                                                                      00074401
+   1   2        62         NamOff = c2d(storage(d2x(ECVTSYMT+4+SymOff),4))                                       00074501
+   1   2        63         NamLen = c2d(storage(d2x(ECVTSYMT+8+SymOff),4))                                       00074601
+   1   2        64         ValOff = c2d(storage(d2x(ECVTSYMT+12+SymOff),4))                                      00074701
+   1   2        65         ValLen = c2d(storage(d2x(ECVTSYMT+16+SymOff),4))                                      00074801
+   1   2        66         SymName = storage(d2x(ECVTSYMT+4+NamOff),NamLen)                                      00074900
+   1   2        67         If ValLen = 0 Then SymValue = ''                                                      00075000
+   1   2        68         Else SymValue = storage(d2x(ECVTSYMT+4+ValOff),ValLen)                                00075100
+   1   2        69         Call Stack SymName, SymValue                                                          00075302
+   1   1        70         End                                                                                   00076700
+   1            71      End                                                                                      00076800
+                72   Call Stack '&DAY.'    ,MVSVAR('SYMDEF','DAY')                                               00077002
+                73   Call Stack '&HHMMSS.' ,MVSVAR('SYMDEF','HHMMSS')                                            00078002
+                74   Call Stack '&HR.'     ,MVSVAR('SYMDEF','HR')                                                00079002
+                75   Call Stack '&JDAY.'   ,MVSVAR('SYMDEF','JDAY')                                              00080002
+                76   Call Stack '&JOBNAME.',MVSVAR('SYMDEF','JOBNAME')                                           00080102
+                77   Call Stack '&LDAY.'   ,MVSVAR('SYMDEF','LDAY')                                              00080202
+                78   Call Stack '&LHHMMSS.',MVSVAR('SYMDEF','LHHMMSS')                                           00080302
+                79   Call Stack '&LHR.'    ,MVSVAR('SYMDEF','LHR')                                               00080402
+                80   Call Stack '&LJDAY.'  ,MVSVAR('SYMDEF','LJDAY')                                             00080502
+                81   Call Stack '&LMIN.'   ,MVSVAR('SYMDEF','LMIN')                                              00080602
+                82   Call Stack '&LMON.'   ,MVSVAR('SYMDEF','LMON')                                              00080702
+                83   Call Stack '&LSEC.'   ,MVSVAR('SYMDEF','LSEC')                                              00080802
+                84   Call Stack '&LWDAY.'  ,MVSVAR('SYMDEF','LWDAY')                                             00080902
+                85   Call Stack '&LYR2.'   ,MVSVAR('SYMDEF','LYR2')                                              00081002
+                86   Call Stack '&LYR4.'   ,MVSVAR('SYMDEF','LYR4')                                              00081102
+                87   Call Stack '&LYYMMDD.',MVSVAR('SYMDEF','LYYMMDD')                                           00081202
+                88   Call Stack '&MIN.'    ,MVSVAR('SYMDEF','MIN')                                               00081302
+                89   Call Stack '&MON.'    ,MVSVAR('SYMDEF','MON')                                               00081402
+                90   Call Stack '&SEC.'    ,MVSVAR('SYMDEF','SEC')                                               00081502
+                91   Call Stack '&WDAY.'   ,MVSVAR('SYMDEF','WDAY')                                              00082202
+                92   Call Stack '&YR2.'    ,MVSVAR('SYMDEF','YR2')                                               00082302
+                93   Call Stack '&YR4.'    ,MVSVAR('SYMDEF','YR4')                                               00082402
+                94   Call Stack '&YYMMDD.' ,MVSVAR('SYMDEF','YYMMDD')                                            00082502
+                95                                                                                               00083000
+                96   If Mode = "FUNCTION" Then Return FuncResp                                                   00170000
+                97                                                                                               00180000
+                98   Return 0                                                                                    00190000
+                99                                                                                               00190102
+               100   Stack:                                                                                      00190202
+               101      Parse Arg SymName, SymValue                                                              00190302
+               102      Select                                                                                   00190402
+1===> Source Listing                             AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+           1   103         When StackOption = 'FIFO' Then Do                                                     00190502
+       1   2   104            Queue '>'SymName'>'SymValue                                                        00190602
+           2   105            End                                                                                00190702
+           1   106         When StackOption = 'LIFO' Then Do                                                     00190802
+       1   2   107            Push '>'SymName'>'SymValue                                                         00190902
+           2   108            End                                                                                00191002
+           1   109         When StackOption = 'FUNCTION' Then Do                                                 00191102
+       1   2   110            FuncResp = FuncResp !! '>'SymName'>'SymValue !! NL                                 00191202
+           2   111            End                                                                                00191302
+           1   112         Otherwise                                                                             00191402
+           2   113         Say left(SymName,10) '=' SymValue                                                     00191502
+               114         End                                                                                   00191602
+               115      Return                                                                                   00192002
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ARG                            BUILT-IN   23(f)
+ C2D                            BUILT-IN   41(f)  54(f)  55(f)  56(f)  62(f)  63(f)  64(f)  65(f)
+ D2X                            BUILT-IN   42(f)  54(f)  55(f)  56(f)  62(f)  63(f)  64(f)  65(f)  66(f)  68(f)
+ LEFT                           BUILT-IN  113(f)
+ MVSVAR                         SYSTM RTN  72(f)  73(f)  74(f)  75(f)  76(f)  77(f)  78(f)  79(f)  80(f)  81(f)  82(f)
+                                           83(f)  84(f)  85(f)  86(f)  87(f)  88(f)  89(f)  90(f)  91(f)  92(f)  93(f)
+                                           94(f)
+ STACK                          LABEL      69(c)  72(c)  73(c)  74(c)  75(c)  76(c)  77(c)  78(c)  79(c)  80(c)  81(c)
+                                           82(c)  83(c)  84(c)  85(c)  86(c)  87(c)  88(c)  89(c)  90(c)  91(c)  92(c)
+                                           93(c)  94(c) 100(d)
+ STORAGE                        SYSTM RTN  41(f)  42(f)  54(f)  55(f)  56(f)  62(f)  63(f)  64(f)  65(f)  66(f)  68(f)
+ SUBSTR                         BUILT-IN   53(f)
+ TRANSLATE                      BUILT-IN   23(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    67   
+ '15'X                          HEX STR    37   
+ '&DAY.'                        LIT STR    72   
+ '&HHMMSS.'                     LIT STR    73   
+ '&HR.'                         LIT STR    74   
+ '&JDAY.'                       LIT STR    75   
+ '&JOBNAME.'                    LIT STR    76   
+ '&LDAY.'                       LIT STR    77   
+ '&LHHMMSS.'                    LIT STR    78   
+ '&LHR.'                        LIT STR    79   
+ '&LJDAY.'                      LIT STR    80   
+ '&LMIN.'                       LIT STR    81   
+ '&LMON.'                       LIT STR    82   
+ '&LSEC.'                       LIT STR    83   
+ '&LWDAY.'                      LIT STR    84   
+ '&LYR2.'                       LIT STR    85   
+ '&LYR4.'                       LIT STR    86   
+ '&LYYMMDD.'                    LIT STR    87   
+ '&MIN.'                        LIT STR    88   
+ '&MON.'                        LIT STR    89   
+ '&SEC.'                        LIT STR    90   
+ '&WDAY.'                       LIT STR    91   
+ '&YR2.'                        LIT STR    92   
+ '&YR4.'                        LIT STR    93   
+ '&YYMMDD.'                     LIT STR    94   
+ '>'                            LIT STR   104    104    107    107    110    110   
+ '='                            LIT STR   113   
+ 'COMMAND'                      LIT STR    22   
+ 'DAY'                          LIT STR    72   
+ 'FIFO'                         LIT STR    29    103   
+ 'FUNCTION'                     LIT STR    28     28     32     96    109   
+ 'HHMMSS'                       LIT STR    73   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    6
+ Item                           Attribute Line References
+  
+ 'HR'                           LIT STR    74   
+ 'JDAY'                         LIT STR    75   
+ 'JOBNAME'                      LIT STR    76   
+ 'LDAY'                         LIT STR    77   
+ 'LHHMMSS'                      LIT STR    78   
+ 'LHR'                          LIT STR    79   
+ 'LIFO'                         LIT STR    30    106   
+ 'LJDAY'                        LIT STR    80   
+ 'LMIN'                         LIT STR    81   
+ 'LMON'                         LIT STR    82   
+ 'LSEC'                         LIT STR    83   
+ 'LWDAY'                        LIT STR    84   
+ 'LYR2'                         LIT STR    85   
+ 'LYR4'                         LIT STR    86   
+ 'LYYMMDD'                      LIT STR    87   
+ 'MIN'                          LIT STR    88   
+ 'MON'                          LIT STR    89   
+ 'NONE'                         LIT STR    31     34     57   
+ 'Static System Symbol Values:' LIT STR    58   
+ 'SEC'                          LIT STR    90   
+ 'SUBROUTINE'                   LIT STR    22   
+ 'SYMDEF'                       LIT STR    72     73     74     75     76     77     78     79     80     81     82   
+                                           83     84     85     86     87     88     89     90     91     92     93   
+                                           94   
+ 'WDAY'                         LIT STR    91   
+ 'YR2'                          LIT STR    92   
+ 'YR4'                          LIT STR    93   
+ 'YYMMDD'                       LIT STR    94   
+ 0                              NUMBER     67     98   
+ 1                              NUMBER     23     60   
+ 10                             NUMBER     40     41    113   
+ 12                             NUMBER     64   
+ 140                            NUMBER     54   
+ 16                             NUMBER     61     61     65   
+ 2                              NUMBER     56     56   
+ 296                            NUMBER     55   
+ 32                             NUMBER     42   
+ 4                              NUMBER     41     53     53     54     55     62     62     63     64     65     66   
+                                           68   
+ 5520                           NUMBER     53   
+ 7                              NUMBER     42   
+ 8                              NUMBER     63   
+  
+ ----- Simple Variables -----
+  
+ CVT                            SIMP VAR   41(s)  42     54   
+ ECVT                           SIMP VAR   54(s)  55   
+ ECVTSYMT                       SIMP VAR   55(s)  56     62     63     64     65     66     68   
+ FMIDNUM                        SIMP VAR   42(s)  53   
+ FUNCRESP                       SIMP VAR   38(s)  96    110(s) 110   
+ MODE                           SIMP VAR   21(s)  22     22     28     96   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    7
+ Item                           Attribute Line References
+  
+ NAMLEN                         SIMP VAR   63(s)  66   
+ NAMOFF                         SIMP VAR   62(s)  66   
+ NL                             SIMP VAR   37(s)  38    110   
+ S                              SIMP VAR   60(s)  61   
+ STACKOPTION                    SIMP VAR   23(s)  25(s)  28(s)  29     30     31     32     34(s)  57    103    106   
+                                          109   
+ SYMNAME                        SIMP VAR   66(s)  69    101(s) 104    107    110    113   
+ SYMOFF                         SIMP VAR   61(s)  62     63     64     65   
+ SYMS                           SIMP VAR   56(s)  60   
+ SYMVALUE                       SIMP VAR   67(s)  68(s)  69    101(s) 104    107    110    113   
+ VALLEN                         SIMP VAR   65(s)  67     68   
+ VALOFF                         SIMP VAR   64(s)  68   
+  
+ ----- Optimizing Stoppers -----
+  
+                41   CVT = c2d(storage(10,4))                     /* point to CVT         */                     00071401
+                               !
+                42   FMIDNUM = storage(d2x(CVT - 32),7)           /* point to fmid        */                     00071801
+                               !
+   1   1        54      ECVT = c2d(storage(d2x(CVT + 140),4))         /* point to CVTECVT  */                    00073201
+                                   !
+   1   1        55      ECVTSYMT = c2d(storage(d2x(ECVT + 296),4))    /* point to ECVTSYMT */                    00073301
+                                       !
+   1   1        56      Syms = c2d(storage(d2x(ECVTSYMT + 2),2))      /* number of symbols */                    00073401
+                                   !
+   1   2        62         NamOff = c2d(storage(d2x(ECVTSYMT+4+SymOff),4))                                       00074501
+                                        !
+   1   2        63         NamLen = c2d(storage(d2x(ECVTSYMT+8+SymOff),4))                                       00074601
+                                        !
+   1   2        64         ValOff = c2d(storage(d2x(ECVTSYMT+12+SymOff),4))                                      00074701
+                                        !
+   1   2        65         ValLen = c2d(storage(d2x(ECVTSYMT+16+SymOff),4))                                      00074801
+                                        !
+   1   2        66         SymName = storage(d2x(ECVTSYMT+4+NamOff),NamLen)                                      00074900
+                                     !
+   1   2        68         Else SymValue = storage(d2x(ECVTSYMT+4+ValOff),ValLen)                                00075100
+                                           !
+   1   2        69         Call Stack SymName, SymValue                                                          00075302
+                                !
+                72   Call Stack '&DAY.'    ,MVSVAR('SYMDEF','DAY')                                               00077002
+                          !
+                                            !
+                73   Call Stack '&HHMMSS.' ,MVSVAR('SYMDEF','HHMMSS')                                            00078002
+                          !
+                                            !
+                74   Call Stack '&HR.'     ,MVSVAR('SYMDEF','HR')                                                00079002
+                          !
+                                            !
+                75   Call Stack '&JDAY.'   ,MVSVAR('SYMDEF','JDAY')                                              00080002
+                          !
+                                            !
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                76   Call Stack '&JOBNAME.',MVSVAR('SYMDEF','JOBNAME')                                           00080102
+                          !
+                                            !
+                77   Call Stack '&LDAY.'   ,MVSVAR('SYMDEF','LDAY')                                              00080202
+                          !
+                                            !
+                78   Call Stack '&LHHMMSS.',MVSVAR('SYMDEF','LHHMMSS')                                           00080302
+                          !
+                                            !
+                79   Call Stack '&LHR.'    ,MVSVAR('SYMDEF','LHR')                                               00080402
+                          !
+                                            !
+                80   Call Stack '&LJDAY.'  ,MVSVAR('SYMDEF','LJDAY')                                             00080502
+                          !
+                                            !
+                81   Call Stack '&LMIN.'   ,MVSVAR('SYMDEF','LMIN')                                              00080602
+                          !
+                                            !
+                82   Call Stack '&LMON.'   ,MVSVAR('SYMDEF','LMON')                                              00080702
+                          !
+                                            !
+                83   Call Stack '&LSEC.'   ,MVSVAR('SYMDEF','LSEC')                                              00080802
+                          !
+                                            !
+                84   Call Stack '&LWDAY.'  ,MVSVAR('SYMDEF','LWDAY')                                             00080902
+                          !
+                                            !
+                85   Call Stack '&LYR2.'   ,MVSVAR('SYMDEF','LYR2')                                              00081002
+                          !
+                                            !
+                86   Call Stack '&LYR4.'   ,MVSVAR('SYMDEF','LYR4')                                              00081102
+                          !
+                                            !
+                87   Call Stack '&LYYMMDD.',MVSVAR('SYMDEF','LYYMMDD')                                           00081202
+                          !
+                                            !
+                88   Call Stack '&MIN.'    ,MVSVAR('SYMDEF','MIN')                                               00081302
+                          !
+                                            !
+                89   Call Stack '&MON.'    ,MVSVAR('SYMDEF','MON')                                               00081402
+                          !
+                                            !
+                90   Call Stack '&SEC.'    ,MVSVAR('SYMDEF','SEC')                                               00081502
+                          !
+                                            !
+                91   Call Stack '&WDAY.'   ,MVSVAR('SYMDEF','WDAY')                                              00082202
+                          !
+                                            !
+                92   Call Stack '&YR2.'    ,MVSVAR('SYMDEF','YR2')                                               00082302
+                          !
+                                            !
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                93   Call Stack '&YR4.'    ,MVSVAR('SYMDEF','YR4')                                               00082402
+                          !
+                                            !
+                94   Call Stack '&YYMMDD.' ,MVSVAR('SYMDEF','YYMMDD')                                            00082502
+                          !
+                                            !
+               100   Stack:                                                                                      00190202
+                     !
+1===> Compilation Statistics                     AOM.LIB.EXEC(RXSYSSYM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:28       Date: 2008-03-11                    Page:   10
+                                                                                                                         
+  
+ REXX Lines  115
+  
+ Size of compiled program in bytes  12216
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:09:29

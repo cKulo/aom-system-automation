@@ -1,0 +1,620 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.16  2005.03.01   08:45:42.107199 */
+/*
+<help>
+
+IEA099A JOBNAME= NET      ASID= 0066 HAS REACHED THE WTO BUFFER LIMIT
+D C,B AUTOMATICALLY ISSUED BY MVS FOR WTO BUFFER SHORTAGE
+D EMCS,ST=B,L=Z AUTOMATICALLY ISSUED BY MVS FOR WTO BUFFER SHORTAGE
+*IEE141A MASTER AND ALL ALTERNATES UNAVAILABLE, REASON=IOER 477
+ ISSUE VARY MSTCONS OR LOG ON TO A MASTER AUTHORITY SMCS CONSOLE
+
+</help>
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOREPID'
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'IEA230E'  Then Call WTOShortage
+      When msgid = 'IEA231A'  Then Call WTOShortage
+      When msgid = 'IEA232I'  Then Call WTOShortageRelieved
+
+      When msgid = 'IEA654A'  Then Call WTOshortage
+      When msgid = 'IEA405E'  Then Call WTOShortage
+      When msgid = 'IEA404A'  Then Call WTOShortage
+      When msgid = 'IEA406I'  Then Call WTOShortageRelieved
+      When msgid = 'IEE501I'  Then Call ReActivateConsole
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+      When activity = 'START' Then Do
+         RC = SHARVDEL("SYSTEM", "RSV."Src.Exec".")
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+IEA230E WTOR BUFFER SHORTAGE. 80% FULL
+*/
+         "TRAP ADD("Src.TrapId"IEA230E)",
+          "WTO('IEA230E *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+IEA231A SEVERE WTOR BUFFER SHORTAGE. 100% FULL
+*/
+         "TRAP ADD("Src.TrapId"IEA231A)",
+          "WTO('IEA231A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+IEA232I WTOR BUFFER SHORTAGE RELIEVED
+*/
+         "TRAP ADD("Src.TrapId"IEA232I)",
+          "WTO('IEA232I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+IEA654A WTO BUFFER SHORTAGE ON SYSTEM sysname1 IS AFFECTING MESSAGES ON
+       SYSTEM sysname2
+*/
+         "TRAP ADD("Src.TrapId"IEA654A)",
+          "WTO('IEA654A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+IEA405E WTO BUFFER SHORTAGE - 80% FULL
+*/
+         "TRAP ADD("Src.TrapId"IEA405E)",
+          "WTO('IEA405E *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+IEA404A SEVERE WTO BUFFER SHORTAGE - 100% FULL
+*/
+         "TRAP ADD("Src.TrapId"IEA404A)",
+          "WTO('IEA404A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+IEA406I WTO BUFFER SHORTAGE RELIEVED
+*/
+         "TRAP ADD("Src.TrapId"IEA406I)",
+          "WTO('IEA406I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+IEE501I CONSOLE CONSCB10 FAILED, REASON=IOER  .  ALL ALTERNATES
+        UNAVAILABLE, CONSOLE IS NOT SWITCHED
+*/
+         "TRAP ADD("Src.TrapId"IEE501I)",
+          "WTO('IEE501I * REASON=IOER *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         End
+
+      When activity = 'VARY CONSOLE' Then Do
+         Call VaryConsole
+         End
+
+      When activity = 'RECOVER' Then Do
+         Parse Upper Var Arg . . Dev Cid Pass Retry
+         Select
+            When Pass = 1 Then Do
+               "OPER 'K S,RTME=001,DEL=RD,L="Cid"'"
+               "OPER 'K E,D,L="Cid"'"
+               "OPER 'K A,NONE,L="Cid"'"
+               End
+            When Pass = 2 Then Do
+               "OPER 'K S,RTME=001,DEL=R,L="Cid"'"
+               "OPER 'K E,D,L="Cid"'"
+               "OPER 'K A,NONE,L="Cid"'"
+               End
+            When Pass = 3 Then Do
+               "OPER 'K Q,L="Cid"'"
+               End
+            Otherwise
+            End
+
+         SrcExec = Src.Exec
+         RSV.SrcExec.CIDS = ""
+         RC = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT')
+         RC = SHARVGET("SYSTEM", "RSV."Src.Exec".CIDS")
+         RSV.SrcExec.CIDS = RSV.SrcExec.CIDS Cid
+         RC = SHARVPUT("SYSTEM", "RSV."Src.Exec".CIDS")
+         RC = dequeue('AFOPER', Src.Exec, 'STEP')
+
+         If Pass < 3 Then Do
+            Pass = Pass + 1
+            "TRAP ADD("Src.TrapId"RECOVER"Dev"PASS"Pass")",
+              "TOD("time('S') + Retry")",
+              "ENABLE",
+              "ACTION('EX "Src.Exec" ",
+                          "''RECOVER . "Dev Cid Pass Retry"'''"
+            End
+         End
+
+      When activity = 'TEST 1' Then Do
+         Call WTOShortage
+         End
+
+      When activity = 'TEST 2' Then Do
+         Call WTOShortageRelieved
+         End
+
+      When activity = 'STOP' Then Do
+         RC = SHARVDEL("SYSTEM", "RSV."Src.Exec".")
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+
+VaryConsole: Procedure expose Src.
+
+/* rc = REDIRECT("line.", "*")
+   "OPER 'D C' RESP"
+
+   do i = 1 to line.0
+      end*/
+   call SYSVGET 'AOSYSID'
+   Select
+      When AOSYSID = 'SY1' then do
+         c.1 = 'CA10'
+         c.2 = 'CA11'
+         c.3 = 'CA12'
+         c.0 = 3
+         end
+      When AOSYSID = 'SY2' then do
+         c.1 = 'CB10'
+         c.2 = 'CB11'
+         c.3 = 'CB12'
+         c.0 = 3
+         end
+      When AOSYSID = 'SY3' then do
+         c.1 = 'CB20'
+         c.2 = 'CB21'
+         c.0 = 2
+         end
+      When AOSYSID = 'SY4' then do
+         c.1 = 'CB20'
+         c.2 = 'CB21'
+         c.0 = 2
+         end
+      When AOSYSID = 'SY5' then do
+         c.1 = 'CA30'
+         c.2 = 'CA31'
+         c.0 = 2
+         end
+      otherwise
+      c.0 = 0
+      end
+   Do i = 1 To c.0
+      "OPER 'V "c.i",CONSOLE'"
+      end
+   Return
+
+
+
+WTOShortage: Procedure expose Src.
+
+   Retry = 60   /* seconds */
+
+   RC = REDIRECT("line.", "*")
+   "OPER 'D C,B' RESP"
+
+   Do i = 1 To line.0
+      Parse Var line.i cons cid 'COND=' cond 'AUTH=' auth 'NBUF=' nbuf .
+      cond = space(cond)
+      Select
+         When cond = 'A' ,
+           !  cond = 'M' Then Do
+            Parse Var cons consname '/' altname
+            nbuf = space(nbuf)
+
+            If nbuf < 100 Then Iterate
+
+            i = i+1
+            Parse Var line.i dev 'AREA=' area 'MFORM=' mform .
+            dev = space(dev)
+            i = i+1
+            Parse Var line.i sysname 'DEL=' del 'RTME=' rtme .
+            sysname = space(sysname)
+            del = space(del)
+            rtme = space(rtme)
+            If rtme = '1/4' Then rtme = 0.25
+            If rtme = '1/2' Then rtme = 0.5
+
+            Select
+               When del = 'RD' Then Pass = 2
+               When del = 'R' & rtme > 1 Then Pass = 2
+               When del = 'R' & rtme <= 1 Then Pass = 3
+               Otherwise
+               Pass = 1
+               End
+
+            "TRAP ADD("Src.TrapId"RECOVER"Dev"PASS"Pass")",
+              "TOD(*)",
+              "ENABLE",
+              "ACTION('EX "Src.Exec" ",
+                          " ''RECOVER . "Dev Cid Pass Retry"''')"
+            End
+         Otherwise
+         Iterate
+         End
+      End
+   Return
+
+
+WTOShortageRelieved: Procedure expose Src.
+
+   "TRAP DEL("Src.TrapId"RECOVER*)"
+   RC = SHARVGET("SYSTEM", "RSV."Src.Exec".CIDS")
+   If RC = 0 Then Do
+      cids = value("RSV."Src.Exec".CIDS")
+      Do i = 1 to words(cids)
+         cid = word(cids,i)
+         "OPER 'K S,RTME=001,DEL=RD,L="Cid"'"
+         "OPER 'K A,15,L="Cid"'"
+         End
+      RC = SHARVDEL("SYSTEM", "RSV."Src.Exec".CIDS")
+      End
+   Return
+
+
+ReActivateConsole: Procedure expose Src. AOTEXT
+
+   Parse Var AOTEXT msgid . ConsName .
+
+   RC = enqueue('AFOPER', Src.Exec'REACT'ConsName,,
+                          'STEP', 'EXCL', 'USE')
+   If RC <> 0 Then Do
+      Queue "++" Src.Exec": Console automation already active for",
+                           "console" ConsName
+      Queue "++" Src.Exec": Enqueue return code was" RC
+      Return
+      End
+
+   RSVq = "RSV."Src.Exec".CN."ConsName
+   RSV.RSVq.RETRY = 0
+   RC = SHARVGET("SYSTEM", "RSV."RSVq".RETRY")
+   IF RSV.RSVq.RETRY >= 5 Then Do
+      Queue "++" Src.Exec": Retry limit exceeded for",
+                           "console" ConsName
+      Return
+      End
+
+   RSV.RSVq.RETRY = RSV.RSVq.RETRY + 1
+   RC = SHARVPUT("SYSTEM", "RSV."RSVq".RETRY")
+
+   "WAIT SECONDS(20)"
+
+   "WAIT WTO('IEE501I CONSOLE" ConsName "*')",
+        "AFTER('OPER ''V CN("ConsName"),ONLINE''')",
+        "SYSID(&AOSYSID)",
+        "SECONDS(20)"
+
+   RC = GLBVGET('AOCASE')
+
+   Select
+      When AOCASE = 11 Then Do   /* time out */
+         /* No error message received, check console status
+            N   Inactive console.
+
+            N,P In the process of becoming a non-active console.
+                This condition will be indicated only when the
+                console is active on the system where the command
+                is processing.
+*/
+         RC = REDIRECT("line.", "*")
+         "OPER 'D C,CN="ConsName"' RESP"
+
+         Do i = 1 To line.0
+            Parse Var line.i cons cid 'COND=' cond 'AUTH=' .
+            cond = space(cond)
+
+            If cond = '' Then Iterate
+
+            If pos('N', cond) > 0 Then Do
+               Queue "++" Src.Exec": Console automation failed for",
+                                    "console" ConsName
+               Queue "++" Src.Exec": Console is inactive again"
+
+               "TRAP ADD("Src.TrapId"VCN"ConsName")",
+                          "TOD("ZSECONDS(60)")",
+                          "INTERVAL(1) MATCHLIM(2)",
+                          "ALTACT('TRAP DELETE(&&AOTRAP)')",
+                          "ENABLE LOG",
+                          "ACTION('OPER ''V CN("ConsName"),ONLINE''')"
+               End
+            Else Do
+               RC = SHARVDEL("SYSTEM", "RSV."RSVq".RETRY")
+               Leave
+               End
+            End
+         End
+      Otherwise
+      Queue "++" Src.Exec": Console activation failed for",
+                           "console" ConsName
+      Queue "++" Src.Exec": Please check console hard- and software"
+      Queue "++" Src.Exec":     or the IBM 2174 Communication",
+                           "Controller"
+      End
+
+   Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

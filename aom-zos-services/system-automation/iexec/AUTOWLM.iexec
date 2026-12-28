@@ -1,0 +1,483 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.24  2007.12.13   14:53:08.466049 */
+/*
+
+   EXEC used to manage WLM Resources
+
+
+   Description:
+
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOREPID', 'AOJNAME'
+Call SYSVGET 'AOSYSID'
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid mid2 .
+                         Else Parse Var AOTEXT msgid mid2 .
+   If match(AOJNAME,'CADS*') Then msgid = mid2
+   Select
+      When msgid = 'DSN9022I' Then Call DB2StartCompleted
+      When msgid = 'DSNY002I' Then Call DB2Stopping
+      When msgid = 'IWM039I'  Then Call ChangedWLMResourceState
+      When msgid = 'IWM001I'  Then Call ActivateWLMPolicy
+      When msgid = 'ARC0008I' Then Call DFSMShsmStarted
+      When msgid = 'ARC0016I' Then Call DFSMShsmStopping
+      When msgid = 'DC013005' Then Call CADSStarting AOJNAME
+      When msgid = 'DC980011' Then Call CADSStopping AOJNAME
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+      When activity = 'INIT' Then Do
+         CPCNAME = MVSVAR('SYMDEF','CPCNAME')
+         SYSNAME = MVSVAR('SYMDEF','SYSNAME')
+
+         Call SetWLMResourceState CPCNAME 'ON'
+         Call SetWLMResourceState SYSNAME 'ON'
+         Call SetWLMResourceState 'BATCH' 'ON'
+         Call SetWLMResourceState 'DFHSM',
+            word('OFF ON', active('DFHSM')+1)
+         Call SetWLMResourceState 'CADS',
+            word('OFF ON', active('CADS')+1)
+         Call SetWLMResourceState 'CADSI1',
+            word('OFF ON', active('CADSI1')+1)
+         Call SetWLMResourceState 'CADSI2',
+            word('OFF ON', active('CADSI2')+1)
+         Call SetWLMResourceState 'DSNA',
+            word('OFF ON', active('DSNAMSTR')+1)
+         Call SetWLMResourceState 'DSNB',
+            word('OFF ON', active('DSNBMSTR')+1)
+         Call SetWLMResourceState 'DSNC',
+            word('OFF ON', active('DSNCMSTR')+1)
+         Call SetWLMResourceState 'DSND',
+            word('OFF ON', active('DSNDMSTR')+1)
+         Call SetWLMResourceState 'DB1T',
+            word('OFF ON', active('DB1TMSTR')+1)
+         Call SetWLMResourceState 'DB2T',
+            word('OFF ON', active('DB2TMSTR')+1)
+         Call SetWLMResourceState 'DSNT',
+            word('OFF ON', max(active('DB1TMSTR'),active('DB2TMSTR'))+1)
+         Call SetWLMResourceState 'R3P1',
+            word('OFF ON', active('R3P1MSTR')+1)
+         Call SetWLMResourceState 'R3T1',
+            word('OFF ON', active('R3T1MSTR')+1)
+         Call SetWLMResourceState 'R3X1',
+            word('OFF ON', active('R3X1MSTR')+1)
+         Call SetWLMResourceState 'R3Y1',
+            word('OFF ON', active('R3Y1MSTR')+1)
+
+         Select
+            When AOSYSID = "SY1" Then Do
+               Call SetWLMResourceState 'PRODUCTION' 'ON'
+               Call SetWLMResourceState 'DEVELOPMENT' 'ON'
+               End
+            When AOSYSID = "SY2" Then Do
+               Call SetWLMResourceState 'P1' 'ON'
+               Call SetWLMResourceState 'P2' 'ON'
+               Call SetWLMResourceState 'P3' 'ON'
+               Call SetWLMResourceState 'P4' 'ON'
+               Call SetWLMResourceState 'P5' 'ON'
+               Call SetWLMResourceState 'P8' 'ON'
+               Call SetWLMResourceState 'P9' 'ON'
+               Call SetWLMResourceState 'P10' 'ON'
+               Call SetWLMResourceState 'P11' 'ON'
+               Call SetWLMResourceState 'PRODUCTION' 'ON'
+               Call SetWLMResourceState 'DEVELOPMENT' 'ON'
+               End
+            When AOSYSID = "SY3" Then Do
+               Call SetWLMResourceState 'TEST' 'ON'
+               End
+            When AOSYSID = "SY4" Then Do
+               End
+            When AOSYSID = "SY5" Then Do
+               End
+            Otherwise
+            End
+
+         End
+
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+    DSN9022I -DSNB DSNYASCP 'START DB2' NORMAL COMPLETION
+*/
+         "TRAP ADD("Src.TrapId"DSN9022I)",
+          "WTO('DSN9022I * ''START DB2'' *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    DSNY002I -DSNC SUBSYSTEM STOPPING
+*/
+         "TRAP ADD("Src.TrapId"DSNY002I)",
+          "WTO('DSNY002I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    IWM001I WORKLOAD MANAGEMENT POLICY STANDARD NOW IN EFFECT
+*/
+         "TRAP ADD("Src.TrapId"IWM001I)",
+          "WTO('IWM001I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    IWM039I RESOURCE DSNA_MAINT IS NOW IN THE OFF STATE
+*/
+         "TRAP ADD("Src.TrapId"IWM039I)",
+          "WTO('IWM039I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    ARC0008I DFSMSHSM INITIALIZATION SUCCESSFUL
+*/
+         "TRAP ADD("Src.TrapId"ARC0008I)",
+          "WTO('ARC0008I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    ARC0016I DFSMSHSM SHUTDOWN HAS BEEN REQUESTED
+*/
+         "TRAP ADD("Src.TrapId"ARC0016I)",
+          "WTO('ARC0016I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    DS51 DC013005 V1 to IDMS-CV/DC INITIALIZATION COMPLETE
+*/
+         "TRAP ADD("Src.TrapId"DC013005)",
+          "WTO('* DC013005 *')",
+          "JOBNAME(CADS*) JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    DS51 DC980011 V1 STOPCADS - CA-DISPATCH SHUTDOWN TASK INITIATED
+*/
+         "TRAP ADD("Src.TrapId"DC980011)",
+          "WTO('* DC980011 *')",
+          "JOBNAME(CADS*) JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         Call GetWLMResources
+
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+      End
+   End
+
+Return
+
+
+ActivateWLMPolicy: Procedure Expose AOSYSID
+
+   Call GetWLMResources
+   Return
+
+
+GetWLMResources: Procedure Expose AOSYSID
+
+   RC = SHARVDEL("SYSTEM","AOM.WLM.")
+
+   RC = REDIRECT("line.", "*")
+   "OPER 'D WLM,RESOURCE=*,SYSTEM="AOSYSID"' RESP"
+/*
+   D WLM,RESOURCE=*,SYSTEM=SY1
+   IWM038I  10.05.17  WLM DISPLAY 803
+     RESOURCE:     DSNA
+      DESCRIPTION: DB2 Subsystem
+      SYSTEM   STATE
+      SY1      RESET
+
+     RESOURCE:     DSNA_MAINT
+      DESCRIPTION: DB2 in Maintenance Mode
+      SYSTEM   STATE
+      SY1      RESET
+*/
+   i = 0
+   Do l = 3 to line.0 by 5
+      d = l+1
+      s = l+3
+      Parse Var line.l 'RESOURCE:     ' resname .
+      Parse Var line.d  'DESCRIPTION: ' resdesc
+      Parse Var line.s resys restate
+      i = i+1
+      AOM.WLM.Resource.resname.Index = i
+      AOM.WLM.Resource.i.Name = resname
+      AOM.WLM.Resource.i.Description = resdesc
+      AOM.WLM.Resource.i.resys.State = restate
+      End
+   AOM.WLM.Resource.0 = i
+   RC = SHARVPUT("SYSTEM","AOM.WLM.")
+
+   Return
+
+
+ChangedWLMResourceState: Procedure Expose AOSYSID AOTEXT
+
+/*
+   IWM039I RESOURCE ...... IS NOW IN THE OFF STATE
+*/
+   Parse Var AOTEXT . 'RESOURCE ' resname ' IS NOW IN THE ' restate .
+
+   RC = SHARVGET("SYSTEM","AOM.WLM.")
+
+   i = AOM.WLM.Resource.resname.Index
+   AOM.WLM.Resource.i.AOSYSID.State = restate
+
+   RC = SHARVPUT("SYSTEM", "AOM.WLM.Resource."i"."AOSYSID".State")
+
+   Return
+
+
+SetWLMResourceState: Procedure
+
+
+   Parse Upper Arg ResourceName ResourceState
+
+   "OPER 'F WLM.WLM,RESOURCE="ResourceName","ResourceState"'"
+
+   Return
+
+
+DB2StartCompleted: Procedure
+
+/*
+     DSN9022I -DSNB DSNYASCP 'START DB2' NORMAL COMPLETION
+*/
+
+   Call GLBVGET 'AOTEXT'
+   Parse Var AOTEXT . '-' SSID .
+
+   Call SetWLMResourceState SSID 'ON'
+   Return
+
+
+DB2Stopping: Procedure
+
+/*
+    DSNY002I -DSNC SUBSYSTEM STOPPING
+*/
+
+   Call GLBVGET 'AOTEXT'
+   Parse Var AOTEXT . '-' SSID .
+
+   Call SetWLMResourceState SSID 'OFF'
+   Return
+
+
+DFSMShsmStarted: Procedure
+
+   Call SetWLMResourceState 'DFHSM' 'ON'
+   Return
+
+
+DFSMShsmStopping: Procedure
+
+   Call SetWLMResourceState 'DFHSM' 'OFF'
+   Return
+
+
+CADSStarting: Procedure
+
+   Call SetWLMResourceState arg(1) 'ON'
+   Return
+
+
+CADSStopping: Procedure
+
+   Call SetWLMResourceState arg(1) 'OFF'
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

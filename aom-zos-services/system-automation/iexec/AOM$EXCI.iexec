@@ -1,0 +1,317 @@
+/* Rexx */
+/*%Copyright Copyright (c) 2002.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+<help>
+
+   External CICS Interface
+
+</help>
+
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+If Src.Mode = 'COMMAND' Then Do
+/*-INCLUDE AO$arg */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+   Parse Var Arg CID CMD
+   Option = ''
+   End
+Else Parse Arg CID, CMD, Option
+
+Numeric digits 10
+TCB      = c2d(storage(21C,4))
+TIOT     = c2d(storage(d2x(TCB+12),4))
+
+Glb.TIOCNJOB = storage(d2x(TIOT+0),8)
+Glb.TIOCPSTN = storage(d2x(TIOT+8),8)
+Glb.TIOCJSTN = storage(d2x(TIOT+16),8)
+
+StackOption = word(zstack(Src.Mode,Option),1)
+
+RXDPLTRACE = 'OFF'
+Call PerformEXCI CID, CMD
+
+Parse Var RESULT RC .
+Select
+   When pos('FIFO',StackOption) > 0 Then Do
+      Queue RESULT
+      Return RC
+      End
+
+   When pos('LIFO',StackOption) > 0 Then Do
+      Push RESULT
+      Return RC
+      End
+
+   When pos('COMMAND',StackOption) > 0 Then Do
+      Say RESULT
+      Return RC
+      End
+
+   When pos('FUNCTION',StackOption) > 0 Then Do
+      Return RESULT
+      End
+
+   When pos('NONE',StackOption) > 0 Then Do
+      Parse Var RESULT RC .
+      Return RC
+      End
+
+   Otherwise Return 0
+   End
+
+
+PerformEXCI:
+
+   Parse Upper Arg CICSid, Command, Option
+   Trx = word(Command,1)
+
+   rcc = RXDPL('INIT')
+
+   Drop cs.
+   cs.applid = CICSid
+   cs.prog = 'AOMEXCI'
+   cs.tran = 'CSMI'
+   cs.userid = userid()
+
+   Drop in.
+   in.1 = ''
+   in.1 = overlay(Glb.TIOCNJOB, in.1, 1)
+   in.1 = overlay(Glb.TIOCPSTN, in.1, 9)
+   in.1 = overlay(Glb.TIOCJSTN, in.1, 17)
+   in.1 = overlay(copies('00'x,16), in.1, 25)
+   in.1 = overlay(Command, in.1, 43)
+   in.1 = overlay(d2c(length(Command),2), in.1, 41)
+   in.0 = length(in.1)
+
+   Drop out.
+   out.0 = 32500
+
+   rcc = RXDPL('LINK', 'cs.', 'in.', 'out.')
+
+   out.0 = out.0
+   in.0 = in.0
+   If symbol('out.DIDFLOW') = 'LIT' Then Do
+      out.DIDFLOW = 'N'
+      Parse Var rcc out.AC .
+      out.RESP = 'n/a'
+      out.RESP2 = 'n/a'
+      out.ABEND = 'n/a'
+      out.MSG = ''
+      End
+
+   If out.DIDFLOW = 'Y' Then Do
+      If Trx = "APPLID" Then Do
+         Parse Var out.1 l +2 SYSID,
+                           +8 SMFID,
+                           +4 SYSLVL,
+                           +6 CICSJOB,
+                           +8 CICSAPPL,
+                           +8 CICSID,
+                           +4 CICSLVL
+                           +6 .
+         MAXCC = 0
+         fResult = SYSID SMFID SYSLVL CICSJOB CICSAPPL CICSID CICSLVL
+         End
+      Else Do
+         If left(out.1,length(in.1)) = in.1 Then Do
+            fResult = 0 0 2 '1515'x 0 0 2 '1515'x
+            MAXCC = 12
+            End
+         Else Do
+            Parse Var out.1 sf1 3 sf2 5 sf3 7 .
+            TR.Length = c2d(sf1)-6
+            TR.MsgCount = c2d(sf2)
+            TR.Severity = c2d(sf3)
+            TR.Msgs = substr(substr(out.1,7,TR.Length),2)
+            fResult = TR.Severity
+            fResult = fResult TR.MsgCount
+            fResult = fResult TR.Length TR.Msgs
+
+            If TR.Severity < 12 Then Do
+               out.1 = substr(out.1,TR.Length+1)
+               Parse Var out.1 sf1 3 sf2 5 sf3 7 .
+               EX.Length = c2d(sf1)-6
+               EX.ResourceCount = c2d(sf2)
+               EX.ErrorCode = c2d(sf3)
+               EX.Msgs = substr(substr(out.1,7,EX.Length),2)
+               If EX.ErrorCode > 0 Then EX.Severity = 8
+                                   Else EX.Severity = 0
+               fResult = EX.Severity
+               fResult = fResult EX.ResourceCount
+               fResult = fResult EX.Length EX.Msgs
+               MAXCC = max(TR.Severity, EX.Severity)
+               End
+            Else MAXCC = TR.Severity
+            End
+         End
+      End
+   Else Do /* out.DIDFLOW = 'N' */
+      fResult = out.DIDFLOW out.AC,
+                out.RESP out.RESP2 out.ABEND,
+                out.MSG rcc
+      If out.AC = RXDPL.NO_CICS Then MAXCC = 4
+                                Else MAXCC = 16
+      End
+
+   rcc = RXDPL('TERM')
+   Return MAXCC fResult
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */

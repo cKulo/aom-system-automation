@@ -1,0 +1,329 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'
+
+S = MVSVAR('SYMDEF','S')
+SYSN = MVSVAR('SYMDEF','SYSN')
+AFOPõ    = "AFOP"S
+AFOPõM   = "AFOP"S"M"
+DFHSMõ   = "DFHSM"S
+NSPYõ    = "NSPY"S
+CMSõ     = "CMS"S
+OMõCSA   = "OM"S"CSA"
+OMõETE   = "OM"S"ETE"
+OMõRCOL  = "OM"S"RCOL"
+OMõHDI   = "OM"S"HDI"
+OMõEPZM  = "OM"S"EPZM"
+OMõMVS   = "OM"S"MVS"
+OCõ      = "OC"S
+OCõCI    = "OC"S"CI"
+O2õ      = "O2"S
+O2õCI    = "O2"S"CI"
+ONõ      = "ON"S
+OSõ      = "OS"S
+NMõ      = "NM"SYSN
+
+select
+   when aosid = "SY1" then do
+      if ^active('CSUBSYS' ) then call CSUBSYS  'START'
+      if ^active( CMSõ     ) then call CMSõ     'START'
+      if ^active( OMõCSA   ) then call OMõCSA   'START'
+      if ^active( OMõETE   ) then call OMõETE   'START'
+      if ^active( OMõRCOL  ) then call OMõRCOL  'START'
+      if ^active( OMõHDI   ) then call OMõHDI   'START'
+      if ^active( OMõEPZM  ) then call OMõEPZM  'START'
+      if ^active( OMõMVS   ) then call OMõMVS   'START'
+      if ^active( OCõ      ) then call OCõ      'START'
+      if ^active( OCõCI    ) then call OCõCI    'START'
+      if ^active( O2õ      ) then call O2õ      'START'
+      if ^active( O2õCI    ) then call O2õCI    'START'
+      if ^active('OSA'     ) then call OSA      'START'
+      if ^active('BMCP'    ) then call BMCP     'START'
+      if ^active('RCMS'    ) then call RCMS     'START'
+      if ^active('BCSSAESP') then call BCSS     'START . AESP'
+      if ^active( NMõ      ) then call NMõ      'START'
+      if ^active('NMSSI'   ) then call NMSSI    'START'
+      if ^active('CA11'    ) then call CA11     'START'
+      if ^active('CA7ICOM' ) then call CA7ICOM  'START'
+      if ^active('CADS'    ) then call CADS     'START'
+      if ^active('APPC'    ) then call APPC     'START'
+      if ^active('ASCH'    ) then call ASCH     'START'
+      if ^active('TCPIP'   ) then call TCPIP    'START'
+      if ^active('EJES'    ) then call EJES     'START'
+      if ^active('EJESCAS' ) then call EJESCAS  'START'
+      if ^active('RACF'    ) then call RACF     'START'
+      if ^active('RMFGAT'  ) then call RMF      'START III'
+      if ^active('RMF'     ) then call RMF      'START'
+      if ^active('OAM'     ) then call OAM      'START'
+      if ^active('TSO'     ) then call TSO      'START'
+      if ^active( NSPYõ    ) then call NSPYõ    'START'
+      if ^active('ELD'     ) then call ELD      'START'
+      if ^active('LLA'     ) then call LLA      'START'
+      if ^active('VLF'     ) then call VLF      'START'
+      if ^active( DFHSMõ   ) then call DFHSMõ   'START'
+      if ^active('EPWFFST' ) then call EPWFFST  'START'
+      if ^active( AFOPõ    ) then call AFOPõ    'START'
+      if ^active('SASSRV1' ) then call SASSRV   'START . 1'
+      if ^active('SASSRV2' ) then call SASSRV   'START . 2'
+      if ^active('SASSRV3' ) then call SASSRV   'START . 3'
+      end
+
+   when aosid = "SY2" then do
+      if ^active('LPDXWTR' ) then call LPDXWTR  'START'
+      if ^active('CSUBSYS' ) then call CSUBSYS  'START'
+      if ^active( CMSõ     ) then call CMSõ     'START'
+      if ^active( OMõCSA   ) then call OMõCSA   'START'
+      if ^active( OMõETE   ) then call OMõETE   'START'
+      if ^active( OMõRCOL  ) then call OMõRCOL  'START'
+      if ^active( OMõHDI   ) then call OMõHDI   'START'
+      if ^active( OMõEPZM  ) then call OMõEPZM  'START'
+      if ^active( OMõMVS   ) then call OMõMVS   'START'
+      if ^active( OCõ      ) then call OCõ      'START'
+      if ^active( OCõCI    ) then call OCõCI    'START'
+      if ^active( O2õ      ) then call O2õ      'START'
+      if ^active( O2õCI    ) then call O2õCI    'START'
+      if ^active( ONõ      ) then call ONõ      'START'
+      if ^active( OSõ      ) then call OSõ      'START'
+      if ^active('BMCP'    ) then call BMCP     'START'
+      if ^active('RCMS'    ) then call RCMS     'START'
+      if ^active('BCSSAESP') then call BCSS     'START . AESP'
+      if ^active( NMõ      ) then call NMõ      'START'
+      if ^active('NMSSI'   ) then call NMSSI    'START'
+      if ^active('CA11'    ) then call CA11     'START'
+      if ^active('CA7ICOM' ) then call CA7ICOM  'START'
+      if ^active('APPC'    ) then call APPC     'START'
+      if ^active('ASCH'    ) then call ASCH     'START'
+      if ^active('DLF'     ) then call DLF      'START'
+      if ^active('TCPIP'   ) then call TCPIP    'START'
+      if ^active('FTPQH'   ) then call FTPQH    'START'
+      if ^active('EJES'    ) then call EJES     'START'
+      if ^active('EJESCAS' ) then call EJESCAS  'START'
+      if ^active('RACF'    ) then call RACF     'START'
+      if ^active('RMFGAT'  ) then call RMF      'START III'
+      if ^active('RMF'     ) then call RMF      'START'
+      if ^active('OAM'     ) then call OAM      'START'
+      if ^active('ROSCOE'  ) then call ROSCOE   'START'
+      if ^active('TSO'     ) then call TSO      'START'
+      if ^active('NMP'     ) then call NMP      'START'
+      if ^active( NSPYõ    ) then call NSPYõ    'START'
+      if ^active('ELD'     ) then call ELD      'START'
+      if ^active('LLA'     ) then call LLA      'START'
+      if ^active('VLF'     ) then call VLF      'START'
+      if ^active( DFHSMõ   ) then call DFHSMõ   'START'
+      if ^active('AFPOVI'  ) then call AFPOVI   'START'
+      if ^active('EPWFFST' ) then call EPWFFST  'START'
+      if ^active( AFOPõ    ) then call AFOPõ    'START'
+      end
+
+   when aosid = "SY3" then do
+      if ^active('LPDXWTR' ) then call LPDXWTR  'START'
+      if ^active('CSUBSYS' ) then call CSUBSYS  'START'
+      if ^active( CMSõ     ) then call CMSõ     'START'
+      if ^active( OMõCSA   ) then call OMõCSA   'START'
+      if ^active( OMõETE   ) then call OMõETE   'START'
+      if ^active( OMõRCOL  ) then call OMõRCOL  'START'
+      if ^active( OMõHDI   ) then call OMõHDI   'START'
+      if ^active( OMõEPZM  ) then call OMõEPZM  'START'
+      if ^active( OMõMVS   ) then call OMõMVS   'START'
+      if ^active( OCõ      ) then call OCõ      'START'
+      if ^active( OCõCI    ) then call OCõCI    'START'
+      if ^active( O2õ      ) then call O2õ      'START'
+      if ^active( O2õCI    ) then call O2õCI    'START'
+      if ^active( ONõ      ) then call ONõ      'START'
+      if ^active( OSõ      ) then call OSõ      'START'
+      if ^active('BMCP'    ) then call BMCP     'START'
+      if ^active('RCMS'    ) then call RCMS     'START'
+      if ^active('BCSSAESP') then call BCSS     'START . AESP'
+      if ^active( NMõ      ) then call NMõ      'START'
+      if ^active('NMSSI'   ) then call NMSSI    'START'
+      if ^active('CA11'    ) then call CA11     'START'
+      if ^active('CA7ICOM' ) then call CA7ICOM  'START'
+      if ^active('APPC'    ) then call APPC     'START'
+      if ^active('ASCH'    ) then call ASCH     'START'
+      if ^active('DLF'     ) then call DLF      'START'
+      if ^active('TCPIP'   ) then call TCPIP    'START'
+      if ^active('OSASF'   ) then call OSASF    'START'
+      if ^active('EJES'    ) then call EJES     'START'
+      if ^active('EJESCAS' ) then call EJESCAS  'START'
+      if ^active('RACF'    ) then call RACF     'START'
+      if ^active('RMFGAT'  ) then call RMF      'START III'
+      if ^active('RMF'     ) then call RMF      'START'
+      if ^active('OAM'     ) then call OAM      'START'
+      if ^active('TSO'     ) then call TSO      'START'
+      if ^active('ELD'     ) then call ELD      'START'
+      if ^active('LLA'     ) then call LLA      'START'
+      if ^active('VLF'     ) then call VLF      'START'
+      if ^active( DFHSMõ   ) then call DFHSMõ   'START'
+      if ^active('EPWFFST' ) then call EPWFFST  'START'
+      if ^active( AFOPõ    ) then call AFOPõ    'START'
+      end
+
+   otherwise
+   end
+
+exit
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

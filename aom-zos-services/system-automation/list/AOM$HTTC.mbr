@@ -1,0 +1,1766 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(AOM$HTTC))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(AOM$HTTC))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(AOM$HTTC))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(AOM$HTTC))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AOM$HTTC))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010001          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00020001          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00030001          3
+                 4   /*%Copyright Version 01.06  2005.03.17   17:12:51.422483 */                      00040006          4
+                 5   /*                                                                               00050001          5
+                 6   <help>                                                                           00060001          6
+                 7                                                                                    00070001          7
+                 8       Automated Operation Methods, HTTP Server                                     00080001          8
+                 9                                                                                    00090001          9
+                10       Available activities                                                         00100001         10
+                11          START                                                                     00110001         11
+                12          ENABLE                                                                    00120001         12
+                13          DISABLE                                                                   00130001         13
+                14          MANAGE CONNECTION                                                         00140001         14
+                15          STOP                                                                      00150001         15
+                16                                                                                    00160001         16
+                17   </help>                                                                          00170001         17
+                18   */                                                                               00180001         18
+                19                                                                                    00190001         19
+                20   /*%INCLUDE AO$EXC */                                                             00200001         20
+                21   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                22   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                23   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                24     Signal On Error   name HandleException                                         00020004    2     2
+                25   /* End of  AO$EXCE                                                 */            00030002    2     3
+                26   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                27   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                28     Signal On Halt    name HandleException                                         00020003    3     2
+                29   /* End of  AO$EXCH                                                 */            00030001    3     3
+                30   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                31   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                32     Signal On Novalue name HandleException                                         00020003    4     2
+                33   /* End of  AO$EXCN                                                 */            00030001    4     3
+                34   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                35   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                36     Signal On Syntax  name HandleException                                         00020002    5     2
+                37   /* End of  AO$EXCS                                                  */           00030000    5     3
+                38   /* End of  AO$EXC                                                  */            00060003    1     6
+                39   /*%INCLUDE AO$TRACE */                                                           00210001         21
+                40   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                41                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                42                                                                                    00030000    6     3
+                43   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                44   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                45   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                46                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                47                Src.Asidname Src.Token                                              00040000    7     4
+                48   Src.Resource = Src.Exec                                                          00050002    7     5
+                49   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                50   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                51   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52   /* End of  AO$TRPID                                                  */          00070000    8     3
+                53   /* End of  AO$PARSE                                                  */          00070000    7     7
+                54   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        55      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        56      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        57      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        58      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        59      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        60      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        61      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        62         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        63         Do i = 1 To 5                                                              00170312    6    14
+   2   3        64            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        65            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        66               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        67               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        68               Leave                                                                00170915    6    19
+   3   3        69               End                                                                  00171015    6    20
+   2   2        70            End                                                                     00171115    6    21
+   2   2        71         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        72         End                                                                        00171315    6    23
+   1   1        73      RC = trace($TR)                                                               00171415    6    24
+   1            74      End                                                                           00172006    6    25
+                75   /* End of  AO$TRACE                                                */            00180006    6    26
+                76   /*%INCLUDE AO$ARG */                                                             00220001         22
+                77   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                78                                                                                    00020005    9     2
+                79   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                80   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                81   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                82                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                83                Src.Asidname Src.Token                                              00040000   10     4
+                84   Src.Resource = Src.Exec                                                          00050002   10     5
+                85   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                86   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                87   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+                88   /* End of  AO$TRPID                                                  */          00070000   11     3
+                89   /* End of  AO$PARSE                                                  */          00070000   10     7
+                90                                                                                    00040005    9     4
+                91   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1        92      arg = ''                                                                      00060009    9     6
+   1   1        93      Do i = 1 to arg()                                                             00070009    9     7
+   1   2        94         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1        95         End                                                                        00090009    9     9
+   1            96      End                                                                           00100009    9    10
+                97   Else Parse Arg arg                                                               00110009    9    11
+                98   /* End of  AO$ARG                                                  */            00120007    9    12
+                99                                                                                    00230001         23
+               100   Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'                                     00240001         24
+               101   Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'                                      00250001         25
+               102                                                                                    00260001         26
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103   If AOTTYPE = 'WTO' Then Do                                                       00270001         27
+   1   1       104      Return                                                                        00280001         28
+   1           105      End                                                                           00290001         29
+               106                                                                                    00300001         30
+               107   If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do                                     00310001         31
+   1   1       108      Parse Upper Var Arg arg1 arg2 arg3 .                                          00320001         32
+   1   1       109                                                                                    00330001         33
+   1   1       110      If arg2 = '.' Then arg2 = ''                                                  00340001         34
+   1   1       111      activity = space(arg1 arg2)                                                   00350001         35
+   1   1       112                                                                                    00360001         36
+   1   1       113      Select                                                                        00370001         37
+   1   1   1   114         /*%INCLUDE AO$HELP */                                                      00380001         38
+   1   1   1   115   /*         AO$HELP - Scan REXX source for help                     */            00010006   12     1
+   1   1   1   116                                                                                    00020006   12     2
+   1   1   1   117         When activity = '?',                                                       00030008   12     3
+   1   1   1   118            ! activity = 'HELP' Then Do                                             00030108   12     4
+   1   2   2   119            HelpLine = 0                                                            00040006   12     5
+   1   2   2   120            Do i = 1 To sourceline()                                                00050006   12     6
+   1   3   2   121               Line = sourceline(i)                                                 00060006   12     7
+   1   3   2   122               If pos('/*%Copyright' 'Version', Line) > 0 Then                      00061011   12     8
+   2   3   2   123                  Queue subword(Line,2,4)                                           00062011   12     9
+   1   3   2   124               If HelpLine = 1 Then Do                                              00070006   12    10
+   2   4   2   125                  If wordpos('</help>', Line) > 0 Then Leave                        00080006   12    11
+   2   4   2   126                  Queue strip(Line, 'Trailing')                                     00090006   12    12
+   2   3   2   127                  End                                                               00100006   12    13
+   1   3   2   128               Else Do                                                              00110006   12    14
+   2   4   2   129                  If wordpos('<help>', Line) > 0 Then Do                            00120006   12    15
+   3   5   2   130                     HelpLine = 1                                                   00130006   12    16
+   3   5   2   131                     Iterate                                                        00140006   12    17
+   3   4   2   132                     End                                                            00150006   12    18
+   2   3   2   133                  End                                                               00160006   12    19
+   1   2   2   134               End                                                                  00170006   12    20
+   1   2   2   135            If queued() = 0 Then Queue 'Sorry, no Help available !'                 00180006   12    21
+   1   2   2   136                            Else Push 'Help for REXX Exec' Src.Exec                 00190006   12    22
+   1   1   2   137            End                                                                     00200006   12    23
+   1   1   2   138   /* End of  AO$HELP                                                 */            00210006   12    24
+   1   1   2   139                                                                                    00390001         39
+   1   1   1   140         When activity = 'START' Then Do                                            00400001         40
+   1   2   2   141            "TRAP DEL("Src.TrapId"*)"                                               00410001         41
+   1   2   2   142            "COMM START TYPE(TCPIP)",                                               00420001         42
+   1   2   2   143                       "PORTNUMBER(2090)",                                          00430001         43
+   1   2   2   144                       "AFPACKET(OFF)",                                             00440001         44
+   1   2   2   145                       "CONNECT_EXEC("Src.Exec")"                                   00450001         45
+   1   1   2   146            End                                                                     00460001         46
+   1   1   2   147                                                                                    00470001         47
+   1   1   1   148         When activity = 'ENABLE' Then Do                                           00480001         48
+   1   2   2   149            "TRAP CHANGE("Src.TrapId"*) ENABLE"                                     00490001         49
+   1   1   2   150            End                                                                     00500001         50
+   1   1   2   151                                                                                    00510001         51
+   1   1   1   152         When activity = 'DISABLE' Then Do                                          00520001         52
+   1   2   2   153            "TRAP CHANGE("Src.TrapId"*) DISABLE"                                    00530001         53
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   2   154            End                                                                     00540001         54
+   1   1   2   155                                                                                    00550001         55
+   1   1   1   156         When activity = 'MANAGE CONNECTION' Then Do                                00560001         56
+   1   2   2   157            rc = COMADMIN('TAKE', arg3)                                             00570001         57
+   1   2   2   158            say "COMADMIN TAKE RC =" RC                                             00580001         58
+   1   2   2   159                                                                                    00590001         59
+   1   2   2   160            If RC = 0 Then Do                                                       00600001         60
+   2   3   2   161               Call ConnectionManager arg3                                          00610001         61
+   2   3   2   162               If RESULT > 0 Then Do                                                00620001         62
+   3   4   2   163   /*             Data = 'Disconnected ...'                                         00630005         63
+   3   4   2   164                  Out.LinkId = ""                                                   00640001         64
+   3   4   2   165                  Out.dType = "DATARERR"                                            00650001         65
+   3   4   2   166                  Out.lReply = 0                                                    00660001         66
+   3   4   2   167                  Out.lData = length(Data)                                          00670001         67
+   3   4   2   168                  Buffer = BuildBuffer(Data)                                        00680001         68
+   3   4   2   169                                                                                    00690001         69
+   3   4   2   170                  RC = COMSDRCV(arg3, Buffer, 'SEND')*/                             00700005         70
+   3   3   2   171                  End                                                               00710001         71
+   2   2   2   172               End                                                                  00720001         72
+   1   1   2   173            End                                                                     00730001         73
+   1   1   2   174                                                                                    00740001         74
+   1   1   1   175         When activity = 'STOP' Then Do                                             00750001         75
+   1   2   2   176            "TRAP DEL("Src.TrapId"*)"                                               00760001         76
+   1   2   2   177            Signal Off Error                                                        00760103         77
+   1   2   2   178            "COMM STOP TYPE(TCPIP)",                                                00761003         78
+   1   2   2   179                       "PORTNUMBER(2090)"                                           00762003         79
+   1   2   2   180   /*%INCLUDE AO$EXCE */                                                            00763003         80
+   1   2   2   181   /*         AO$EXCE - Set up exception handling. */                               00010002   13     1
+   1   2   2   182     Signal On Error   name HandleException                                         00020004   13     2
+   1   2   2   183   /* End of  AO$EXCE                                                 */            00030002   13     3
+   1   1   2   184            End                                                                     00770001         81
+   1   1   2   185                                                                                    00780001         82
+   1   1   1   186         Otherwise                                                                  00790001         83
+   1   1   2   187         Queue "Exec" Src.Exec "does not support activity" activity                 00800001         84
+   1   1       188         End                                                                        00810001         85
+   1           189      End                                                                           00820001         86
+               190                                                                                    00830001         87
+               191   If AOTTYPE = 'COM' Then Do                                                       00831005         88
+   1   1       192                                                                                    00832005         89
+   1   1       193      Call GLBVGET 'AOMATNUM'                                                       00833005         90
+   1   1       194                                                                                    00834005         91
+   1   1       195      Do 10                                                                         00842105         92
+   1   2       196         RC = COMADMIN('ASSIGN', AOMATNUM)                                          00842205         93
+   1   2       197         Say "++ COMADMIN ASSIGN, ConnId ="AOMATNUM", RC="RC                        00842305         94
+   1   2       198         If RC = 0 Then Leave                                                       00842505         95
+   1   2       199         "WAIT SECONDS(1)"                                                          00842605         96
+   1   1       200         End                                                                        00842705         97
+   1   1       201                                                                                    00842805         98
+   1   1       202     "TRAP ADD("Src.TrapId"CONN"AOMATNUM")",                                        00842905         99
+   1   1       203          "TOD(*)",                                                                 00843005        100
+   1   1       204          "ENABLE LOG",                                                             00843105        101
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       205          "ACTION('EX "Src.Exec" ''MANAGE CONNECTION ",                             00843205        102
+   1   1       206                                   AOMATNUM"''')"                                   00843305        103
+   1   1       207                                                                                    00843405        104
+   1   1       208      RC = COMADMIN('GIVE', AOMATNUM, 30)                                           00843505        105
+   1   1       209      Say "++ COMADMIN GIVE, ConnId ="AOMATNUM", RC="RC                             00843605        106
+   1   1       210                                                                                    00843805        107
+   1           211      End                                                                           00843905        108
+               212                                                                                    00844005        109
+               213   /*%INCLUDE AO$INFO */                                                            00844105        110
+               214   /*         AO$INFO - write queued line to Operator console         */            00010000   14     1
+               215                                                                                    00020000   14     2
+               216   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   14     3
+               217                                                                                    00040000   14     4
+               218   /* End of  AO$INFO                                                 */            00050000   14     5
+               219   Return                                                                           00844205        111
+               220                                                                                    00844305        112
+               221                                                                                    00844405        113
+               222   ConnectionManager:                                                               00845005        114
+               223                                                                                    00850001        115
+               224      Parse Arg ConnId                                                              00850105        116
+               225                                                                                    00850205        117
+               226      CRLF = '0D25'x                                                                00853001        118
+               227      CRLFCRLF = CRLF !! CRLF                                                       00854001        119
+               228      SP = ' '                                                                      00856001        120
+               229      HT = '09'x                                                                    00857001        121
+               230      CC = 'CRLF CRLFCRLF SP HT'                                                    00858001        122
+               231                                                                                    00859001        123
+               232      GLB._Header = 'Automated Operation Methods for AF/Operator'                   00859103        124
+               233      GLB._Realm = 'AOM$HTTP@sy3.s390.vie.aua.com'                                  00859203        125
+               234                                                                                    00859303        126
+               235      Do Forever                                                                    00859405        127
+       1       236         RC = COMSDRCV(Connid,, 'RECEIVE', 32767)                                   00860005        128
+       1       237         If RC = 0 Then Do                                                          00870005        129
+   1   2       238            Data = a2e(COMDATA.1)                                                   00890005        130
+   1   1       239            End                                                                     00900005        131
+       1       240         Else Do                                                                    00910005        132
+   1   2       241            Say "++ COMSDRCV RECEIVE failed, ConnId ="Connid", RC="RC               00920005        133
+   1   2       242            Return 16                                                               00930005        134
+   1   1       243            End                                                                     00940005        135
+       1       244                                                                                    00950005        136
+       1       245         Msg = ProcessHTTP(Data)                                                    00971005        137
+       1       246                                                                                    01383005        138
+       1       247         RC = COMSDRCV(Connid, Msg, 'SEND')                                         01390005        139
+       1       248         If RC = 0 Then Do                                                          01390105        140
+   1   1       249            End                                                                     01390205        141
+       1       250         Else Do                                                                    01390305        142
+   1   2       251            Say "++ COMSDRCV Send failed, ConnId ="Connid", RC="RC                  01391005        143
+   1   1       252            End                                                                     01392005        144
+       1       253   /*    If request = close Then Leave */                                           01400005        145
+       1       254                                                                                    01401005        146
+               255         End                                                                        01410005        147
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               256      Return                                                                        01440005        148
+               257                                                                                    01440105        149
+               258                                                                                    01440205        150
+               259   ProcessHTTP: Procedure Expose HTTP. GLB. (CC) Src.                               01440305        151
+               260                                                                                    01440405        152
+               261      HTTP._Root = "/u/AOM/HTTP"                                                    01440605        153
+               262      HTTP._Status = 0                                                              01440705        154
+               263      HTTP._ContentLength = 0                                                       01440805        155
+               264      HTTP._ResponseHeader = 'Server:' Src.Exec'/1.1'CRLF !! ,                      01440905        156
+               265                             'Connection: Keep-Alive'CRLF                           01441406        157
+               266   /*                        'Content-type: text/html'CRLF*/                        01441506        158
+               267      HTTP._MsgBody = ''                                                            01441605        159
+               268                                                                                    01441705        160
+               269      Call ParseHTTP arg(1)                                                         01441805        161
+               270                                                                                    01441905        162
+               271      Say 'HTTP  Request:' HTTP._Request                                            01442005        163
+               272    /*                                                                              01442105        164
+               273      Say '       Header:' HTTP._RequestHeader                                      01442205        165
+               274      Say '         Body:' HTTP._Body                                               01442305        166
+               275    */                                                                              01442405        167
+               276                                                                                    01442505        168
+               277      If HTTP._Status = 0 Then Do                                                   01442605        169
+   1   1       278         Select                                                                     01442705        170
+   1   1   1   279            When HTTP._Method = 'OPTIONS' Then Do                                   01442805        171
+   1   2   2   280               HTTP._Status = 501                                                   01442905        172
+   1   2   2   281               HTTP._MsgBody = ''                                                   01443005        173
+   1   1   2   282               End                                                                  01443105        174
+   1   1   2   283                                                                                    01443205        175
+   1   1   1   284            When HTTP._Method = 'GET' Then Do                                       01443305        176
+   1   2   2   285               Call ParseGet                                                        01443405        177
+   1   1   2   286               End                                                                  01443505        178
+   1   1   2   287                                                                                    01443605        179
+   1   1   1   288            When HTTP._Method = 'HEAD' Then Do                                      01443705        180
+   1   2   2   289               HTTP._Status = 501                                                   01443805        181
+   1   2   2   290               HTTP._MsgBody = ''                                                   01443905        182
+   1   1   2   291               End                                                                  01444005        183
+   1   1   2   292                                                                                    01444105        184
+   1   1   1   293            When HTTP._Method = 'POST' Then Do                                      01444205        185
+   1   2   2   294               Call ParsePost                                                       01444305        186
+   1   2   2   295      /*       HTTP._Status = 501                                                   01444405        187
+   1   2   2   296               HTTP._MsgBody = '' */                                                01444505        188
+   1   1   2   297               End                                                                  01444605        189
+   1   1   2   298                                                                                    01444705        190
+   1   1   1   299            When HTTP._Method = 'PUT' Then Do                                       01444805        191
+   1   2   2   300               HTTP._Status = 501                                                   01444905        192
+   1   2   2   301               HTTP._MsgBody = ''                                                   01445005        193
+   1   1   2   302               End                                                                  01445105        194
+   1   1   2   303                                                                                    01445205        195
+   1   1   1   304            When HTTP._Method = 'DELETE' Then Do                                    01445305        196
+   1   2   2   305               HTTP._Status = 501                                                   01445405        197
+   1   2   2   306               HTTP._MsgBody = ''                                                   01445505        198
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   2   307               End                                                                  01445605        199
+   1   1   2   308                                                                                    01445705        200
+   1   1   1   309            When HTTP._Method = 'TRACE' Then Do                                     01445805        201
+   1   2   2   310               HTTP._Status = 501                                                   01445905        202
+   1   2   2   311               HTTP._MsgBody = ''                                                   01446005        203
+   1   1   2   312               End                                                                  01446105        204
+   1   1   2   313                                                                                    01446205        205
+   1   1   1   314            When HTTP._Method = 'CONNECT' Then Do                                   01446305        206
+   1   2   2   315               HTTP._Status = 501                                                   01446405        207
+   1   2   2   316               HTTP._MsgBody = ''                                                   01446505        208
+   1   1   2   317               End                                                                  01446605        209
+   1   1   2   318                                                                                    01446705        210
+   1   1   1   319            Otherwise                                                               01446805        211
+   1   1   2   320            HTTP._Status = 501                                                      01446905        212
+   1   1   2   321            HTTP._MsgBody = ''                                                      01447005        213
+   1   1       322            End                                                                     01447105        214
+   1           323         End                                                                        01447205        215
+               324                                                                                    01447305        216
+               325      HTTP._Response = "HTTP/1.0",                                                  01447405        217
+               326                        right(HTTP._Status,3,'0'),                                  01447505        218
+               327                        SetReason(HTTP._Status) !! CRLF                             01447605        219
+               328                                                                                    01447705        220
+               329      Msg = e2a(HTTP._Response !! HTTP._ResponseHeader !! CRLF) !!,                 01447805        221
+               330                HTTP._MsgBody                                                       01447905        222
+               331                                                                                    01448005        223
+               332      Say 'HTTP Response:' HTTP._Response                                           01448105        224
+               333      Say '       Header:' HTTP._ResponseHeader                                     01448205        225
+               334      Say '       Length:' length(Msg)                                              01448305        226
+               335                                                                                    01448405        227
+               336      Return Msg                                                                    01448505        228
+               337                                                                                    01448602        229
+               338                                                                                    01449002        230
+               339   ParseHTTP: Procedure Expose HTTP. GLB. (CC)                                      01470003        231
+               340                                                                                    01480001        232
+               341      Parse arg Message                                                             01490001        233
+               342                                                                                    01500001        234
+               343      Do While (left(Message,2) = CRLF)   /* remove leading CRLFs */                01500201        235
+       1       344         Message = strip(substr(Message,3), 'B')                                    01501001        236
+               345         End                                                                        01502001        237
+               346                                                                                    01503001        238
+               347      Parse Var Message HTTP._Request (CRLF) Message                                01504001        239
+               348      Parse Var Message HTTP._RequestHeader (CRLFCRLF) HTTP._Body                   01505001        240
+               349                                                                                    01506001        241
+               350      Parse Var HTTP._Request HTTP._Method HTTP._RequestURI HTTP._Version .         01507001        242
+               351      HTTP._RequestURI = xx2c(HTTP._RequestURI)                                     01508002        243
+               352                                                                                    01509001        244
+               353      Call ParseHeader HTTP._RequestHeader                                          01509101        245
+               354                                                                                    01509202        246
+               355      If right(HTTP._Body, 2) = CRLF Then                                           01509703        247
+   1           356         HTTP._Body = left(HTTP._Body, length(HTTP._Body) - 2)                      01509803        248
+               357                                                                                    01509903        249
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               358      If symbol('HTTP._Authorization') = 'VAR' Then                                 01510006        250
+   1           359           Call VerifyAuthentication HTTP._Authorization                            01510304        251
+               360      Else Call RequestAuthentication                                               01510506        252
+               361                                                                                    01510604        253
+               362      HTTP._Body = translate(HTTP._Body, ' ', '&')                                  01510703        254
+               363                                                                                    01510803        255
+               364      Return                                                                        01511001        256
+               365                                                                                    01520001        257
+               366                                                                                    01530001        258
+               367   ParseHeader: Procedure Expose HTTP. GLB. (CC)                                    01540003        259
+               368                                                                                    01550001        260
+               369      Parse Arg Header                                                              01550101        261
+               370                                                                                    01550201        262
+               371      Do Until length(Header) = 0                                                   01550701        263
+       1       372         Parse Var Header FieldName ':' FieldValue (CRLF) Header                    01550801        264
+       1       373         Do While (length(Header) > 0)                                              01550901        265
+       2       374            v = verify(Header, SP !! HT, 'Nomatch')                                 01551201        266
+       2       375            If v = 1 Then Leave                                                     01551301        267
+       2       376            Header = substr(Header, v)                                              01551401        268
+       2       377            Parse Var Header Extended (CRLF) Header                                 01552001        269
+       2       378            FieldValue = FieldValue !! Extended                                     01552101        270
+       1       379            End                                                                     01552401        271
+       1       380                                                                                    01552501        272
+       1       381         FieldName = space(translate(FieldName, ' ', '-'),0)                        01552702        273
+       1       382         void = value('HTTP._'FieldName, FieldValue)                                01552802        274
+               383         End                                                                        01553001        275
+               384      Return                                                                        01553101        276
+               385                                                                                    01553201        277
+               386                                                                                    01553301        278
+               387   ParseGet: Procedure Expose HTTP. GLB. (CC)                                       01573003        279
+               388                                                                                    01574002        280
+               389      Select                                                                        01574202        281
+           1   390         When left(HTTP._RequestURI, 1) = "/" Then Do                               01574302        282
+       1   2   391            If HTTP._RequestURI == '/' Then                                         01574404        283
+   1   1   2   392               HTTP._RequestURI = '/AOMmain.html'                                   01574504        284
+       1   2   393            File = ReadFile(HTTP._RequestURI)                                       01574604        285
+       1   2   394            If length(File) = 0 Then Do                                             01574704        286
+   1   2   2   395               HTTP._Status = 404                                                   01574804        287
+   1   2   2   396               HTTP._MsgBody = ''                                                   01574904        288
+   1   1   2   397               End                                                                  01575004        289
+       1   2   398            Else Do                                                                 01575104        290
+   1   2   2   399               HTTP._Status = 200                                                   01575204        291
+   1   2   2   400               HTTP._MsgBody = File                                                 01575303        292
+   1   1   2   401               End                                                                  01576303        293
+           2   402            End                                                                     01576403        294
+           2   403                                                                                    01576503        295
+           1   404         Otherwise                                                                  01576602        296
+           2   405         HTTP._Status = 400                                                         01576702        297
+           2   406         HTTP._MsgBody = ''                                                         01576802        298
+               407         End                                                                        01576902        299
+               408                                                                                    01577002        300
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               409      Return                                                                        01577202        301
+               410                                                                                    01577302        302
+               411                                                                                    01577402        303
+               412   ParsePost: Procedure Expose HTTP. GLB. (CC)                                      01577503        304
+               413                                                                                    01577602        305
+               414      Select                                                                        01577702        306
+           1   415         When HTTP._RequestURI = "/SignOnPost" Then Do                              01577802        307
+       1   2   416   /* MODE=LOGIN USER=userid PASSWORD=password                           */         01577902        308
+       1   2   417            Parse var HTTP._Body . 'USER=' uid .                                    01578002        309
+       1   2   418            Parse var HTTP._Body . 'PASSWORD=' pwd .                                01578102        310
+       1   2   419            uid = xx2c(uid)                                                         01578202        311
+       1   2   420            pwd = xx2c(pwd)                                                         01578302        312
+       1   2   421            /* verify user/password */                                              01578402        313
+       1   2   422            HTTP._MsgBody = ReadFile('main.html')                                   01578502        314
+           2   423            End                                                                     01578602        315
+           2   424                                                                                    01578702        316
+           1   425         When HTTP._RequestURI = "/Execute" Then Do                                 01578802        317
+       1   2   426   /* MODE=AOM Command=show+rsvs%28aom.env.*%29+pattern+pool%28system%29 */         01578902        318
+       1   2   427            Parse Var HTTP._Body . 'Command=' cmd                                   01579002        319
+       1   2   428            cmd = xx2c(translate(cmd, ' ', '+'))                                    01579102        320
+       1   2   429            Parse Upper Var cmd aomcmd .                                            01579202        321
+       1   2   430            Select                                                                  01579302        322
+       1   3   431               When aomcmd = 'SHOW' Then Do                                         01579402        323
+       2   4   432                  Call AOMShow translate(cmd)                                       01579502        324
+       1   4   433                  End                                                               01579602        325
+       1   3   434               Otherwise                                                            01579702        326
+       1   2   435               End                                                                  01579802        327
+           2   436            End                                                                     01579902        328
+           2   437                                                                                    01580002        329
+           1   438         Otherwise                                                                  01580102        330
+           2   439         HTTP._Status = 501                                                         01580202        331
+           2   440         HTTP._MsgBody = ''                                                         01580302        332
+               441         End                                                                        01580402        333
+               442                                                                                    01580502        334
+               443      Return                                                                        01580602        335
+               444                                                                                    01580703        336
+               445                                                                                    01580803        337
+               446   RequestAuthentication: Procedure Expose HTTP. GLB. (CC)                          01580903        338
+               447                                                                                    01581003        339
+               448                                                                                    01581203        340
+               449      TimeStamp = date('S')'/'time('L')                                             01581403        341
+               450      ETag = 'xy'                                                                   01581503        342
+               451      PrivateKey = 'MyPrivateKeyforHTTPRequests'                                    01581603        343
+               452      qop="auth"                                                                    01581703        344
+               453      nonce = md5(TimeStamp':'ETag':'PrivateKey)                                    01581803        345
+               454      opaque = md5(GLB._Header)                                                     01581903        346
+               455                                                                                    01582003        347
+               456      HTTP._Status = 401                                                            01582803        348
+               457      HTTP._ResponseHeader = HTTP._ResponseHeader !! ,                              01582903        349
+               458                             'WWW-Authenticate: Digest',                            01583103        350
+               459                             'realm="'GLB._Realm'",',                               01583203        351
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               460                             'qop="'qop'",',                                        01583303        352
+               461                             'nonce="'nonce'",',                                    01583403        353
+               462                             'opaque="'opaque'"' !! CRLF                            01583503        354
+               463                                                                                    01583603        355
+               464   /* HTTP._ResponseHeader = HTTP._ResponseHeader !! ,                              01583703        356
+               465                             'ETag: 'ETag !! CRLF*/                                 01583803        357
+               466      Return                                                                        01583903        358
+               467                                                                                    01584001        359
+               468                                                                                    01590001        360
+               469   VerifyAuthentication: Procedure Expose HTTP. GLB. (CC)                           01590103        361
+               470                                                                                    01590203        362
+               471      Parse Arg HeaderField                                                         01590303        363
+               472                                                                                    01591403        364
+               473      Parse Var HeaderField .  'username="' uid '"' .                               01591603        365
+               474      Parse Var HeaderField .     'realm="' realm '"' .                             01591703        366
+               475      Parse Var HeaderField .       'qop="' qop '"' .                               01591803        367
+               476      Parse Var HeaderField . 'algorithm="' alg '"' .                               01591903        368
+               477      Parse Var HeaderField .       'uri="' uri '"' .                               01592003        369
+               478      Parse Var HeaderField .     'nonce="' nonce '"' .                             01592103        370
+               479      Parse Var HeaderField .        'nc='  nc ',' .                                01592203        371
+               480      Parse Var HeaderField .    'cnonce="' cnonce '"' .                            01592303        372
+               481      Parse Var HeaderField .    'opaque="' opaque '"' .                            01592403        373
+               482      Parse Var HeaderField .  'response="' response '"' .                          01592503        374
+               483                                                                                    01592603        375
+               484      user = translate(uid)                                                         01592703        376
+               485                                                                                    01592803        377
+               486      Select                                                                        01592903        378
+           1   487         When user = 'B48835A' Then pwd = 'muftie'                                  01593003        379
+           1   488         Otherwise                                                                  01593203        380
+           2   489         HTTP._Status = 403                                                         01593303        381
+           2   490         Return                                                                     01593403        382
+               491         End                                                                        01593503        383
+               492                                                                                    01593603        384
+               493      A1 = ''                                                                       01593703        385
+               494      If wordpos('MD5', translate(alg)) > 0,                                        01593803        386
+               495       ! length(alg) = 0 Then Do                                                    01593903        387
+   1   1       496         A1 = uid":"realm":"pwd                                                     01594003        388
+   1           497         End                                                                        01594103        389
+               498                                                                                    01594203        390
+               499      A2 = HTTP._Method':'uri                                                       01594803        391
+               500      If wordpos("AUTH-INT", translate(qop)) > 0 Then Do                            01594903        392
+   1   1       501         A2 = A2':'H(HTTP._Body)                                                    01595003        393
+   1           502         End                                                                        01595103        394
+               503                                                                                    01595203        395
+               504      If length(qop) > 0 Then Do                                                    01595303        396
+   1   1       505         RequestDigest = KD(H(A1), nonce":"nc":"cnonce":"qop":"H(A2))               01595403        397
+   1           506         End                                                                        01595503        398
+               507      Else Do                                                                       01595603        399
+   1   1       508         RequestDigest = KD(H(A1), nonce":"H(A2))                                   01595703        400
+   1           509         End                                                                        01595803        401
+               510                                                                                    01596503        402
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   12
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               511      If RequestDigest == response Then Do                                          01596603        403
+   1   1       512       /*HTTP._ResponseHeader = HTTP._ResponseHeader !! ,                           01596706        404
+   1   1       513                                'Authentication-Info:',                             01596803        405
+   1   1       514                                'nc="'right(d2x(x2d(nc)+1),8,'0')'"'*/              01596906        406
+   1           515         End                                                                        01597003        407
+               516      Else Call RequestAuthentication                                               01597103        408
+               517                                                                                    01597203        409
+               518      Return                                                                        01597303        410
+               519                                                                                    01597403        411
+               520                                                                                    01597503        412
+               521   H: Return md5(arg(1))                                                            01597603        413
+               522   KD: Return H(arg(1)':'arg(2))                                                    01597703        414
+               523                                                                                    01597803        415
+               524                                                                                    01597903        416
+               525                                                                                    01598003        417
+               526   AOMShow: Procedure Expose HTTP. GLB. (CC)                                        01598103        418
+               527                                                                                    01598203        419
+               528      Parse Arg showcmd                                                             01598303        420
+               529                                                                                    01598403        421
+               530      HTTP._MsgBody = '<html><head></head><body><p><pre>'                           01598503        422
+               531                                                                                    01598603        423
+               532      RC = afshow(showcmd)                                                          01598703        424
+               533                                                                                    01598803        425
+               534      msg = 'Command ended with RC='RC !! CRLF                                      01598903        426
+               535      HTTP._MsgBody = HTTP._MsgBody !! msg                                          01599003        427
+               536                                                                                    01599103        428
+               537      Do a = 1 To AFSHOW.0                                                          01599203        429
+       1       538         HTTP._MsgBody = HTTP._MsgBody !! AFSHOW.a !! CRLF                          01599303        430
+               539         End                                                                        01599403        431
+               540                                                                                    01599503        432
+               541      HTTP._MsgBody = HTTP._MsgBody !! '</HTML>' !!,                                01599603        433
+               542      '</pre><hr noshade color=#CCCCCC>' !!,                                        01599703        434
+               543      '<center><P></body>'                                                          01599803        435
+               544                                                                                    01599903        436
+               545      HTTP._MsgBody = e2a(HTTP._MsgBody)                                            01600003        437
+               546      HTTP._Status = 200                                                            01600103        438
+               547      Return                                                                        01600203        439
+               548                                                                                    01600303        440
+               549                                                                                    01600403        441
+               550   ShowRSVS: Procedure Expose HTTP. GLB. (CC)                                       01600503        442
+               551                                                                                    01600603        443
+               552      Data = "RSVS (AOM.ENV.) POOL(SYSTEM)"                                         01600707        444
+               553                                                                                    01600803        445
+               554      l = 0                                                                         01600903        446
+               555      Parse Var Data "RSVS" "("Mask")" Data                                         01601003        447
+               556      Parse Var Data d1 "POOL" "("Pool")" d2                                        01601103        448
+               557      Data = d1 !! d2                                                               01601203        449
+               558      Parse Var Data d1 "NODATA" d2                                                 01601303        450
+               559      Data = d1 !! d2                                                               01601403        451
+               560                                                                                    01601503        452
+               561      showcmd = "SHOW RSVS("Mask")",                                                01601603        453
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   13
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               562                "POOL("Pool") "Data" NODATA"                                        01601703        454
+               563      Say "AFSHOW("showcmd")"                                                       01601803        455
+               564      RC = afshow(showcmd)                                                          01601903        456
+               565      Say "AFSHOW.0="afshow.0                                                       01602003        457
+               566      If RC = 0 Then Do                                                             01602103        458
+   1   1       567         VarName = ''                                                               01602203        459
+   1   1       568         Do i = 1 To AFSHOW.0                                                       01602303        460
+   1   2       569            Parse Var AFSHOW.i msgid msg                                            01602403        461
+   1   2       570            If msgid = 'šAOP0767' Then Do                                           01602503        462
+   2   3       571               If substr(msg,1,6) = 'NAME =' Then Do                                01602603        463
+   3   4       572                  If VarName >< '' Then Do                                          01602703        464
+   4   5       573                     l = l + 1                                                      01602803        465
+   4   5       574                     Line.l = VarName GetVarValue(Pool, VarName)                    01602903        466
+   4   4       575                     End                                                            01603003        467
+   3   4       576                  Varname = strip(substr(msg,7))                                    01603103        468
+   3   3       577                  End                                                               01603203        469
+   2   3       578               Else Do                                                              01603303        470
+   3   4       579                  VarName = VarName !! strip(msg)                                   01603403        471
+   3   3       580                  End                                                               01603503        472
+   2   2       581               End                                                                  01603603        473
+   1   1       582            End                                                                     01603703        474
+   1   1       583         If VarName >< '' Then Do                                                   01603803        475
+   2   2       584            l = l + 1                                                               01603903        476
+   2   2       585            Line.l = VarName GetVarValue(Pool, VarName)                             01604003        477
+   2   1       586            End                                                                     01604103        478
+   1           587         End                                                                        01604203        479
+               588      Line.0 = l                                                                    01604303        480
+               589                                                                                    01604403        481
+               590      HTTP._MsgBody = '<HTML><HEAD><TITLE>DISKSPACE</TITLE><HEAD>'!!,               01604503        482
+               591     '<BODY BGCOLOR="#00ffff" LINK="#0000ff" VLINK="#800080">'!!,                   01604603        483
+               592     '<FONT COLOR="#008000">'!!,                                                    01604703        484
+               593     '<H1 ALIGN="LEFT">Result of SHOW Command</H1>'                                 01604803        485
+               594                                                                                    01604903        486
+               595      Do l = 1 To Line.0                                                            01605003        487
+       1       596         HTTP._MsgBody = HTTP._MsgBody !! Line.l !! "<BR>"                          01605103        488
+               597         End                                                                        01605203        489
+               598                                                                                    01605303        490
+               599      HTTP._MsgBody = HTTP._MsgBody !! '</HTML>'                                    01605403        491
+               600      HTTP._MsgBody = e2a(HTTP._MsgBody)                                            01605503        492
+               601      HTTP._Status = 200                                                            01605603        493
+               602      Return                                                                        01605703        494
+               603                                                                                    01605803        495
+               604                                                                                    01605903        496
+               605   ReadFile: Procedure Expose HTTP. GLB. (CC)                                       01606003        497
+               606                                                                                    01606103        498
+               607      Parse Arg FileName                                                            01606203        499
+               608                                                                                    01606303        500
+               609      p = lastpos('/', FileName)                                                    01606403        501
+               610      If p > 0 Then Do                                                              01606503        502
+   1   1       611         PathName = left(FileName,p)                                                01606603        503
+   1   1       612         FileName = substr(FileName, p+1)                                           01606703        504
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   14
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1           613         End                                                                        01606803        505
+               614      Else PathName = ''                                                            01606903        506
+               615                                                                                    01607003        507
+               616      If FileName = "" Then FileName = "index.html"                                 01607103        508
+               617                                                                                    01607203        509
+               618      p = lastpos('.', FileName)                                                    01607303        510
+               619      If p > 0 Then Do                                                              01607403        511
+   1   1       620         Name = left(FileName,p-1)                                                  01607503        512
+   1   1       621         Ext = translate(substr(FileName, p+1))                                     01607603        513
+   1           622         End                                                                        01607703        514
+               623      Else Do                                                                       01607803        515
+   1   1       624         FileName = FileName'.html'                                                 01607903        516
+   1   1       625         Ext = 'HTML'                                                               01608003        517
+   1           626         End                                                                        01608103        518
+               627                                                                                    01608203        519
+               628      Select                                                                        01608303        520
+           1   629         When Ext = 'GIF'  Then Type = 'ASCII'                                      01608403        521
+           1   630         When Ext = 'JAR'  Then Type = 'ASCII'                                      01608503        522
+           1   631         When Ext = 'JPEG' Then Type = 'ASCII'                                      01608603        523
+           1   632         Otherwise                                                                  01608703        524
+           2   633         Type = 'EBCDID'                                                            01608803        525
+               634         End                                                                        01608903        526
+               635                                                                                    01609003        527
+               636      If syscalls('ON') > 3 Then Do                                                 01609103        528
+   1   1       637         Say 'Unable to establish the SYSCALL environment'                          01609203        529
+   1   1       638         HTTP._Status = 500                                                         01609303        530
+   1   1       639         Return ''                                                                  01609403        531
+   1           640         End                                                                        01609503        532
+               641      Address SYSCALL                                                               01609603        533
+               642                                                                                    01609703        534
+               643      PathName = HTTP._Root !! PathName !! FileName                                 01609803        535
+               644      Signal Off Error                                                              01609903        536
+               645                                                                                    01610003        537
+               646      "readfile (PathName) line."                                                   01610103        538
+               647                                                                                    01610203        539
+               648   /*%INCLUDE AO$EXCE */                                                            01610303        540
+               649   /*         AO$EXCE - Set up exception handling. */                               00010002   15     1
+               650     Signal On Error   name HandleException                                         00020004   15     2
+               651   /* End of  AO$EXCE                                                 */            00030002   15     3
+               652      Data = ''                                                                     01610403        541
+               653      Do l = 1 To line.0                                                            01610503        542
+       1       654         Data = Data !! line.l                                                      01610603        543
+       1       655         If left(Type, 1) = 'E' Then                                                01610703        544
+   1   1       656            If l < line.0 Then Data = Data !! '25'x                                 01610803        545
+               657         End                                                                        01610903        546
+               658                                                                                    01611003        547
+               659      RC = syscalls('OFF')                                                          01611103        548
+               660                                                                                    01611203        549
+               661      HTTP._Status = 200                                                            01611303        550
+               662      If left(Type, 1) = 'E' Then Data = e2a(Data)                                  01611403        551
+               663      Return Data                                                                   01611503        552
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   15
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               664                                                                                    01611603        553
+               665                                                                                    01611703        554
+               666   SetReason: Procedure                                                             01611803        555
+               667                                                                                    01611903        556
+               668      Parse Arg Status                                                              01612003        557
+               669                                                                                    01612103        558
+               670           If Status = 100 Then R = "Continue"                                      01612203        559
+               671      Else If Status = 101 Then R = "Switching Protocols"                           01612303        560
+   1           672      Else If Status = 200 Then R = "OK"                                            01612403        561
+   2           673      Else If Status = 201 Then R = "Created"                                       01612503        562
+   3           674      Else If Status = 202 Then R = "Accepted"                                      01612603        563
+   4           675      Else If Status = 203 Then R = "Non-Authoritative Information"                 01612703        564
+   5           676      Else If Status = 204 Then R = "No Content"                                    01612803        565
+   6           677      Else If Status = 205 Then R = "Reset Content"                                 01612903        566
+   7           678      Else If Status = 206 Then R = "Partial Content"                               01613003        567
+   8           679      Else If Status = 300 Then R = "Multiple Choices"                              01613103        568
+   9           680      Else If Status = 301 Then R = "Moved Permanently"                             01613203        569
+  10           681      Else If Status = 302 Then R = "Found"                                         01613303        570
+  11           682      Else If Status = 303 Then R = "See Other"                                     01613403        571
+  12           683      Else If Status = 304 Then R = "Not Modified"                                  01613503        572
+  13           684      Else If Status = 305 Then R = "Use Proxy"                                     01613603        573
+  14           685      Else If Status = 307 Then R = "Temporary Redirect"                            01613703        574
+  15           686      Else If Status = 400 Then R = "Bad Request"                                   01613803        575
+  16           687      Else If Status = 401 Then R = "Unauthorized"                                  01613903        576
+  17           688      Else If Status = 402 Then R = "Payment Required"                              01614003        577
+  18           689      Else If Status = 403 Then R = "Forbidden"                                     01614103        578
+  19           690      Else If Status = 404 Then R = "Not Found"                                     01614203        579
+  20           691      Else If Status = 405 Then R = "Method Not Allowed"                            01614303        580
+  21           692      Else If Status = 406 Then R = "Not Acceptable"                                01614403        581
+  22           693      Else If Status = 407 Then R = "Proxy Authentication Required"                 01614503        582
+  23           694      Else If Status = 408 Then R = "Request Time-out"                              01614603        583
+  24           695      Else If Status = 409 Then R = "Conflict"                                      01614703        584
+  25           696      Else If Status = 410 Then R = "Gone"                                          01614803        585
+  26           697      Else If Status = 411 Then R = "Length Required"                               01614903        586
+  27           698      Else If Status = 412 Then R = "Precondition Failed"                           01615003        587
+  28           699      Else If Status = 413 Then R = "Request Entity Too Large"                      01615103        588
+  29           700      Else If Status = 414 Then R = "Request-URI Too Large"                         01615203        589
+  30           701      Else If Status = 415 Then R = "Unsupported Media Type"                        01615303        590
+  31           702      Else If Status = 416 Then R = "Requested range not satisfiable"               01615403        591
+  32           703      Else If Status = 417 Then R = "Expectation Failed"                            01615503        592
+  33           704      Else If Status = 500 Then R = "Internal Server Error"                         01615603        593
+  34           705      Else If Status = 501 Then R = "Not Implemented"                               01615703        594
+  35           706      Else If Status = 502 Then R = "Bad Gateway"                                   01615803        595
+  36           707      Else If Status = 503 Then R = "Service Unavailable"                           01615903        596
+  37           708      Else If Status = 504 Then R = "Gateway Time-out"                              01616003        597
+  38           709      Else If Status = 505 Then R = "HTTP Version not supported"                    01616103        598
+  39           710      Else R = "Unknown Extension Code"                                             01616203        599
+               711                                                                                    01616303        600
+               712      Return R                                                                      01616403        601
+               713                                                                                    01616503        602
+               714   /*                                                                               01616603        603
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   16
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               715   a2e: Procedure                                                                   01616703        604
+               716                                                                                    01616803        605
+               717      Call SYSVGET 'AOASCII', 'AOEBCDIC'                                            01616903        606
+               718      Return translate(arg(1), AOEBCDIC, AOASCII)                                   01617003        607
+               719                                                                                    01617103        608
+               720                                                                                    01617203        609
+               721   e2a: Procedure                                                                   01617303        610
+               722                                                                                    01618003        611
+               723      Call SYSVGET 'AOASCII', 'AOEBCDIC'                                            01620001        612
+               724      Return translate(arg(1), AOASCII, AOEBCDIC)                                   01630001        613
+               725                                                                                    01640001        614
+               726                                                                                    01650001        615
+               727   xx2c: Procedure                                                                  01650102        616
+               728                                                                                    01650202        617
+               729      Parse Arg String                                                              01650302        618
+               730                                                                                    01650402        619
+               731      Do Forever                                                                    01650502        620
+               732         p = pos('%', String)                                                       01650602        621
+               733         If p = 0 Then Leave                                                        01650702        622
+               734         XX = substr(String, p+1, 2)                                                01650802        623
+               735         C = a2e(x2c(XX))                                                           01650902        624
+               736         String = left(String, p-1) !! C !! substr(String, p+3)                     01651002        625
+               737         End                                                                        01651102        626
+               738                                                                                    01651202        627
+               739      Return String                                                                 01651302        628
+               740   */                                                                               01651402        629
+               741                                                                                    01651502        630
+               742   GetVarValue: Procedure                                                           01651601        631
+               743                                                                                    01652001        632
+               744      Parse Arg Pool, VarName                                                       01653001        633
+               745                                                                                    01654001        634
+               746      RC = SHARVGET(Pool, VarName)                                                  01655001        635
+               747      If RC = 0 Then VarValue = value(VarName)                                      01656001        636
+               748                Else VarValue = '++ SHARVGET RC='RC                                 01657001        637
+               749                                                                                    01658001        638
+               750      Return VarValue                                                               01659001        639
+               751                                                                                    01659101        640
+               752                                                                                    01659201        641
+               753   /*%INCLUDE AO$ERROR */                                                           01660001        642
+               754   /*         AO$ERROR - Exception handling routine. */                             00010008   16     1
+               755   /*                                                                               00020007   16     2
+               756      This is the default Error Routine for all user writen EXECS                   00030007   16     3
+               757   */                                                                               00040007   16     4
+               758   /* ------------------------------------------------------------------ */         00050007   16     5
+               759   HandleException:                                                                 00060007   16     6
+               760                                                                                    00070014   16     7
+               761     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   16     8
+               762     $Current.$TraceOpt = trace('O')                                                00080024   16     9
+               763     Parse source . $Mode $ModN .                                                   00090024   16    10
+               764     $ModN = "++ "$ModN":"                                                          00100024   16    11
+               765                                                                                    00110007   16    12
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   17
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               766     Drop $Type $Description $Location $Source                                      00120025   16    13
+               767     $Condition.           = ""                                                     00130024   16    14
+               768     $Condition.$Type      = condition("c")                                         00140024   16    15
+               769     $Condition.$Description = condition("d")                                       00150024   16    16
+               770     $Condition.$State     = condition("s")                                         00160024   16    17
+               771     $Condition.$Location  = SIGL                                                   00170024   16    18
+               772     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   16    19
+               773     FF = 'ff'x                                                                     00190016   16    20
+               774                                                                                    00200007   16    21
+               775     pad = 16   /* Pad size */                                                      00210007   16    22
+               776     pc  = "."  /* Pad character */                                                 00220007   16    23
+               777                                                                                    00230007   16    24
+               778     Do i = 4 To 5                                                                  00230226   16    25
+       1       779        $Line = sourceline(i)                                                       00230326   16    26
+       1       780        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   16    27
+   1   2       781           $Version = subword($Line,3,3)                                            00230526   16    28
+   1   2       782           Leave                                                                    00230726   16    29
+   1   1       783           End                                                                      00230826   16    30
+               784        End                                                                         00230926   16    31
+               785                                                                                    00231026   16    32
+               786     Say $ModN left("Version",pad,pc) $Version                                      00231426   16    33
+               787     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   16    34
+               788     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   16    35
+               789     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   16    36
+               790     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   16    37
+               791     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   16    38
+               792     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   16    39
+               793     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   16    40
+               794                                                                                    00300016   16    41
+               795     Select                                                                         00310007   16    42
+           1   796        When $Condition.$Type = "ERROR",                                            00320024   16    43
+           1   797           ! $Condition.$Type = "FAILURE",                                          00330024   16    44
+           1   798        Then Do                                                                     00340024   16    45
+       1   2   799           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   16    46
+       1   2   800           Say $ModN left("Return Code",pad,pc) RC                                  00360024   16    47
+           2   801           End                                                                      00370014   16    48
+           2   802                                                                                    00380014   16    49
+           1   803        When $Condition.$Type = "HALT",                                             00390024   16    50
+           1   804        Then Do                                                                     00400024   16    51
+       1   2   805           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   16    52
+           2   806           End                                                                      00420014   16    53
+           2   807                                                                                    00430014   16    54
+           1   808        When $Condition.$Type = "SYNTAX",                                           00440024   16    55
+           1   809        Then Do                                                                     00450024   16    56
+       1   2   810           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   16    57
+       1   2   811           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   16    58
+           2   812           End                                                                      00480014   16    59
+           2   813                                                                                    00490014   16    60
+           1   814        When $Condition.$Type = "NOVALUE",                                          00500024   16    61
+           1   815        Then Do                                                                     00510024   16    62
+       1   2   816           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   16    63
+1===> Source Listing                             AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   18
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           2   817           End                                                                      00530014   16    64
+           2   818                                                                                    00540014   16    65
+           1   819        Otherwise Do                                                                00550024   16    66
+       1   2   820           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   16    67
+       1   2   821                                                                                    00570014   16    68
+       1   2   822           If symbol("RC") = "VAR",                                                 00580014   16    69
+       1   2   823           Then Do                                                                  00590024   16    70
+   1   2   2   824              Say $ModN left("Return Code",pad,pc) RC                               00600024   16    71
+   1   1   2   825              End                                                                   00610016   16    72
+           2   826           End                                                                      00620014   16    73
+               827        End /* select */                                                            00630014   16    74
+               828                                                                                    00640007   16    75
+               829     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   16    76
+               830     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   16    77
+               831     Return 16                                                                      00670014   16    78
+               832                                                                                    00680014   16    79
+               833   /* End of  AO$ERROR                                                */            00690011   16    80
+               834                                                                                    01670001        643
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   19
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ AFSHOW                         EXT RTN   532(f) 564(f)
+ AOMSHOW                        LABEL     432(c) 526(d)
+ ARG                            BUILT-IN   91(f)  93(f)  94(f) 269(f) 521(f) 522(f) 522(f)
+ A2E                            EXT RTN   238(f)
+ COMADMIN                       EXT RTN   157(f) 196(f) 208(f)
+ COMSDRCV                       EXT RTN   236(f) 247(f)
+ CONDITION                      BUILT-IN  768(f) 769(f) 770(f)
+ CONNECTIONMANAGER              LABEL     161(c) 222(d)
+ COPIES                         BUILT-IN   62(f)
+ DATE                           BUILT-IN  449(f) 761(f)
+ ERRORTEXT                      BUILT-IN  811(f)
+ E2A                            EXT RTN   329(f) 545(f) 600(f) 662(f)
+ GETVARVALUE                    LABEL     574(f) 585(f) 742(d)
+ GLBVGET                        EXT RTN   101(c) 193(c)
+ H                              LABEL     501(f) 505(f) 505(f) 508(f) 508(f) 521(d) 522(f)
+ HANDLEEXCEPTION                LABEL      24(S)  28(S)  32(S)  36(S) 182(S) 650(S) 759(d)
+ KD                             LABEL     505(f) 508(f) 522(d)
+ LASTPOS                        BUILT-IN  609(f) 618(f)
+ LEFT                           BUILT-IN   51(f)  59(f)  60(f)  67(f)  87(f) 343(f) 356(f) 390(f) 611(f) 620(f) 655(f)
+                                          662(f) 786(f) 787(f) 788(f) 789(f) 790(f) 791(f) 792(f) 793(f) 799(f) 800(f)
+                                          805(f) 810(f) 811(f) 816(f) 820(f) 824(f)
+ LENGTH                         BUILT-IN  334(f) 356(f) 371(f) 373(f) 394(f) 495(f) 504(f)
+ MD5                            EXT RTN   453(f) 454(f) 521(f)
+ OVERLAY                        BUILT-IN   66(f)
+ PARSEGET                       LABEL     285(c) 387(d)
+ PARSEHEADER                    LABEL     353(c) 367(d)
+ PARSEHTTP                      LABEL     269(c) 339(d)
+ PARSEPOST                      LABEL     294(c) 412(d)
+ POS                            BUILT-IN   65(f) 122(f) 780(f)
+ PROCESSHTTP                    LABEL     245(f) 259(d)
+ QUEUED                         BUILT-IN  135(f) 216(f)
+ READFILE                       LABEL     393(f) 422(f) 605(d)
+ REQUESTAUTHENTICATION          LABEL     360(c) 446(d) 516(c)
+ RIGHT                          BUILT-IN  326(f) 355(f)
+ SETREASON                      LABEL     327(f) 666(d)
+ SHARVGET                       EXT RTN    56(f)  57(f) 746(f)
+ SHOWRSVS                       LABEL     550(d)
+ SOURCELINE                     BUILT-IN   64(f) 120(f) 121(f) 772(f) 779(f)
+ SPACE                          BUILT-IN   94(f) 111(f) 381(f)
+ STRIP                          BUILT-IN   51(f)  87(f) 126(f) 344(f) 576(f) 579(f) 772(f)
+ SUBSTR                         BUILT-IN  344(f) 376(f) 571(f) 576(f) 612(f) 621(f)
+ SUBWORD                        BUILT-IN   66(f) 123(f) 781(f)
+ SYMBOL                         BUILT-IN   58(f) 358(f) 822(f)
+ SYSCALLS                       EXT RTN   636(f) 659(f)
+ SYSVGET                        EXT RTN   100(c)
+ TIME                           BUILT-IN  449(f) 761(f)
+ TRACE                          BUILT-IN   73(f) 762(f) 829(f)
+ TRANSLATE                      BUILT-IN   59(f)  60(f) 362(f) 381(f) 428(f) 432(f) 484(f) 494(f) 500(f) 621(f) 761(f)
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   20
+ Item                           Attribute Line References
+  
+ VALUE                          BUILT-IN   59(f) 382(f) 747(f)
+ VERIFY                         BUILT-IN  374(f)
+ VERIFYAUTHENTICATION           LABEL     359(c) 469(d)
+ WORDPOS                        BUILT-IN  125(f) 129(f) 494(f) 500(f)
+ XX2C                           EXT RTN   351(f) 419(f) 420(f) 428(f)
+ ZINFO                          EXT RTN   216(c)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    92    110    267    281    290    301    306    311    316    321    396   
+                                          406    440    493    567    572    583    614    616    639    652    767   
+ '09'X                          HEX STR   229   
+ '0D25'X                        HEX STR   226   
+ '25'X                          HEX STR   656   
+ ' '                            LIT STR    66     66    228    362    381    428   
+ '  '                           LIT STR   761   
+ '       Header:'               LIT STR   333   
+ '       Length:'               LIT STR   334   
+ ' ''''MANAGE CONNECTION '      LIT STR   205   
+ ' NODATA'                      LIT STR   562   
+ '.'                            LIT STR   110    618    776   
+ '.html'                        LIT STR   624   
+ '.TraceOpt'                    LIT STR    57     58     59   
+ '</help>'                      LIT STR   125   
+ '</pre><hr noshade color=#CCCC LIT STR   542   
+ CC>'                           
+ '</HTML>'                      LIT STR   541    599   
+ '<center><P></body>'           LIT STR   543   
+ '<help>'                       LIT STR   129   
+ '<html><head></head><body><p>< LIT STR   530   
+ pre>'                          
+ '<BODY BGCOLOR="#00ffff" LINK= LIT STR   591   
+ "#0000ff" VLINK="#800080">'    
+ '<BR>'                         LIT STR   596   
+ '<FONT COLOR="#008000">'       LIT STR   592   
+ '<HTML><HEAD><TITLE>DISKSPACE< LIT STR   590   
+ /TITLE><HEAD>'                 
+ '<H1 ALIGN="LEFT">Result of SH LIT STR   593   
+ OW Command</H1>'               
+ '('                            LIT STR   555    556   
+ '+'                            LIT STR   428   
+ '++ '                          LIT STR   764   
+ '++ COMADMIN ASSIGN, ConnId =' LIT STR   197   
+ '++ COMADMIN GIVE, ConnId ='   LIT STR   209   
+ '++ COMSDRCV RECEIVE failed, C LIT STR   241   
+ onnId ='                       
+ '++ COMSDRCV Send failed, Conn LIT STR   251   
+ Id ='                          
+ '++ SHARVGET RC='              LIT STR   748   
+ '&'                            LIT STR   362   
+ 'šAOP0767'                     LIT STR   570   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   21
+ Item                           Attribute Line References
+  
+ '*)'                           LIT STR   141    176   
+ '*) DISABLE'                   LIT STR   153   
+ '*) ENABLE'                    LIT STR   149   
+ ')'                            LIT STR   145    202    555    556    561    563   
+ ') '                           LIT STR   562   
+ '-'                            LIT STR    62    381   
+ '---- Start of'                LIT STR    71   
+ '/'                            LIT STR   390    391    449    609   
+ '/*%Copyright'                 LIT STR    65    122    780   
+ '/u/AOM/HTTP'                  LIT STR   261   
+ '/AOMmain.html'                LIT STR   392   
+ '/Execute'                     LIT STR   425   
+ '/SignOnPost'                  LIT STR   415   
+ '/1.1'                         LIT STR   264   
+ ','                            LIT STR   479    811   
+ ', RC='                        LIT STR   197    209    241    251   
+ '?'                            LIT STR   117   
+ ':'                            LIT STR   372    453    453    496    496    499    501    505    505    505    505   
+                                          508    522    764   
+ 'õ'                            LIT STR    51     87   
+ ''''''')'                      LIT STR   206   
+ '"'                            LIT STR   462    473    474    475    476    477    478    480    481    482   
+ '",'                           LIT STR   459    460    461   
+ 'algorithm="'                  LIT STR   476   
+ 'auth'                         LIT STR   452   
+ 'c'                            LIT STR   768   
+ 'cnonce="'                     LIT STR   480   
+ 'd'                            LIT STR   769   
+ 'does not support activity'    LIT STR   187   
+ 'index.html'                   LIT STR   616   
+ 'main.html'                    LIT STR   422   
+ 'muftie'                       LIT STR   487   
+ 'nc='                          LIT STR   479   
+ 'nonce="'                      LIT STR   461    478   
+ 'opaque="'                     LIT STR   462    481   
+ 'qop="'                        LIT STR   460    475   
+ 'readfile (PathName) line.'    LIT STR   646   
+ 'realm="'                      LIT STR   459    474   
+ 'response="'                   LIT STR   482   
+ 's'                            LIT STR   770   
+ 't'                            LIT STR   772   
+ 'uri="'                        LIT STR   477   
+ 'username="'                   LIT STR   473   
+ 'xy'                           LIT STR   450   
+ 'Accepted'                     LIT STR   674   
+ 'Automated Operation Methods f LIT STR   232   
+ or AF/Operator'                
+ 'ACTION(''EX '                 LIT STR   205   
+ 'AFHOST'                       LIT STR    54   
+ 'AFPACKET(OFF)'                LIT STR   144   
+ 'AFSHOW.0='                    LIT STR   565   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   22
+ Item                           Attribute Line References
+  
+ 'AFSHOW('                      LIT STR   563   
+ 'AOCONNM'                      LIT STR   101   
+ 'AOM.Exec.'                    LIT STR    57     58     59   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    56   
+ 'AOM$HTTP@sy3.s390.vie.aua.com LIT STR   233   
+ '                              
+ 'AOMATNUM'                     LIT STR   193   
+ 'AOSUBSYS'                     LIT STR   100   
+ 'AOSYSID'                      LIT STR   100   
+ 'AOTASK'                       LIT STR   100   
+ 'AOTEXT'                       LIT STR   101   
+ 'AOTTYPE'                      LIT STR   101   
+ 'ASCII'                        LIT STR   629    630    631   
+ 'ASSIGN'                       LIT STR   196   
+ 'AUTH-INT'                     LIT STR   500   
+ 'B'                            LIT STR   344   
+ 'Bad Gateway'                  LIT STR   706   
+ 'Bad Request'                  LIT STR   686   
+ 'B48835A'                      LIT STR   487   
+ 'Check method'                 LIT STR   788   
+ 'Command ended with RC='       LIT STR   534   
+ 'Command='                     LIT STR   427   
+ 'Conflict'                     LIT STR   695   
+ 'Connection: Keep-Alive'       LIT STR   265   
+ 'Continue'                     LIT STR   670   
+ 'Created'                      LIT STR   673   
+ 'CMD'                          LIT STR   107   
+ 'COM'                          LIT STR   191   
+ 'COMADMIN TAKE RC ='           LIT STR   158   
+ 'COMM START TYPE(TCPIP)'       LIT STR   142   
+ 'COMM STOP TYPE(TCPIP)'        LIT STR   178   
+ 'CONN'                         LIT STR   202   
+ 'CONNECT'                      LIT STR   314   
+ 'CONNECT_EXEC('                LIT STR   145   
+ 'CRLF CRLFCRLF SP HT'          LIT STR   230   
+ 'Description'                  LIT STR   820   
+ 'DELETE'                       LIT STR   304   
+ 'DISABLE'                      LIT STR   152   
+ 'E'                            LIT STR   655    662   
+ 'Error text'                   LIT STR   810   
+ 'Exception condition detected. LIT STR   788   
+ '                              
+ 'Exception state'              LIT STR   790   
+ 'Exception type'               LIT STR   789   
+ 'Exec'                         LIT STR   187   
+ 'Expectation Failed'           LIT STR   703   
+ 'EBCDID'                       LIT STR   633   
+ 'ENABLE'                       LIT STR   148   
+ 'ENABLE LOG'                   LIT STR   204   
+ 'ERROR'                        LIT STR   796    830   
+ 'Failed cmd'                   LIT STR   799   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   23
+ Item                           Attribute Line References
+  
+ 'Forbidden'                    LIT STR   689   
+ 'Found'                        LIT STR   681   
+ 'FAILURE'                      LIT STR   797   
+ 'FUNCTION'                     LIT STR   830   
+ 'Gateway Time-out'             LIT STR   708   
+ 'Gone'                         LIT STR   696   
+ 'GET'                          LIT STR   284   
+ 'GIF'                          LIT STR   629   
+ 'GIVE'                         LIT STR   208   
+ 'Halt reqst'                   LIT STR   805   
+ 'Help for REXX Exec'           LIT STR   136   
+ 'HALT'                         LIT STR   803   
+ 'HEAD'                         LIT STR   288   
+ 'HELP'                         LIT STR   118   
+ 'HTML'                         LIT STR   625   
+ 'HTTP  Request:'               LIT STR   271   
+ 'HTTP Response:'               LIT STR   332   
+ 'HTTP Version not supported'   LIT STR   709   
+ 'HTTP._'                       LIT STR   382   
+ 'HTTP._Authorization'          LIT STR   358   
+ 'HTTP/1.0'                     LIT STR   325   
+ 'Internal Server Error'        LIT STR   704   
+ 'Invocation Mode'              LIT STR   787   
+ 'JAR'                          LIT STR   630   
+ 'JPEG'                         LIT STR   631   
+ 'L'                            LIT STR   449    761   
+ 'Length Required'              LIT STR   697   
+ 'Method Not Allowed'           LIT STR   691   
+ 'Moved Permanently'            LIT STR   680   
+ 'Multiple Choices'             LIT STR   679   
+ 'MyPrivateKeyforHTTPRequests'  LIT STR   451   
+ 'MANAGE CONNECTION'            LIT STR   156   
+ 'MD5'                          LIT STR   494   
+ 'No Content'                   LIT STR   676   
+ 'Nomatch'                      LIT STR   374   
+ 'Non-Authoritative Information LIT STR   675   
+ '                              
+ 'Not Acceptable'               LIT STR   692   
+ 'Not Found'                    LIT STR   690   
+ 'Not Implemented'              LIT STR   705   
+ 'Not Modified'                 LIT STR   683   
+ 'NAME ='                       LIT STR   571   
+ 'NODATA'                       LIT STR   558   
+ 'NOVALUE'                      LIT STR   814   
+ 'O'                            LIT STR    61    762   
+ 'Off'                          LIT STR    55   
+ 'OFF'                          LIT STR   659   
+ 'OK'                           LIT STR   672   
+ 'ON'                           LIT STR   636   
+ 'OPTIONS'                      LIT STR   279   
+ 'Partial Content'              LIT STR   678   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   24
+ Item                           Attribute Line References
+  
+ 'Payment Required'             LIT STR   688   
+ 'Precondition Failed'          LIT STR   698   
+ 'Proxy Authentication Required LIT STR   693   
+ '                              
+ 'PASSWORD='                    LIT STR   418   
+ 'POOL'                         LIT STR   556   
+ 'POOL('                        LIT STR   562   
+ 'PORTNUMBER(2090)'             LIT STR   143    179   
+ 'POST'                         LIT STR   293   
+ 'PUT'                          LIT STR   299   
+ 'Request Entity Too Large'     LIT STR   699   
+ 'Request Time-out'             LIT STR   694   
+ 'Request-URI Too Large'        LIT STR   700   
+ 'Requested range not satisfiab LIT STR   702   
+ le'                            
+ 'Reset Content'                LIT STR   677   
+ 'Response from REXX Exec'      LIT STR   216   
+ 'Return Code'                  LIT STR   800    824   
+ 'RC'                           LIT STR   822   
+ 'RECEIVE'                      LIT STR   236   
+ 'REXX error'                   LIT STR   811   
+ 'RSVS'                         LIT STR   555   
+ 'RSVS (AOM.ENV.) POOL(SYSTEM)' LIT STR   552   
+ 'S'                            LIT STR   449    761   
+ 'See Other'                    LIT STR   682   
+ 'Server:'                      LIT STR   264   
+ 'Service Unavailable'          LIT STR   707   
+ 'Sorry, no Help available !'   LIT STR   135   
+ 'Source'                       LIT STR   793   
+ 'Source line #'                LIT STR   792   
+ 'Switching Protocols'          LIT STR   671   
+ 'SEND'                         LIT STR   247   
+ 'SHOW'                         LIT STR   431   
+ 'SHOW RSVS('                   LIT STR   561   
+ 'START'                        LIT STR   140   
+ 'STOP'                         LIT STR   175   
+ 'SYNTAX'                       LIT STR   808   
+ SYSCALL                        CONST SYM 641   
+ 'SYSTEM'                       LIT STR    56     57   
+ 'Temporary Redirect'           LIT STR   685   
+ 'Time of Error'                LIT STR   791   
+ 'Trailing'                     LIT STR   126   
+ 'TAKE'                         LIT STR   157   
+ 'TOD'                          LIT STR   107   
+ 'TOD(*)'                       LIT STR   203   
+ 'TRACE'                        LIT STR   309   
+ 'TRAP ADD('                    LIT STR   202   
+ 'TRAP CHANGE('                 LIT STR   149    153   
+ 'TRAP DEL('                    LIT STR   141    176   
+ 'Unable to establish the SYSCA LIT STR   637   
+ LL environment'                
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   25
+ Item                           Attribute Line References
+  
+ 'Unauthorized'                 LIT STR   687   
+ 'Unknown Extension Code'       LIT STR   710   
+ 'Unsupported Media Type'       LIT STR   701   
+ 'Use Proxy'                    LIT STR   684   
+ 'USER='                        LIT STR   417   
+ 'Variable'                     LIT STR   816   
+ 'Version'                      LIT STR    65    122    780    786   
+ 'VAR'                          LIT STR    58    358    822   
+ 'WAIT SECONDS(1)'              LIT STR   199   
+ 'WTO'                          LIT STR   103   
+ 'WWW-Authenticate: Digest'     LIT STR   458   
+ 0                              NUMBER     65    119    122    125    129    135    160    162    198    216    237   
+                                          248    262    263    277    371    373    381    394    494    495    500   
+                                          504    537    554    565    566    568    588    595    610    619    653   
+                                          656    747    780   
+ '0'                            LIT STR   326   
+ 1                              NUMBER     59     60     63     91     93    120    124    130    238    269    375   
+                                          390    521    522    537    568    571    573    584    595    612    620   
+                                          621    653    655    662   
+ 10                             NUMBER    195   
+ 100                            NUMBER    670   
+ 101                            NUMBER    671   
+ '1234.56.78'                   LIT STR   761   
+ '12345678'                     LIT STR   761   
+ 16                             NUMBER     66    242    775    831   
+ 2                              NUMBER     66    123    343    355    356    522   
+ 200                            NUMBER    399    546    601    661    672   
+ 201                            NUMBER    673   
+ 202                            NUMBER    674   
+ 203                            NUMBER    675   
+ 204                            NUMBER    676   
+ 205                            NUMBER    677   
+ 206                            NUMBER    678   
+ 3                              NUMBER    326    344    636    781    781   
+ 30                             NUMBER    208   
+ 300                            NUMBER    679   
+ 301                            NUMBER    680   
+ 302                            NUMBER    681   
+ 303                            NUMBER    682   
+ 304                            NUMBER    683   
+ 305                            NUMBER    684   
+ 307                            NUMBER    685   
+ 32767                          NUMBER    236   
+ 4                              NUMBER     66    123    778   
+ 400                            NUMBER    405    686   
+ 401                            NUMBER    456    687   
+ 402                            NUMBER    688   
+ 403                            NUMBER    489    689   
+ 404                            NUMBER    395    690   
+ 405                            NUMBER    691   
+ 406                            NUMBER    692   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   26
+ Item                           Attribute Line References
+  
+ 407                            NUMBER    693   
+ 408                            NUMBER    694   
+ 409                            NUMBER    695   
+ 410                            NUMBER    696   
+ 411                            NUMBER    697   
+ 412                            NUMBER    698   
+ 413                            NUMBER    699   
+ 414                            NUMBER    700   
+ 415                            NUMBER    701   
+ 416                            NUMBER    702   
+ 417                            NUMBER    703   
+ 5                              NUMBER     63    778   
+ 500                            NUMBER    638    704   
+ 501                            NUMBER    280    289    300    305    310    315    320    439    705   
+ 502                            NUMBER    706   
+ 503                            NUMBER    707   
+ 504                            NUMBER    708   
+ 505                            NUMBER    709   
+ 6                              NUMBER    571   
+ 67                             NUMBER     62     67   
+ 7                              NUMBER    576   
+ 8                              NUMBER     51     87   
+ 'FF'X                          HEX STR   773   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  766(d) 769    799    805    810    816    820   
+ $LINE                          SIMP VAR   64(s)  65     66    779(s) 780    781   
+ $LOCATION                      SIMPV+++  766(d) 771    792   
+ $MODE                          SIMP VAR  763(s) 787    830   
+ $MODN                          SIMP VAR  763(s) 764(s) 764    786    787    788    789    790    791    792    793   
+                                          799    800    805    810    811    816    820    824   
+ $SOURCE                        SIMPV+++  766(d) 772    793   
+ $STATE                         SIMPV+++  770    790   
+ $TIME                          SIMP VAR  761(s) 791   
+ $TR                            SIMP VAR   59(s)  60(s)  61     73   
+ $TRACEOPT                      SIMPV+++  762    829    829   
+ $TYPE                          SIMPV+++  766(d) 768    789    796    797    803    808    814   
+ $VERSION                       SIMP VAR   62(s)  66(s)  66     67(s)  67     71    781(s) 786   
+ _AUTHORIZATION                 SIMPV+++  359   
+ _BODY                          SIMPV+++  348    355    356    356    356    362    362    417    418    427    501   
+ _CONTENTLENGTH                 SIMPV+++  263   
+ _HEADER                        SIMPV+++  232    454   
+ _METHOD                        SIMPV+++  279    284    288    293    299    304    309    314    350    499   
+ _MSGBODY                       SIMPV+++  267    281    290    301    306    311    316    321    330    396    400   
+                                          406    422    440    530    535    535    538    538    541    541    545   
+                                          545    590    596    596    599    599    600    600   
+ _REALM                         SIMPV+++  233    459   
+ _REQUEST                       SIMPV+++  271    347    350   
+ _REQUESTHEADER                 SIMPV+++  348    353   
+ _REQUESTURI                    SIMPV+++  350    351    351    390    391    392    393    415    425   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   27
+ Item                           Attribute Line References
+  
+ _RESPONSE                      SIMPV+++  325    329    332   
+ _RESPONSEHEADER                SIMPV+++  264    329    333    457    457   
+ _ROOT                          SIMPV+++  261    643   
+ _STATUS                        SIMPV+++  262    277    280    289    300    305    310    315    320    326    327   
+                                          395    399    405    439    456    489    546    601    638    661   
+ _VERSION                       SIMPV+++  350   
+ A                              SIMP VAR  537(s) 538   
+ ACTIVITY                       SIMP VAR  111(s) 117    118    140    148    152    156    175    187   
+ ALG                            SIMP VAR  476(s) 494    495   
+ AOMATNUM                       SIMPV+++  196    197    202    206    208    209   
+ AOMCMD                         SIMP VAR  429(s) 431   
+ AOTTYPE                        SIMPV+++  103    107    107    191   
+ ARG                            SIMP VAR   92(s)  94(s)  94     97(s) 108   
+ ARG1                           SIMP VAR  108(s) 111   
+ ARG2                           SIMP VAR  108(s) 110    110(s) 111   
+ ARG3                           SIMP VAR  108(s) 157    161   
+ ASIDNAME                       SIMPV+++   47     83   
+ A1                             SIMP VAR  493(s) 496(s) 505    508   
+ A2                             SIMP VAR  499(s) 501(s) 501    505    508   
+ CC                             SIMP VAR  230(s) 259(e) 339(e) 367(e) 387(e) 412(e) 446(e) 469(e) 526(e) 550(e) 605(e)
+ CMD                            SIMP VAR   46     82    427(s) 428(s) 428    429    432   
+ CNONCE                         SIMP VAR  480(s) 505   
+ CONNID                         SIMP VAR  224(s) 236    241    247    251   
+ CRLF                           SIMP VAR  226(s) 227    227    264    265    327    329    343    347    355    372   
+                                          377    462    534    538   
+ CRLFCRLF                       SIMP VAR  227(s) 348   
+ DATA                           SIMP VAR  238(s) 245    552(s) 555    555(s) 556    557(s) 558    559(s) 562    652(s)
+                                          654(s) 654    656(s) 656    662(s) 662    663   
+ DD                             SIMPV+++   46     82   
+ DSN                            SIMPV+++   46     82   
+ D1                             SIMP VAR  556(s) 557    558(s) 559   
+ D2                             SIMP VAR  556(s) 557    558(s) 559   
+ ENV                            SIMPV+++   45     81   
+ ETAG                           SIMP VAR  450(s) 453   
+ EXEC                           SIMPV+++   45     48     55     57     58     59     60     71     81     84    136   
+                                          145    187    205    216    264   
+ EXT                            SIMP VAR  621(s) 625(s) 629    630    631   
+ EXTENDED                       SIMP VAR  377(s) 378   
+ FF                             SIMP VAR  773(s)
+ FIELDNAME                      SIMP VAR  372(s) 381(s) 381    382   
+ FIELDVALUE                     SIMP VAR  372(s) 378(s) 378    382   
+ FILE                           SIMP VAR  393(s) 394    400   
+ FILENAME                       SIMP VAR  607(s) 609    611    612(s) 612    616    616(s) 618    620    621    624(s)
+                                          624    643   
+ GLOBALEXEC                     SIMPV+++   55     60   
+ HEADER                         SIMP VAR  369(s) 371    372    372(s) 373    374    376(s) 376    377    377(s)
+ HEADERFIELD                    SIMP VAR  471(s) 473    474    475    476    477    478    479    480    481    482   
+ HELPLINE                       SIMP VAR  119(s) 124    130(s)
+ HOSTCMD                        SIMPV+++   46     54     82   
+ HT                             SIMP VAR  229(s) 374   
+ I                              SIMP VAR   63(s)  64     93(s)  94    120(s) 121    568(s) 569    778(s) 779   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   28
+ Item                           Attribute Line References
+  
+ L                              SIMP VAR  554(s) 573(s) 573    574    584(s) 584    585    588    595(s) 596    653(s)
+                                          654    656   
+ LINE                           SIMP VAR  121(s) 122    123    125    126    129   
+ MASK                           SIMP VAR  555(s) 561   
+ MESSAGE                        SIMP VAR  341(s) 343    344(s) 344    347    347(s) 348   
+ MODE                           SIMPV+++   45     81   
+ MSG                            SIMP VAR  245(s) 247    329(s) 334    336    534(s) 535    569(s) 571    576    579   
+ MSGID                          SIMP VAR  569(s) 570   
+ NAME                           SIMP VAR  620(s)
+ NC                             SIMP VAR  479(s) 505   
+ NONCE                          SIMP VAR  453(s) 461    478(s) 505    508   
+ OPAQUE                         SIMP VAR  454(s) 462    481(s)
+ P                              SIMP VAR  609(s) 610    611    612    618(s) 619    620    621   
+ PAD                            SIMP VAR  775(s) 786    787    788    789    790    791    792    793    799    800   
+                                          805    810    811    816    820    824   
+ PATHNAME                       SIMP VAR  611(s) 614(s) 643(s) 643   
+ PC                             SIMP VAR  776(s) 786    787    788    789    790    791    792    793    799    800   
+                                          805    810    811    816    820    824   
+ POOL                           SIMP VAR  556(s) 562    574    585    744(s) 746   
+ PRIVATEKEY                     SIMP VAR  451(s) 453   
+ PWD                            SIMP VAR  418(s) 420(s) 420    487(s) 496   
+ QOP                            SIMP VAR  452(s) 460    475(s) 500    504    505   
+ R                              SIMP VAR  670(s) 671(s) 672(s) 673(s) 674(s) 675(s) 676(s) 677(s) 678(s) 679(s) 680(s)
+                                          681(s) 682(s) 683(s) 684(s) 685(s) 686(s) 687(s) 688(s) 689(s) 690(s) 691(s)
+                                          692(s) 693(s) 694(s) 695(s) 696(s) 697(s) 698(s) 699(s) 700(s) 701(s) 702(s)
+                                          703(s) 704(s) 705(s) 706(s) 707(s) 708(s) 709(s) 710(s) 712   
+ RC                             SIMP VAR   56(s)  57(s)  73(s) 157(s) 158    160    196(s) 197    198    208(s) 209   
+                                          236(s) 237    241    247(s) 248    251    532(s) 534    564(s) 566    659(s)
+                                          746(s) 747    748    800    811    811    824   
+ REALM                          SIMP VAR  474(s) 496   
+ REQUESTDIGEST                  SIMP VAR  505(s) 508(s) 511   
+ RESOURCE                       SIMPV+++   48     51     84     87   
+ RESPONSE                       SIMP VAR  482(s) 511   
+ RESULT                         SIMP VAR  162   
+ SHOWCMD                        SIMP VAR  528(s) 532    561(s) 563    564   
+ SIGL                           SIMP VAR  771    772   
+ SP                             SIMP VAR  228(s) 374   
+ STATUS                         SIMP VAR  668(s) 670    671    672    673    674    675    676    677    678    679   
+                                          680    681    682    683    684    685    686    687    688    689    690   
+                                          691    692    693    694    695    696    697    698    699    700    701   
+                                          702    703    704    705    706    707    708    709   
+ TIMESTAMP                      SIMP VAR  449(s) 453   
+ TOKEN                          SIMPV+++   47     83   
+ TRACEOPT                       SIMPV+++   55     60   
+ TRAPID                         SIMPV+++   51     87    141    149    153    176    202   
+ TYPE                           SIMP VAR  629(s) 630(s) 631(s) 633(s) 655    662   
+ UID                            SIMP VAR  417(s) 419(s) 419    473(s) 484    496   
+ URI                            SIMP VAR  477(s) 499   
+ USER                           SIMP VAR  484(s) 487   
+ V                              SIMP VAR  374(s) 375    376   
+ VARNAME                        SIMP VAR  567(s) 572    574    574    576(s) 579(s) 579    583    585    585    744(s)
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   29
+ Item                           Attribute Line References
+  
+                                          746    747   
+ VARVALUE                       SIMP VAR  747(s) 748(s) 750   
+ VOID                           SIMP VAR  382(s)
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      767(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  769(s) 799    805    810    816    820   
+   $CONDITION.$LOCATION         COMP VAR  771(s) 792   
+   $CONDITION.$SOURCE           COMP VAR  772(s) 793   
+   $CONDITION.$STATE            COMP VAR  770(s) 790   
+   $CONDITION.$TYPE             COMP VAR  768(s) 789    796    797    803    808    814   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  762(s) 829(s) 829   
+ AFSHOW.                        STEM     
+   AFSHOW.A                     COMP VAR  538   
+   AFSHOW.I                     COMP VAR  569   
+   AFSHOW.0                     COMP VAR  537    565    568   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   55(s)  60   
+ COMDATA.                       STEM     
+   COMDATA.1                    COMP VAR  238   
+ GLB.                           STEM      259(e) 339(e) 367(e) 387(e) 412(e) 446(e) 469(e) 526(e) 550(e) 605(e)
+   GLB._HEADER                  COMP VAR  232(s) 454   
+   GLB._REALM                   COMP VAR  233(s) 459   
+ HTTP.                          STEM      259(e) 339(e) 367(e) 387(e) 412(e) 446(e) 469(e) 526(e) 550(e) 605(e)
+   HTTP._AUTHORIZATION          COMP VAR  359   
+   HTTP._BODY                   COMP VAR  348(s) 355    356(s) 356    356    362(s) 362    417    418    427    501   
+   HTTP._CONTENTLENGTH          COMP VAR  263(s)
+   HTTP._METHOD                 COMP VAR  279    284    288    293    299    304    309    314    350(s) 499   
+   HTTP._MSGBODY                COMP VAR  267(s) 281(s) 290(s) 301(s) 306(s) 311(s) 316(s) 321(s) 330    396(s) 400(s)
+                                          406(s) 422(s) 440(s) 530(s) 535(s) 535    538(s) 538    541(s) 541    545(s)
+                                          545    590(s) 596(s) 596    599(s) 599    600(s) 600   
+   HTTP._REQUEST                COMP VAR  271    347(s) 350   
+   HTTP._REQUESTHEADER          COMP VAR  348(s) 353   
+   HTTP._REQUESTURI             COMP VAR  350(s) 351(s) 351    390    391    392(s) 393    415    425   
+   HTTP._RESPONSE               COMP VAR  325(s) 329    332   
+   HTTP._RESPONSEHEADER         COMP VAR  264(s) 329    333    457(s) 457   
+   HTTP._ROOT                   COMP VAR  261(s) 643   
+   HTTP._STATUS                 COMP VAR  262(s) 277    280(s) 289(s) 300(s) 305(s) 310(s) 315(s) 320(s) 326    327   
+                                          395(s) 399(s) 405(s) 439(s) 456(s) 489(s) 546(s) 601(s) 638(s) 661(s)
+   HTTP._VERSION                COMP VAR  350(s)
+ LINE.                          STEM     
+   LINE.L                       COMP VAR  574(s) 585(s) 596    654   
+   LINE.0                       COMP VAR  588(s) 595    653    656   
+ SRC.                           STEM      259(e)
+   SRC.ASIDNAME                 COMP VAR   47(s)  83(s)
+   SRC.CMD                      COMP VAR   46(s)  82(s)
+   SRC.DD                       COMP VAR   46(s)  82(s)
+   SRC.DSN                      COMP VAR   46(s)  82(s)
+   SRC.ENV                      COMP VAR   45(s)  81(s)
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   30
+ Item                           Attribute Line References
+  
+   SRC.EXEC                     COMP VAR   45(s)  48     57     58     59     71     81(s)  84    136    145    187   
+                                          205    216    264   
+   SRC.HOSTCMD                  COMP VAR   46(s)  54     82(s)
+   SRC.MODE                     COMP VAR   45(s)  81(s)
+   SRC.RESOURCE                 COMP VAR   48(s)  51     84(s)  87   
+   SRC.TOKEN                    COMP VAR   47(s)  83(s)
+   SRC.TRAPID                   COMP VAR   51(s)  87(s) 141    149    153    176    202   
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   141            "TRAP DEL("Src.TrapId"*)"                                               00410001         41
+   1   2   2   142            "COMM START TYPE(TCPIP)",                                               00420001         42
+   1   2   2   143                       "PORTNUMBER(2090)",                                          00430001         43
+   1   2   2   144                       "AFPACKET(OFF)",                                             00440001         44
+   1   2   2   145                       "CONNECT_EXEC("Src.Exec")"                                   00450001         45
+   1   2   2   149            "TRAP CHANGE("Src.TrapId"*) ENABLE"                                     00490001         49
+   1   2   2   153            "TRAP CHANGE("Src.TrapId"*) DISABLE"                                    00530001         53
+   1   2   2   176            "TRAP DEL("Src.TrapId"*)"                                               00760001         76
+   1   2   2   178            "COMM STOP TYPE(TCPIP)",                                                00761003         78
+   1   2   2   179                       "PORTNUMBER(2090)"                                           00762003         79
+   1   2       199         "WAIT SECONDS(1)"                                                          00842605         96
+   1   1       202     "TRAP ADD("Src.TrapId"CONN"AOMATNUM")",                                        00842905         99
+   1   1       203          "TOD(*)",                                                                 00843005        100
+   1   1       204          "ENABLE LOG",                                                             00843105        101
+   1   1       205          "ACTION('EX "Src.Exec" ''MANAGE CONNECTION ",                             00843205        102
+   1   1       206                                   AOMATNUM"''')"                                   00843305        103
+               641      Address SYSCALL                                                               01609603        533
+               646      "readfile (PathName) line."                                                   01610103        538
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        56      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        57      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+               100   Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'                                     00240001         24
+                          !
+               101   Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'                                      00250001         25
+                          !
+   1   2   2   141            "TRAP DEL("Src.TrapId"*)"                                               00410001         41
+                              !
+   1   2   2   142            "COMM START TYPE(TCPIP)",                                               00420001         42
+                              !
+   1   2   2   149            "TRAP CHANGE("Src.TrapId"*) ENABLE"                                     00490001         49
+                              !
+   1   2   2   153            "TRAP CHANGE("Src.TrapId"*) DISABLE"                                    00530001         53
+                              !
+   1   2   2   157            rc = COMADMIN('TAKE', arg3)                                             00570001         57
+                                   !
+   2   3   2   161               Call ConnectionManager arg3                                          00610001         61
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   31
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                      !
+   1   2   2   176            "TRAP DEL("Src.TrapId"*)"                                               00760001         76
+                              !
+   1   2   2   178            "COMM STOP TYPE(TCPIP)",                                                00761003         78
+                              !
+   1   1       193      Call GLBVGET 'AOMATNUM'                                                       00833005         90
+                             !
+   1   2       196         RC = COMADMIN('ASSIGN', AOMATNUM)                                          00842205         93
+                                !
+   1   2       199         "WAIT SECONDS(1)"                                                          00842605         96
+                           !
+   1   1       202     "TRAP ADD("Src.TrapId"CONN"AOMATNUM")",                                        00842905         99
+                       !
+   1   1       208      RC = COMADMIN('GIVE', AOMATNUM, 30)                                           00843505        105
+                             !
+               216   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   14     3
+                                               !
+               222   ConnectionManager:                                                               00845005        114
+                     !
+       1       236         RC = COMSDRCV(Connid,, 'RECEIVE', 32767)                                   00860005        128
+                                !
+   1   2       238            Data = a2e(COMDATA.1)                                                   00890005        130
+                                     !
+       1       245         Msg = ProcessHTTP(Data)                                                    00971005        137
+                                 !
+       1       247         RC = COMSDRCV(Connid, Msg, 'SEND')                                         01390005        139
+                                !
+               259   ProcessHTTP: Procedure Expose HTTP. GLB. (CC) Src.                               01440305        151
+                     !
+               269      Call ParseHTTP arg(1)                                                         01441805        161
+                             !
+   1   2   2   285               Call ParseGet                                                        01443405        177
+                                      !
+   1   2   2   294               Call ParsePost                                                       01444305        186
+                                      !
+               327                        SetReason(HTTP._Status) !! CRLF                             01447605        219
+                                          !
+               329      Msg = e2a(HTTP._Response !! HTTP._ResponseHeader !! CRLF) !!,                 01447805        221
+                              !
+               339   ParseHTTP: Procedure Expose HTTP. GLB. (CC)                                      01470003        231
+                     !
+               351      HTTP._RequestURI = xx2c(HTTP._RequestURI)                                     01508002        243
+                                           !
+               353      Call ParseHeader HTTP._RequestHeader                                          01509101        245
+                             !
+   1           359           Call VerifyAuthentication HTTP._Authorization                            01510304        251
+                                  !
+               360      Else Call RequestAuthentication                                               01510506        252
+                                  !
+               367   ParseHeader: Procedure Expose HTTP. GLB. (CC)                                    01540003        259
+                     !
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   32
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1       382         void = value('HTTP._'FieldName, FieldValue)                                01552802        274
+                                  !
+               387   ParseGet: Procedure Expose HTTP. GLB. (CC)                                       01573003        279
+                     !
+       1   2   393            File = ReadFile(HTTP._RequestURI)                                       01574604        285
+                                     !
+               412   ParsePost: Procedure Expose HTTP. GLB. (CC)                                      01577503        304
+                     !
+       1   2   419            uid = xx2c(uid)                                                         01578202        311
+                                    !
+       1   2   420            pwd = xx2c(pwd)                                                         01578302        312
+                                    !
+       1   2   422            HTTP._MsgBody = ReadFile('main.html')                                   01578502        314
+                                              !
+       1   2   428            cmd = xx2c(translate(cmd, ' ', '+'))                                    01579102        320
+                                    !
+       2   4   432                  Call AOMShow translate(cmd)                                       01579502        324
+                                         !
+               446   RequestAuthentication: Procedure Expose HTTP. GLB. (CC)                          01580903        338
+                     !
+               453      nonce = md5(TimeStamp':'ETag':'PrivateKey)                                    01581803        345
+                                !
+               454      opaque = md5(GLB._Header)                                                     01581903        346
+                                 !
+               469   VerifyAuthentication: Procedure Expose HTTP. GLB. (CC)                           01590103        361
+                     !
+   1   1       501         A2 = A2':'H(HTTP._Body)                                                    01595003        393
+                                     !
+   1   1       505         RequestDigest = KD(H(A1), nonce":"nc":"cnonce":"qop":"H(A2))               01595403        397
+                                           !
+                                              !
+                                                                                 !
+   1   1       508         RequestDigest = KD(H(A1), nonce":"H(A2))                                   01595703        400
+                                           !
+                                              !
+                                                             !
+               516      Else Call RequestAuthentication                                               01597103        408
+                                  !
+               521   H: Return md5(arg(1))                                                            01597603        413
+                     !
+                               !
+               522   KD: Return H(arg(1)':'arg(2))                                                    01597703        414
+                     !
+                                !
+               526   AOMShow: Procedure Expose HTTP. GLB. (CC)                                        01598103        418
+                     !
+               532      RC = afshow(showcmd)                                                          01598703        424
+                             !
+               545      HTTP._MsgBody = e2a(HTTP._MsgBody)                                            01600003        437
+                                        !
+               564      RC = afshow(showcmd)                                                          01601903        456
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   33
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                             !
+   4   5       574                     Line.l = VarName GetVarValue(Pool, VarName)                    01602903        466
+                                                        !
+   2   2       585            Line.l = VarName GetVarValue(Pool, VarName)                             01604003        477
+                                               !
+               600      HTTP._MsgBody = e2a(HTTP._MsgBody)                                            01605503        492
+                                        !
+               605   ReadFile: Procedure Expose HTTP. GLB. (CC)                                       01606003        497
+                     !
+               636      If syscalls('ON') > 3 Then Do                                                 01609103        528
+                           !
+               646      "readfile (PathName) line."                                                   01610103        538
+                        !
+               659      RC = syscalls('OFF')                                                          01611103        548
+                             !
+               662      If left(Type, 1) = 'E' Then Data = e2a(Data)                                  01611403        551
+                                                           !
+               666   SetReason: Procedure                                                             01611803        555
+                     !
+               742   GetVarValue: Procedure                                                           01651601        631
+                     !
+               746      RC = SHARVGET(Pool, VarName)                                                  01655001        635
+                             !
+               759   HandleException:                                                                 00060007   16     6
+                     !
+1===> Compilation Statistics                     AOM.LIB.EXEC(AOM$HTTC)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:49       Date: 2008-03-11                    Page:   34
+                                                                                                                         
+  
+ REXX Lines  834
+  
+ Size of compiled program in bytes  69744
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$HELP)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      13  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      14  AOM.LIB.EXEC(AO$INFO)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      15  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      16  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  10:56:51

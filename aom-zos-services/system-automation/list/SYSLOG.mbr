@@ -1,0 +1,977 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC(SYSLOG))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC(SYSLOG))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ(SYSLOG))                      RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST(SYSLOG))                     RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(SYSLOG))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003000          3
+                 4   /*%Copyright Version 01.12  2008.05.29   08:26:14.364184 */                      00003111          4
+                 5                                                                                    00004000          5
+                 6   /*%INCLUDE AO$EXC */                                                             00005100          6
+                 7   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                 8   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                 9   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                10     Signal On Error   name HandleException                                         00020004    2     2
+                11   /* End of  AO$EXCE                                                 */            00030002    2     3
+                12   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                13   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                14     Signal On Halt    name HandleException                                         00020003    3     2
+                15   /* End of  AO$EXCH                                                 */            00030001    3     3
+                16   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                17   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                18     Signal On Novalue name HandleException                                         00020003    4     2
+                19   /* End of  AO$EXCN                                                 */            00030001    4     3
+                20   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                21   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                22     Signal On Syntax  name HandleException                                         00020002    5     2
+                23   /* End of  AO$EXCS                                                  */           00030000    5     3
+                24   /* End of  AO$EXC                                                  */            00060003    1     6
+                25   /*%INCLUDE AO$TRACE */                                                           00005200          7
+                26   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                27                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                28                                                                                    00030000    6     3
+                29   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                30   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                31   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                32                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                33                Src.Asidname Src.Token                                              00040000    7     4
+                34   Src.Resource = Src.Exec                                                          00050002    7     5
+                35   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                36   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                37   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                38   /* End of  AO$TRPID                                                  */          00070000    8     3
+                39   /* End of  AO$PARSE                                                  */          00070000    7     7
+                40   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        41      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        44      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        45      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        46      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        47      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        48         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        49         Do i = 1 To 5                                                              00170312    6    14
+   2   3        50            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        51            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   4        52               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        53               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        54               Leave                                                                00170915    6    19
+   3   3        55               End                                                                  00171015    6    20
+   2   2        56            End                                                                     00171115    6    21
+   2   2        57         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        58         End                                                                        00171315    6    23
+   1   1        59      RC = trace($TR)                                                               00171415    6    24
+   1            60      End                                                                           00172006    6    25
+                61   /* End of  AO$TRACE                                                */            00180006    6    26
+                62   /*%INCLUDE AO$ARG */                                                             00006000          8
+                63   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                64                                                                                    00020005    9     2
+                65   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                66   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                67   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                68                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                69                Src.Asidname Src.Token                                              00040000   10     4
+                70   Src.Resource = Src.Exec                                                          00050002   10     5
+                71   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                72   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                73   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+                74   /* End of  AO$TRPID                                                  */          00070000   11     3
+                75   /* End of  AO$PARSE                                                  */          00070000   10     7
+                76                                                                                    00040005    9     4
+                77   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1        78      arg = ''                                                                      00060009    9     6
+   1   1        79      Do i = 1 to arg()                                                             00070009    9     7
+   1   2        80         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1        81         End                                                                        00090009    9     9
+   1            82      End                                                                           00100009    9    10
+                83   Else Parse Arg arg                                                               00110009    9    11
+                84   /* End of  AO$ARG                                                  */            00120007    9    12
+                85                                                                                    00007000          9
+                86   Parse Upper Var Arg arg1 arg2 arg3                                               00008005         10
+                87                                                                                    00008100         11
+                88   If arg2 = '.' Then arg2 = ''                                                     00008205         12
+                89   activity = space(arg1 arg2)                                                      00008305         13
+                90                                                                                    00008400         14
+                91   Call SYSVGET 'AOSYSID'                                                           00009705         15
+                92   Call GLBVGET 'AOTTYPE', 'AOTEXT'                                                 00009808         16
+                93                                                                                    00010700         17
+                94   If AOTTYPE = 'WTO' Then Do                                                       00011008         18
+   1   1        95      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .                         00011105         19
+   1   1        96                            Else Parse Var AOTEXT msgid .                           00011205         20
+   1   1        97      Select                                                                        00012005         21
+   1   1   1    98                                                                                    00013000         22
+   1   1   1    99   /* IEE043I A SYSTEM LOG DATA SET HAS BEEN QUEUED TO SYSOUT CLASS L */            00014000         23
+   1   1   1   100         When msgid = 'IEE043I' Then Do                                             00020005         24
+   1   2   2   101            age = "7D"                                                              00020100         25
+   1   2   2   102            Call ArchiveSystemLog(age)                                              00020305         26
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   2   103            End                                                                     00020405         27
+   1   1   2   104                                                                                    00020500         28
+   1   1   2   105   /* IEF176I WTR 04A4 WAITING FOR WORK, CLASS=L, DEST=LOCAL */                     00020600         29
+   1   1   1   106         When msgid = 'IEF176I' Then Do                                             00020705         30
+   1   2   2   107            Call LWTR ('STOP')                                                      00020805         31
+   1   2   2   108            "TRAP DEL("Src.TrapId"IEF176I)"                                         00020907         32
+   1   1   2   109            End                                                                     00021005         33
+   1   1   1   110         Otherwise                                                                  00021105         34
+   1   1       111         End                                                                        00021205         35
+   1           112      End                                                                           00021305         36
+               113                                                                                    00021400         37
+               114   If AOTTYPE = 'CMD',                                                              00021508         38
+               115    ! AOTTYPE = 'TOD' Then Do                                                       00021608         39
+   1   1       116      Select                                                                        00021705         40
+   1   1   1   117         When activity = 'INIT' Then Do                                             00021805         41
+   1   2   2   118            "TRAP DEL("Src.TrapId"*)"                                               00021907         42
+   1   2   2   119            "TRAP ADD("Src.TrapId"WRITELOG)",                                       00022007         43
+   1   2   2   120             "TOD(24:00:00)",                                                       00022100         44
+   1   2   2   121             "INTERVAL(24:00:00)",                                                  00022200         45
+   1   2   2   122             "NOLOG",                                                               00022300         46
+   1   2   2   123             "ACTION('OPER ''W L''')",                                              00022400         47
+   1   2   2   124             "ENABLE"                                                               00022500         48
+   1   2   2   125                                                                                    00022600         49
+   1   2   2   126            "TRAP ADD("Src.TrapId"IEE043I)",                                        00022807         50
+   1   2   2   127             "WTO('IEE043I *')",                                                    00022900         51
+   1   2   2   128             "NOLOG",                                                               00023200         52
+   1   2   2   129             "ACTION('EX "Src.Exec"')",                                             00023301         53
+   1   2   2   130             "ENABLE"                                                               00023400         54
+   1   2   2   131                                                                                    00023500         55
+   1   1   2   132            End                                                                     00023605         56
+   1   1   1   133         When activity = 'START' Then Do                                            00023705         57
+   1   2   2   134            Parse Upper Var arg3 days .                                             00023805         58
+   1   2   2   135            Select                                                                  00023905         59
+   1   2   3   136               When days = "" Then age = "7D"                                       00024005         60
+   1   2   3   137               When verify(days,'1234567890') = 0 Then age = days"D"                00024105         61
+   1   2   3   138               When verify(days,'1234567890D') = 0 Then age = days                  00024205         62
+   1   2   3   139               Otherwise                                                            00024305         63
+   1   2   4   140                  age = "7D"                                                        00024400         64
+   1   2   2   141               End                                                                  00024505         65
+   1   2   2   142            Call ArchiveSystemLog(age)                                              00024605         66
+   1   1   2   143            End                                                                     00024705         67
+   1   1   1   144         When activity = 'START LWTR' Then Do                                       00024805         68
+   1   2   2   145            Call StartLWTR                                                          00024905         69
+   1   1   2   146            End                                                                     00025005         70
+   1   1   1   147         When activity = 'STOP' Then Do                                             00025105         71
+   1   2   2   148            "TRAP DEL("Src.TrapId"WRITELOG)"                                        00025207         72
+   1   1   2   149            End                                                                     00025305         73
+   1   1   1   150         Otherwise                                                                  00025405         74
+   1   1   2   151   /*%INCLUDE AO$EVENT */                                                           00025506         75
+   1   1   2   152         Select                                                                     00010005   12     1
+   1   1   3   153            When activity = 'START SUCCESS' Then Nop                                00020005   12     2
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   3   154            When activity = 'START FAILURE' Then Nop                                00030005   12     3
+   1   1   3   155            When activity = 'STOP SUCCESS'  Then Nop                                00040005   12     4
+   1   1   3   156            When activity = 'STOP FAILURE'  Then Nop                                00050005   12     5
+   1   1   3   157            When activity = 'EVENT START'   Then Nop                                00060005   12     6
+   1   1   3   158            When activity = 'EVENT STOP'    Then Nop                                00070005   12     7
+   1   1   3   159            Otherwise                                                               00080005   12     8
+   1   1   4   160            Src.BadEvent = activity                                                 00090005   12     9
+   1   1   4   161            activity = 'BAD'                                                        00100005   12    10
+   1   1   4   162            Queue " EXEC" Src.Exec "does not support activity",                     00101011   12    11
+   1   1   4   163                   Src.BadEvent                                                     00102011   12    12
+   1   1   4   164            RC = SHARVGET("SYSTEM","AOM.WTO.")                                      00110005   12    13
+   1   1   4   165            "WTO ' EXEC" Src.Exec "does not support activity",                      00120009   12    14
+   1   1   4   166                  Src.BadEvent"'",                                                  00121009   12    15
+   1   1   4   167                 "MSGID("AOM.Wto.MsgPrefix"0000)",                                  00130004   12    16
+   1   1   4   168                 "ROUT("AOM.Wto.Rout")",                                            00140004   12    17
+   1   1   4   169                 "DESC("AOM.Wto.Desc")"                                             00150004   12    18
+   1   1   2   170            End /* Select */                                                        00160005   12    19
+   1   1   2   171                                                                                    00170001   12    20
+   1   1       172         End /* previous Select */                                                  00180005   12    21
+   1   1       173                                                                                    00190000   12    22
+   1   1       174      RC = SHARVGET("SYSTEM","AOM.WTO.")                                            00200005   12    23
+   1   1       175      msgid = AOM.Wto.MsgPrefix                                                     00210000   12    24
+   1   1       176                                                                                    00220000   12    25
+   1   1       177      Select                                                                        00230005   12    26
+   1   1   1   178         When activity = 'START SUCCESS' Then msgid = msgid'403I'                   00240005   12    27
+   1   1   1   179         When activity = 'START FAILURE' Then msgid = msgid'403E'                   00250005   12    28
+   1   1   1   180         When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'                   00260005   12    29
+   1   1   1   181         When activity = 'STOP FAILURE'  Then msgid = msgid'404E'                   00270005   12    30
+   1   1   1   182         When activity = 'EVENT START'   Then msgid = msgid'403I'                   00280005   12    31
+   1   1   1   183         When activity = 'EVENT STOP'    Then msgid = msgid'404I'                   00290005   12    32
+   1   1   1   184         When activity = 'BAD'           Then msgid = ''                            00300005   12    33
+   1   1   1   185         Otherwise                                                                  00310005   12    34
+   1   1   2   186         msgid = ''                                                                 00320005   12    35
+   1   1       187         End                                                                        00330005   12    36
+   1   1       188                                                                                    00340005   12    37
+   1   1       189      If msgid >< '' Then Do                                                        00350005   12    38
+   2   2       190         msgtext = 'RCFEVENT' Src.Resource activity                                 00360005   12    39
+   2   2       191         Say msgid"  "msgtext                                                       00370005   12    40
+   2   2       192         "WTO ' "msgtext"'",                                                        00380005   12    41
+   2   2       193              "MSGID("msgid")",                                                     00390005   12    42
+   2   2       194              "ROUT("AOM.Wto.Rout")",                                               00400005   12    43
+   2   2       195              "DESC("AOM.Wto.Desc")"                                                00410005   12    44
+   2   1       196         End                                                                        00420005   12    45
+   1   1       197                                                                                    00430005   12    46
+   1   1       198       Do  /* Placebo */                                                            00440005   12    47
+   1   1       199         End                                                                        00025605         76
+   1           200      End                                                                           00025705         77
+               201   Exit                                                                             00025805         78
+               202                                                                                    00025903         79
+               203                                                                                    00026003         80
+               204   ArchiveSystemLog:                                                                00026103         81
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               205                                                                                    00026203         82
+               206      /*                                                                            00026303         83
+               207      */                                                                            00026403         84
+               208      Parse Arg age                                                                 00026505         85
+               209                                                                                    00026603         86
+               210      jnr = 0                                                                       00026703         87
+               211   /* global = GetJES3Global()*/                                                    00026811         88
+               212      global = RXJES3GM()                                                           00026911         89
+               213      If global >< "" Then Do                                                       00027011         90
+   1   1       214         jobno = GetSyslogOnGlobal(global)                                          00027111         91
+   1   1       215         If jobno = 0 Then Do                                                       00027211         92
+   2   2       216            Call INFO "Exec" Src.Exec "Job SYSLOG not found on JES3 global"         00027311         93
+   2   2       217            Exit 4                                                                  00027411         94
+   2   1       218            End                                                                     00027511         95
+   1   1       219         Else Do                                                                    00027611         96
+   2   2       220            jnr = max(jnr, RequeueSyslogDataSet(jobno age))                         00027711         97
+   2   1       221            End                                                                     00027811         98
+   1   1       222         jnr = max(jnr, RequeueSyslogOnOutserv(age))                                00027911         99
+   1   1       223                                                                                    00028011        100
+   1   1       224         If jnr > 0 Then Call StartLWTR                                             00028111        101
+   1           225         End                                                                        00028211        102
+               226      Else Do                                                                       00028311        103
+   1   1       227         /* Jes3 was not init */                                                    00028411        104
+   1           228         End                                                                        00028511        105
+               229      Return                                                                        00028805        106
+               230                                                                                    00028903        107
+               231                                                                                    00029000        108
+               232   StartLWTR:                                                                       00032903        109
+               233                                                                                    00033000        110
+               234      Call LWTR('START')                                                            00033105        111
+               235      "TRAP DEL("Src.TrapId"IEF176I)"                                               00033207        112
+               236      "TRAP ADD("Src.TrapId"IEF176I)",                                              00033307        113
+               237       "WTO('IEF176I WTR * WAITING FOR WORK, CLASS=L, DEST=LOCAL')",                00033403        114
+               238       "JOBNAME(LWTR)",                                                             00033503        115
+               239       "ACTION('EX "Src.Exec"')",                                                   00033603        116
+               240       "ENABLE"                                                                     00033703        117
+               241      Return                                                                        00033905        118
+               242                                                                                    00034003        119
+               243                                                                                    00034103        120
+               244   GetJES3Global: Procedure expose Src.                                             00034209        121
+               245                                                                                    00034303        122
+               246      /*                                                                            00034403        123
+               247         *I,D,D=(SY1,SY2,SY3,SY4)                                                   00034503        124
+               248          IAT8562 SY1                          IS A LOCAL                           00034603        125
+               249          IAT8562 SY2                          IS THE GLOBAL                        00034703        126
+               250          IAT8562 SY3                          IS A LOCAL                           00034803        127
+               251          IAT8562 SY4                          IS A LOCAL                           00034903        128
+               252      */                                                                            00035003        129
+               253                                                                                    00035103        130
+               254      RC = REDIRECT("line.", "*")                                                   00035205        131
+               255      "OPER '*I,D,D=(SY1,SY2,SY3,SY4)' RESP timeout(3)"                             00035310        132
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               256      Do l = 1 to line.0 by 1                                                       00035405        133
+       1       257         Parse Var line.l "IAT8562" main "IS" . type .                              00035505        134
+       1       258         If type = "GLOBAL" Then Return strip(main)                                 00035605        135
+               259         End                                                                        00035705        136
+               260                                                                                    00035800        137
+               261      Call INFO "Exec" Src.Exec "cannot find JES3 global"                           00035905        138
+               262      Do l = 1 to line.0                                                            00036009        139
+       1       263         Say line.l                                                                 00036109        140
+               264         End                                                                        00036309        141
+               265                                                                                    00036409        142
+               266      Exit                                                                          00036505        143
+               267                                                                                    00036600        144
+               268                                                                                    00036700        145
+               269   GetSyslogOnGlobal: Procedure                                                     00036805        146
+               270                                                                                    00036900        147
+               271      /*                                                                            00037000        148
+               272         *I,J=SYSLOG                                                                00037100        149
+               273          IAT8674 JOB SYSLOG   (JOB08466) P=15 CL=A   MAIN(EXECUTING-SY2)           00037200        150
+               274          IAT8674 JOB SYSLOG   (JOB00592) P=15 CL=A   MAIN(EXECUTING-SY4)           00037300        151
+               275          IAT8674 JOB SYSLOG   (JOB07165) P=15 CL=A   OUTSERV(PENDING WTR)          00037400        152
+               276          IAT8674 JOB SYSLOG   (JOB08525) P=15 CL=A   MAIN(EXECUTING-SY1)           00037500        153
+               277          IAT8674 JOB SYSLOG   (JOB08983) P=15 CL=A   MAIN(EXECUTING-SY3)           00037600        154
+               278      */                                                                            00037700        155
+               279                                                                                    00037800        156
+               280      Parse Arg global                                                              00037905        157
+               281                                                                                    00038000        158
+               282      RC = REDIRECT("line.", "*")                                                   00038105        159
+               283      "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"                                          00038200        160
+               284      Do l = 1 to line.0 by 1                                                       00038305        161
+       1       285         Parse Var line.l "IAT8674 JOB SYSLOG" "(JOB" jobno ")" . "MAIN(",          00038405        162
+       1       286                          status "-" main ")"                                       00038500        163
+       1       287         If main = global Then Return jobno                                         00038605        164
+               288         End                                                                        00038705        165
+               289                                                                                    00038800        166
+               290      Return 0                                                                      00038905        167
+               291                                                                                    00039000        168
+               292                                                                                    00039100        169
+               293   RequeueSyslogOnOutserv: Procedure                                                00039205        170
+               294                                                                                    00039300        171
+               295      /*                                                                            00039400        172
+               296         *I,J=SYSLOG                                                                00039500        173
+               297          IAT8674 JOB SYSLOG   (JOB08466) P=15 CL=A   MAIN(EXECUTING-SY2)           00039600        174
+               298          IAT8674 JOB SYSLOG   (JOB00592) P=15 CL=A   MAIN(EXECUTING-SY4)           00039700        175
+               299          IAT8674 JOB SYSLOG   (JOB07165) P=15 CL=A   OUTSERV(PENDING WTR)          00039800        176
+               300          IAT8674 JOB SYSLOG   (JOB08525) P=15 CL=A   MAIN(EXECUTING-SY1)           00039900        177
+               301          IAT8674 JOB SYSLOG   (JOB08983) P=15 CL=A   MAIN(EXECUTING-SY3)           00040000        178
+               302      */                                                                            00040100        179
+               303                                                                                    00040200        180
+               304      Parse Arg age                                                                 00040305        181
+               305                                                                                    00040400        182
+               306      req = 0                                                                       00040500        183
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               307      RC = REDIRECT("line.", "*")                                                   00040605        184
+               308      "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"                                          00040700        185
+               309      Do l = 1 to line.0 by 1                                                       00040805        186
+       1       310         Parse Var line.l "IAT8674 JOB SYSLOG" "(JOB" jobno ")" . ,                 00040905        187
+       1       311                          "OUTSERV(" status ")" .                                   00041000        188
+       1       312         If status = "PENDING WTR" Then Do                                          00041105        189
+   1   2       313            req = max(req, RequeueSyslogDataSet(jobno age))                         00041205        190
+   1   1       314            End                                                                     00041305        191
+               315         End                                                                        00041405        192
+               316                                                                                    00041500        193
+               317      Return req                                                                    00041605        194
+               318                                                                                    00041700        195
+               319                                                                                    00041800        196
+               320   RequeueSyslogDataSet: Procedure                                                  00041905        197
+               321                                                                                    00042000        198
+               322      /*                                                                            00042100        199
+               323         *F,U,J=7165,AGE=13D,ND=LOCAL                                               00042200        200
+               324          IAT8122 CHANGED JOB SYSLOG   (JOB07165)                                   00042300        201
+               325          IAT8119 NUMBER OF JOBS MODIFIED : 1                                       00042400        202
+               326                                                                                    00042500        203
+               327         *F,U,J=7165,AGE=15D,ND=LOCAL                                               00042600        204
+               328          IAT8121 NO OUTPUT FOR SELECTED OPTIONS, OSE NOT FOUND                     00042700        205
+               329      */                                                                            00042800        206
+               330                                                                                    00042900        207
+               331      Parse Arg jobno age                                                           00043005        208
+               332                                                                                    00043100        209
+               333      RC = REDIRECT("line.", "*")                                                   00043205        210
+               334      "OPER '*F,U,J="jobno",AGE="age",ND=LOCAL' RESP TIMEOUT(5)"                    00043300        211
+               335      Do l = 1 to line.0 by 1                                                       00043405        212
+       1       336         Parse Var line.l msgid text                                                00043505        213
+       1       337         Select                                                                     00043605        214
+       1   1   338            When msgid = "IAT8119" Then Do                                          00043705        215
+       2   2   339               Parse Var line.l "IAT8119 NUMBER OF JOBS MODIFIED :" jnr             00043805        216
+       2   2   340               Return jnr                                                           00043905        217
+       1   2   341               End                                                                  00044005        218
+       1   1   342            When msgid = "IAT8121" Then Return 0                                    00044105        219
+       1   1   343            Otherwise                                                               00044205        220
+       1       344            End                                                                     00044305        221
+               345         End                                                                        00044405        222
+               346                                                                                    00044500        223
+               347      Return 0                                                                      00044605        224
+               348                                                                                    00048000        225
+               349   /*%INCLUDE AO$ERROR */                                                           00049000        226
+               350   /*         AO$ERROR - Exception handling routine. */                             00010008   13     1
+               351   /*                                                                               00020007   13     2
+               352      This is the default Error Routine for all user writen EXECS                   00030007   13     3
+               353   */                                                                               00040007   13     4
+               354   /* ------------------------------------------------------------------ */         00050007   13     5
+               355   HandleException:                                                                 00060007   13     6
+               356                                                                                    00070014   13     7
+               357     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   13     8
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               358     $Current.$TraceOpt = trace('O')                                                00080024   13     9
+               359     Parse source . $Mode $ModN .                                                   00090024   13    10
+               360     $ModN = "++ "$ModN":"                                                          00100024   13    11
+               361                                                                                    00110007   13    12
+               362     Drop $Type $Description $Location $Source                                      00120025   13    13
+               363     $Condition.           = ""                                                     00130024   13    14
+               364     $Condition.$Type      = condition("c")                                         00140024   13    15
+               365     $Condition.$Description = condition("d")                                       00150024   13    16
+               366     $Condition.$State     = condition("s")                                         00160024   13    17
+               367     $Condition.$Location  = SIGL                                                   00170024   13    18
+               368     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   13    19
+               369     FF = 'ff'x                                                                     00190016   13    20
+               370                                                                                    00200007   13    21
+               371     pad = 16   /* Pad size */                                                      00210007   13    22
+               372     pc  = "."  /* Pad character */                                                 00220007   13    23
+               373                                                                                    00230007   13    24
+               374     Do i = 4 To 5                                                                  00230226   13    25
+       1       375        $Line = sourceline(i)                                                       00230326   13    26
+       1       376        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   13    27
+   1   2       377           $Version = subword($Line,3,3)                                            00230526   13    28
+   1   2       378           Leave                                                                    00230726   13    29
+   1   1       379           End                                                                      00230826   13    30
+               380        End                                                                         00230926   13    31
+               381                                                                                    00231026   13    32
+               382     Say $ModN left("Version",pad,pc) $Version                                      00231426   13    33
+               383     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   13    34
+               384     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   13    35
+               385     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   13    36
+               386     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   13    37
+               387     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   13    38
+               388     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   13    39
+               389     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   13    40
+               390                                                                                    00300016   13    41
+               391     Select                                                                         00310007   13    42
+           1   392        When $Condition.$Type = "ERROR",                                            00320024   13    43
+           1   393           ! $Condition.$Type = "FAILURE",                                          00330024   13    44
+           1   394        Then Do                                                                     00340024   13    45
+       1   2   395           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   13    46
+       1   2   396           Say $ModN left("Return Code",pad,pc) RC                                  00360024   13    47
+           2   397           End                                                                      00370014   13    48
+           2   398                                                                                    00380014   13    49
+           1   399        When $Condition.$Type = "HALT",                                             00390024   13    50
+           1   400        Then Do                                                                     00400024   13    51
+       1   2   401           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   13    52
+           2   402           End                                                                      00420014   13    53
+           2   403                                                                                    00430014   13    54
+           1   404        When $Condition.$Type = "SYNTAX",                                           00440024   13    55
+           1   405        Then Do                                                                     00450024   13    56
+       1   2   406           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   13    57
+       1   2   407           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   13    58
+           2   408           End                                                                      00480014   13    59
+1===> Source Listing                              AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           2   409                                                                                    00490014   13    60
+           1   410        When $Condition.$Type = "NOVALUE",                                          00500024   13    61
+           1   411        Then Do                                                                     00510024   13    62
+       1   2   412           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   13    63
+           2   413           End                                                                      00530014   13    64
+           2   414                                                                                    00540014   13    65
+           1   415        Otherwise Do                                                                00550024   13    66
+       1   2   416           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   13    67
+       1   2   417                                                                                    00570014   13    68
+       1   2   418           If symbol("RC") = "VAR",                                                 00580014   13    69
+       1   2   419           Then Do                                                                  00590024   13    70
+   1   2   2   420              Say $ModN left("Return Code",pad,pc) RC                               00600024   13    71
+   1   1   2   421              End                                                                   00610016   13    72
+           2   422           End                                                                      00620014   13    73
+               423        End /* select */                                                            00630014   13    74
+               424                                                                                    00640007   13    75
+               425     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   13    76
+               426     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   13    77
+               427     Return 16                                                                      00670014   13    78
+               428                                                                                    00680014   13    79
+               429   /* End of  AO$ERROR                                                */            00690011   13    80
+               430                                                                                    00050000        227
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   11
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ARCHIVESYSTEMLOG               LABEL     102(c) 142(c) 204(d)
+ ARG                            BUILT-IN   77(f)  79(f)  80(f)
+ CONDITION                      BUILT-IN  364(f) 365(f) 366(f)
+ COPIES                         BUILT-IN   48(f)
+ DATE                           BUILT-IN  357(f)
+ ERRORTEXT                      BUILT-IN  407(f)
+ GETJES3GLOBAL                  LABEL     244(d)
+ GETSYSLOGONGLOBAL              LABEL     214(f) 269(d)
+ GLBVGET                        EXT RTN    92(c)  95(f)
+ HANDLEEXCEPTION                LABEL      10(S)  14(S)  18(S)  22(S) 355(d)
+ INFO                           EXT RTN   216(c) 261(c)
+ LEFT                           BUILT-IN   37(f)  45(f)  46(f)  53(f)  73(f) 382(f) 383(f) 384(f) 385(f) 386(f) 387(f)
+                                          388(f) 389(f) 395(f) 396(f) 401(f) 406(f) 407(f) 412(f) 416(f) 420(f)
+ LWTR                           EXT RTN   107(c) 234(c)
+ MAX                            BUILT-IN  220(f) 222(f) 313(f)
+ OVERLAY                        BUILT-IN   52(f)
+ POS                            BUILT-IN   51(f) 376(f)
+ REDIRECT                       EXT RTN   254(f) 282(f) 307(f) 333(f)
+ REQUEUESYSLOGDATASET           LABEL     220(f) 313(f) 320(d)
+ REQUEUESYSLOGONOUTSERV         LABEL     222(f) 293(d)
+ RXJES3GM                       EXT RTN   212(f)
+ SHARVGET                       EXT RTN    42(f)  43(f) 164(f) 174(f)
+ SOURCELINE                     BUILT-IN   50(f) 368(f) 375(f)
+ SPACE                          BUILT-IN   80(f)  89(f)
+ STARTLWTR                      LABEL     145(c) 224(c) 232(d)
+ STRIP                          BUILT-IN   37(f)  73(f) 258(f) 368(f)
+ SUBWORD                        BUILT-IN   52(f) 377(f)
+ SYMBOL                         BUILT-IN   44(f) 418(f)
+ SYSVGET                        EXT RTN    91(c)
+ TIME                           BUILT-IN  357(f)
+ TRACE                          BUILT-IN   59(f) 358(f) 425(f)
+ TRANSLATE                      BUILT-IN   45(f)  46(f) 357(f)
+ VALUE                          BUILT-IN   45(f)
+ VERIFY                         BUILT-IN  137(f) 138(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    78     88    136    184    186    189    213    363   
+ ' '                            LIT STR    52     52   
+ '  '                           LIT STR   191    357   
+ ' EXEC'                        LIT STR   162   
+ '.'                            LIT STR    88    372   
+ '.TraceOpt'                    LIT STR    43     44     45   
+ '(JOB'                         LIT STR   285    310   
+ '++ '                          LIT STR   360   
+ '*'                            LIT STR   254    282    307    333   
+ '*)'                           LIT STR   118   
+ ')'                            LIT STR   168    169    193    194    195    285    286    310    311   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   12
+ Item                           Attribute Line References
+  
+ '-'                            LIT STR    48    286   
+ '---- Start of'                LIT STR    57   
+ '/*%Copyright'                 LIT STR    51    376   
+ ','                            LIT STR   407   
+ ',AGE='                        LIT STR   334   
+ ',ND=LOCAL'' RESP TIMEOUT(5)'  LIT STR   334   
+ ':'                            LIT STR   360   
+ 'õ'                            LIT STR    37     73   
+ ''''                           LIT STR   166    192   
+ ''')'                          LIT STR   129    239   
+ 'c'                            LIT STR   364   
+ 'cannot find JES3 global'      LIT STR   261   
+ 'd'                            LIT STR   365   
+ 'does not support activity'    LIT STR   162    165   
+ 'line.'                        LIT STR   254    282    307    333   
+ 's'                            LIT STR   366   
+ 't'                            LIT STR   368   
+ 'ACTION(''EX '                 LIT STR   129    239   
+ 'ACTION(''OPER ''''W L'''''')' LIT STR   123   
+ 'AFHOST'                       LIT STR    40   
+ 'AOM.Exec.'                    LIT STR    43     44     45   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    42   
+ 'AOM.WTO.'                     LIT STR   164    174   
+ 'AOREPID'                      LIT STR    95   
+ 'AOSYSID'                      LIT STR    91   
+ 'AOTEXT'                       LIT STR    92   
+ 'AOTTYPE'                      LIT STR    92   
+ 'BAD'                          LIT STR   161    184   
+ 'Check method'                 LIT STR   384   
+ 'CMD'                          LIT STR   114   
+ 'D'                            LIT STR   137   
+ 'Description'                  LIT STR   416   
+ 'DESC('                        LIT STR   169    195   
+ 'Error text'                   LIT STR   406   
+ 'Exception condition detected. LIT STR   384   
+ '                              
+ 'Exception state'              LIT STR   386   
+ 'Exception type'               LIT STR   385   
+ 'Exec'                         LIT STR   216    261   
+ 'ENABLE'                       LIT STR   124    130    240   
+ 'ERROR'                        LIT STR   392    426   
+ 'EVENT START'                  LIT STR   157    182   
+ 'EVENT STOP'                   LIT STR   158    183   
+ 'Failed cmd'                   LIT STR   395   
+ 'FAILURE'                      LIT STR   393   
+ 'FUNCTION'                     LIT STR   426   
+ 'GLOBAL'                       LIT STR   258   
+ 'Halt reqst'                   LIT STR   401   
+ 'HALT'                         LIT STR   399   
+ 'Invocation Mode'              LIT STR   383   
+ 'IAT8119'                      LIT STR   338   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   13
+ Item                           Attribute Line References
+  
+ 'IAT8119 NUMBER OF JOBS MODIFI LIT STR   339   
+ ED :'                          
+ 'IAT8121'                      LIT STR   342   
+ 'IAT8562'                      LIT STR   257   
+ 'IAT8674 JOB SYSLOG'           LIT STR   285    310   
+ 'IEE043I'                      LIT STR   100   
+ 'IEE043I)'                     LIT STR   126   
+ 'IEF176I'                      LIT STR   106   
+ 'IEF176I)'                     LIT STR   108    235    236   
+ 'INIT'                         LIT STR   117   
+ 'INTERVAL(24:00:00)'           LIT STR   121   
+ 'IS'                           LIT STR   257   
+ 'Job SYSLOG not found on JES3  LIT STR   216   
+ global'                        
+ 'JOBNAME(LWTR)'                LIT STR   238   
+ 'L'                            LIT STR   357   
+ 'MAIN('                        LIT STR   285   
+ 'MSGID('                       LIT STR   167    193   
+ 'NOLOG'                        LIT STR   122    128   
+ 'NOVALUE'                      LIT STR   410   
+ 'O'                            LIT STR    47    358   
+ 'Off'                          LIT STR    41   
+ 'OPER ''*F,U,J='               LIT STR   334   
+ 'OPER ''*I,D,D=(SY1,SY2,SY3,SY LIT STR   255   
+ 4)'' RESP timeout(3)'          
+ 'OPER ''*I,J=SYSLOG'' RESP TIM LIT STR   283    308   
+ EOUT(5)'                       
+ 'OUTSERV('                     LIT STR   311   
+ 'PENDING WTR'                  LIT STR   312   
+ 'Return Code'                  LIT STR   396    420   
+ 'RC'                           LIT STR   418   
+ 'RCFEVENT'                     LIT STR   190   
+ 'REXX error'                   LIT STR   407   
+ 'ROUT('                        LIT STR   168    194   
+ 'S'                            LIT STR   357   
+ 'Source'                       LIT STR   389   
+ 'Source line #'                LIT STR   388   
+ 'START'                        LIT STR   133    234   
+ 'START FAILURE'                LIT STR   154    179   
+ 'START LWTR'                   LIT STR   144   
+ 'START SUCCESS'                LIT STR   153    178   
+ 'STOP'                         LIT STR   107    147   
+ 'STOP FAILURE'                 LIT STR   156    181   
+ 'STOP SUCCESS'                 LIT STR   155    180   
+ 'SYNTAX'                       LIT STR   404   
+ 'SYSTEM'                       LIT STR    42     43    164    174   
+ 'Time of Error'                LIT STR   387   
+ 'TOD'                          LIT STR   115   
+ 'TOD(24:00:00)'                LIT STR   120   
+ 'TRAP ADD('                    LIT STR   119    126    236   
+ 'TRAP DEL('                    LIT STR   108    118    148    235   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   14
+ Item                           Attribute Line References
+  
+ 'Variable'                     LIT STR   412   
+ 'Version'                      LIT STR    51    376    382   
+ 'VAR'                          LIT STR    44    418   
+ 'WRITELOG)'                    LIT STR   119    148   
+ 'WTO'                          LIT STR    94   
+ 'WTO '' '                      LIT STR   192   
+ 'WTO '' EXEC'                  LIT STR   165   
+ 'WTO(''IEE043I *'')'           LIT STR   127   
+ 'WTO(''IEF176I WTR * WAITING F LIT STR   237   
+ OR WORK, CLASS=L, DEST=LOCAL'' 
+ )'                             
+ 0                              NUMBER     51    137    138    210    215    224    256    262    284    290    306   
+                                          309    335    342    347    376   
+ '0000)'                        LIT STR   167   
+ 1                              NUMBER     45     46     49     77     79    256    256    262    284    284    309   
+                                          309    335    335   
+ '1234.56.78'                   LIT STR   357   
+ '12345678'                     LIT STR   357   
+ '1234567890'                   LIT STR   137   
+ '1234567890D'                  LIT STR   138   
+ 16                             NUMBER     52    371    427   
+ 2                              NUMBER     52   
+ 3                              NUMBER    377    377   
+ 4                              NUMBER     52    217    374   
+ '403E'                         LIT STR   179   
+ '403I'                         LIT STR   178    182   
+ '404E'                         LIT STR   181   
+ '404I'                         LIT STR   180    183   
+ 5                              NUMBER     49    374   
+ 67                             NUMBER     48     53   
+ '7D'                           LIT STR   101    136    140   
+ 8                              NUMBER     37     73   
+ 'FF'X                          HEX STR   369   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  362(d) 365    395    401    406    412    416   
+ $LINE                          SIMP VAR   50(s)  51     52    375(s) 376    377   
+ $LOCATION                      SIMPV+++  362(d) 367    388   
+ $MODE                          SIMP VAR  359(s) 383    426   
+ $MODN                          SIMP VAR  359(s) 360(s) 360    382    383    384    385    386    387    388    389   
+                                          395    396    401    406    407    412    416    420   
+ $SOURCE                        SIMPV+++  362(d) 368    389   
+ $STATE                         SIMPV+++  366    386   
+ $TIME                          SIMP VAR  357(s) 387   
+ $TR                            SIMP VAR   45(s)  46(s)  47     59   
+ $TRACEOPT                      SIMPV+++  358    425    425   
+ $TYPE                          SIMPV+++  362(d) 364    385    392    393    399    404    410   
+ $VERSION                       SIMP VAR   48(s)  52(s)  52     53(s)  53     57    377(s) 382   
+ ACTIVITY                       SIMP VAR   89(s) 117    133    144    147    153    154    155    156    157    158   
+                                          160    161(s) 178    179    180    181    182    183    184    190   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   15
+ Item                           Attribute Line References
+  
+ AGE                            SIMP VAR  101(s) 102    136(s) 137(s) 138(s) 140(s) 142    208(s) 220    222    304(s)
+                                          313    331(s) 334   
+ AOTEXT                         SIMPV+++   95     96   
+ AOTTYPE                        SIMPV+++   94    114    115   
+ ARG                            SIMP VAR   78(s)  80(s)  80     83(s)  86   
+ ARG1                           SIMP VAR   86(s)  89   
+ ARG2                           SIMP VAR   86(s)  88     88(s)  89   
+ ARG3                           SIMP VAR   86(s) 134   
+ ASIDNAME                       SIMPV+++   33     69   
+ BADEVENT                       SIMPV+++  160    163    166   
+ CMD                            SIMPV+++   32     68   
+ DAYS                           SIMP VAR  134(s) 136    137    137    138    138   
+ DD                             SIMPV+++   32     68   
+ DESC                           SIMPV+++  169    195   
+ DSN                            SIMPV+++   32     68   
+ ENV                            SIMPV+++   31     67   
+ EXEC                           SIMPV+++   31     34     41     43     44     45     46     57     67     70    129   
+                                          162    165    216    239    261   
+ FF                             SIMP VAR  369(s)
+ GLOBAL                         SIMP VAR  212(s) 213    214    280(s) 287   
+ GLOBALEXEC                     SIMPV+++   41     46   
+ HOSTCMD                        SIMPV+++   32     40     68   
+ I                              SIMP VAR   49(s)  50     79(s)  80    374(s) 375   
+ JNR                            SIMP VAR  210(s) 220(s) 220    222(s) 222    224    339(s) 340   
+ JOBNO                          SIMP VAR  214(s) 215    220    285(s) 287    310(s) 313    331(s) 334   
+ L                              SIMP VAR  256(s) 257    262(s) 263    284(s) 285    309(s) 310    335(s) 336    339   
+ MAIN                           SIMP VAR  257(s) 258    286(s) 287   
+ MODE                           SIMPV+++   31     67   
+ MSGID                          SIMP VAR   95(s)  96(s) 100    106    175(s) 178(s) 178    179(s) 179    180(s) 180   
+                                          181(s) 181    182(s) 182    183(s) 183    184(s) 186(s) 189    191    193   
+                                          336(s) 338    342   
+ MSGPREFIX                      SIMPV+++  167    175   
+ MSGTEXT                        SIMP VAR  190(s) 191    192   
+ PAD                            SIMP VAR  371(s) 382    383    384    385    386    387    388    389    395    396   
+                                          401    406    407    412    416    420   
+ PC                             SIMP VAR  372(s) 382    383    384    385    386    387    388    389    395    396   
+                                          401    406    407    412    416    420   
+ RC                             SIMP VAR   42(s)  43(s)  59(s) 164(s) 174(s) 254(s) 282(s) 307(s) 333(s) 396    407   
+                                          407    420   
+ REQ                            SIMP VAR  306(s) 313(s) 313    317   
+ RESOURCE                       SIMPV+++   34     37     70     73    190   
+ ROUT                           SIMPV+++  168    194   
+ SIGL                           SIMP VAR  367    368   
+ STATUS                         SIMP VAR  286(s) 311(s) 312   
+ TEXT                           SIMP VAR  336(s)
+ TOKEN                          SIMPV+++   33     69   
+ TRACEOPT                       SIMPV+++   41     46   
+ TRAPID                         SIMPV+++   37     73    108    118    119    126    148    235    236   
+ TYPE                           SIMP VAR  257(s) 258   
+ WTO                            SIMPV+++  167    168    169    175    194    195   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   16
+ Item                           Attribute Line References
+  
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      363(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  365(s) 395    401    406    412    416   
+   $CONDITION.$LOCATION         COMP VAR  367(s) 388   
+   $CONDITION.$SOURCE           COMP VAR  368(s) 389   
+   $CONDITION.$STATE            COMP VAR  366(s) 386   
+   $CONDITION.$TYPE             COMP VAR  364(s) 385    392    393    399    404    410   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  358(s) 425(s) 425   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   41(s)  46   
+   AOM.WTO.DESC                 COMP VAR  169    195   
+   AOM.WTO.MSGPREFIX            COMP VAR  167    175   
+   AOM.WTO.ROUT                 COMP VAR  168    194   
+ LINE.                          STEM     
+   LINE.L                       COMP VAR  257    263    285    310    336    339   
+   LINE.0                       COMP VAR  256    262    284    309    335   
+ SRC.                           STEM      244(e)
+   SRC.ASIDNAME                 COMP VAR   33(s)  69(s)
+   SRC.BADEVENT                 COMP VAR  160(s) 163    166   
+   SRC.CMD                      COMP VAR   32(s)  68(s)
+   SRC.DD                       COMP VAR   32(s)  68(s)
+   SRC.DSN                      COMP VAR   32(s)  68(s)
+   SRC.ENV                      COMP VAR   31(s)  67(s)
+   SRC.EXEC                     COMP VAR   31(s)  34     43     44     45     57     67(s)  70    129    162    165   
+                                          216    239    261   
+   SRC.HOSTCMD                  COMP VAR   32(s)  40     68(s)
+   SRC.MODE                     COMP VAR   31(s)  67(s)
+   SRC.RESOURCE                 COMP VAR   34(s)  37     70(s)  73    190   
+   SRC.TOKEN                    COMP VAR   33(s)  69(s)
+   SRC.TRAPID                   COMP VAR   37(s)  73(s) 108    118    119    126    148    235    236   
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   108            "TRAP DEL("Src.TrapId"IEF176I)"                                         00020907         32
+   1   2   2   118            "TRAP DEL("Src.TrapId"*)"                                               00021907         42
+   1   2   2   119            "TRAP ADD("Src.TrapId"WRITELOG)",                                       00022007         43
+   1   2   2   120             "TOD(24:00:00)",                                                       00022100         44
+   1   2   2   121             "INTERVAL(24:00:00)",                                                  00022200         45
+   1   2   2   122             "NOLOG",                                                               00022300         46
+   1   2   2   123             "ACTION('OPER ''W L''')",                                              00022400         47
+   1   2   2   124             "ENABLE"                                                               00022500         48
+   1   2   2   126            "TRAP ADD("Src.TrapId"IEE043I)",                                        00022807         50
+   1   2   2   127             "WTO('IEE043I *')",                                                    00022900         51
+   1   2   2   128             "NOLOG",                                                               00023200         52
+   1   2   2   129             "ACTION('EX "Src.Exec"')",                                             00023301         53
+   1   2   2   130             "ENABLE"                                                               00023400         54
+   1   2   2   148            "TRAP DEL("Src.TrapId"WRITELOG)"                                        00025207         72
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   17
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   4   165            "WTO ' EXEC" Src.Exec "does not support activity",                      00120009   12    14
+   1   1   4   166                  Src.BadEvent"'",                                                  00121009   12    15
+   1   1   4   167                 "MSGID("AOM.Wto.MsgPrefix"0000)",                                  00130004   12    16
+   1   1   4   168                 "ROUT("AOM.Wto.Rout")",                                            00140004   12    17
+   1   1   4   169                 "DESC("AOM.Wto.Desc")"                                             00150004   12    18
+   2   2       192         "WTO ' "msgtext"'",                                                        00380005   12    41
+   2   2       193              "MSGID("msgid")",                                                     00390005   12    42
+   2   2       194              "ROUT("AOM.Wto.Rout")",                                               00400005   12    43
+   2   2       195              "DESC("AOM.Wto.Desc")"                                                00410005   12    44
+               235      "TRAP DEL("Src.TrapId"IEF176I)"                                               00033207        112
+               236      "TRAP ADD("Src.TrapId"IEF176I)",                                              00033307        113
+               237       "WTO('IEF176I WTR * WAITING FOR WORK, CLASS=L, DEST=LOCAL')",                00033403        114
+               238       "JOBNAME(LWTR)",                                                             00033503        115
+               239       "ACTION('EX "Src.Exec"')",                                                   00033603        116
+               240       "ENABLE"                                                                     00033703        117
+               255      "OPER '*I,D,D=(SY1,SY2,SY3,SY4)' RESP timeout(3)"                             00035310        132
+               283      "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"                                          00038200        160
+               308      "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"                                          00040700        185
+               334      "OPER '*F,U,J="jobno",AGE="age",ND=LOCAL' RESP TIMEOUT(5)"                    00043300        211
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+                91   Call SYSVGET 'AOSYSID'                                                           00009705         15
+                          !
+                92   Call GLBVGET 'AOTTYPE', 'AOTEXT'                                                 00009808         16
+                          !
+   1   1        95      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .                         00011105         19
+                           !
+   1   2   2   102            Call ArchiveSystemLog(age)                                              00020305         26
+                                   !
+   1   2   2   107            Call LWTR ('STOP')                                                      00020805         31
+                                   !
+   1   2   2   108            "TRAP DEL("Src.TrapId"IEF176I)"                                         00020907         32
+                              !
+   1   2   2   118            "TRAP DEL("Src.TrapId"*)"                                               00021907         42
+                              !
+   1   2   2   119            "TRAP ADD("Src.TrapId"WRITELOG)",                                       00022007         43
+                              !
+   1   2   2   126            "TRAP ADD("Src.TrapId"IEE043I)",                                        00022807         50
+                              !
+   1   2   2   142            Call ArchiveSystemLog(age)                                              00024605         66
+                                   !
+   1   2   2   145            Call StartLWTR                                                          00024905         69
+                                   !
+   1   2   2   148            "TRAP DEL("Src.TrapId"WRITELOG)"                                        00025207         72
+                              !
+   1   1   4   164            RC = SHARVGET("SYSTEM","AOM.WTO.")                                      00110005   12    13
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   18
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                   !
+   1   1   4   165            "WTO ' EXEC" Src.Exec "does not support activity",                      00120009   12    14
+                              !
+   1   1       174      RC = SHARVGET("SYSTEM","AOM.WTO.")                                            00200005   12    23
+                             !
+   2   2       192         "WTO ' "msgtext"'",                                                        00380005   12    41
+                           !
+               204   ArchiveSystemLog:                                                                00026103         81
+                     !
+               212      global = RXJES3GM()                                                           00026911         89
+                                 !
+   1   1       214         jobno = GetSyslogOnGlobal(global)                                          00027111         91
+                                   !
+   2   2       216            Call INFO "Exec" Src.Exec "Job SYSLOG not found on JES3 global"         00027311         93
+                                   !
+   2   2       220            jnr = max(jnr, RequeueSyslogDataSet(jobno age))                         00027711         97
+                                             !
+   1   1       222         jnr = max(jnr, RequeueSyslogOnOutserv(age))                                00027911         99
+                                          !
+   1   1       224         If jnr > 0 Then Call StartLWTR                                             00028111        101
+                                                !
+               232   StartLWTR:                                                                       00032903        109
+                     !
+               234      Call LWTR('START')                                                            00033105        111
+                             !
+               235      "TRAP DEL("Src.TrapId"IEF176I)"                                               00033207        112
+                        !
+               236      "TRAP ADD("Src.TrapId"IEF176I)",                                              00033307        113
+                        !
+               254      RC = REDIRECT("line.", "*")                                                   00035205        131
+                             !
+               255      "OPER '*I,D,D=(SY1,SY2,SY3,SY4)' RESP timeout(3)"                             00035310        132
+                        !
+               261      Call INFO "Exec" Src.Exec "cannot find JES3 global"                           00035905        138
+                             !
+               269   GetSyslogOnGlobal: Procedure                                                     00036805        146
+                     !
+               282      RC = REDIRECT("line.", "*")                                                   00038105        159
+                             !
+               283      "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"                                          00038200        160
+                        !
+               293   RequeueSyslogOnOutserv: Procedure                                                00039205        170
+                     !
+               307      RC = REDIRECT("line.", "*")                                                   00040605        184
+                             !
+               308      "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"                                          00040700        185
+                        !
+   1   2       313            req = max(req, RequeueSyslogDataSet(jobno age))                         00041205        190
+                                             !
+               320   RequeueSyslogDataSet: Procedure                                                  00041905        197
+                     !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   19
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               333      RC = REDIRECT("line.", "*")                                                   00043205        210
+                             !
+               334      "OPER '*F,U,J="jobno",AGE="age",ND=LOCAL' RESP TIMEOUT(5)"                    00043300        211
+                        !
+               355   HandleException:                                                                 00060007   13     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(SYSLOG)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 08:26:15       Date: 2008-05-29                    Page:   20
+                                                                                                                         
+  
+ REXX Lines  430
+  
+ Size of compiled program in bytes  37416
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$EVENT)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      13  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  08:26:15

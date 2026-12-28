@@ -1,0 +1,516 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(POVITYPE))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(POVITYPE))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(POVITYPE))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(POVITYPE))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(POVITYPE))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003000          3
+                 4   /*%Copyright Version 01.11  2004.07.26   13:31:01.597303 */                      00003111          4
+                 5   /*                                                                               00004000          5
+                 6                                                                                    00005000          6
+                 7      POVITYPE:                                                                     00006000          7
+                 8                                                                                    00006100          8
+                 9      Enter data on a POVI screen                                                   00006200          9
+                10                                                                                    00006300         10
+                11      Input:                                                                        00006400         11
+                12       arg1      contains                                                           00006500         12
+                13                 'ROW' nn 'COL' nnn                                                 00006611         13
+                14                 'FIELD#' nnn                                                       00006700         14
+                15                 'HOME'                                                             00006800         15
+                16                 'HERE'                                                             00006900         16
+                17                 'CURSOR' (alias for 'HERE')                                        00007000         17
+                18                 (When arg1 is null, the response block is updated)                 00007108         18
+                19       arg2      contains the data                                                  00007200         19
+                20                  'VAR' povivar                                                     00007311         20
+                21                  data                                                              00007400         21
+                22       arg3      contains a valid stack_option                                      00007500         22
+                23                                                                                    00007600         23
+                24      row 1 is the top row, col 1 is the leftmost col                               00007700         24
+                25                                                                                    00007800         25
+                26   */                                                                               00007900         26
+                27                                                                                    00008000         27
+                28   /*%INCLUDE AO$TRACE */                                                           00008100         28
+                29   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    1     1
+                30                         "Exec."execname".TraceOpt"                     */          00020000    1     2
+                31                                                                                    00030000    1     3
+                32   /*%INCLUDE AO$PARSE */                                                           00040000    1     4
+                33   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    2     1
+                34   parse source Src.Env Src.Mode Src.Exec,                                          00020000    2     2
+                35                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    2     3
+                36                Src.Asidname Src.Token                                              00040000    2     4
+                37   Src.Resource = Src.Exec                                                          00050002    2     5
+                38   /*%INCLUDE AO$TRPID */                                                           00051008    2     6
+                39   /*         AO$TRPID - Assign unique Trapid                           */          00010000    3     1
+                40   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    3     2
+                41   /* End of  AO$TRPID                                                  */          00070000    3     3
+                42   /* End of  AO$PARSE                                                  */          00070000    2     7
+                43   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    1     5
+   1   1        44      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    1     6
+   1   1        45      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+   1   1        46      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+   1   1        47      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    1     9
+   1   1        48      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    1    10
+   1   1        49      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    1    11
+   1   1        50      If $TR >< 'O' Then Do                                                         00170112    1    12
+   2   2        51         $Version = copies('-',67)                                                  00170217    1    13
+1===> Source Listing                             AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   2        52         Do i = 1 To 5                                                              00170312    1    14
+   2   3        53            $Line = sourceline(i)                                                   00170512    1    15
+   2   3        54            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    1    16
+   3   4        55               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    1    17
+   3   4        56               $Version = left($Version, 67)                                        00170817    1    18
+   3   4        57               Leave                                                                00170915    1    19
+   3   3        58               End                                                                  00171015    1    20
+   2   2        59            End                                                                     00171115    1    21
+   2   2        60         Say '---- Start of' Src.Exec $Version                                      00171215    1    22
+   2   1        61         End                                                                        00171315    1    23
+   1   1        62      RC = trace($TR)                                                               00171415    1    24
+   1            63      End                                                                           00172006    1    25
+                64   /* End of  AO$TRACE                                                */            00180006    1    26
+                65   /*%INCLUDE AO$PARSE */                                                           00008203         29
+                66   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    4     1
+                67   parse source Src.Env Src.Mode Src.Exec,                                          00020000    4     2
+                68                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    4     3
+                69                Src.Asidname Src.Token                                              00040000    4     4
+                70   Src.Resource = Src.Exec                                                          00050002    4     5
+                71   /*%INCLUDE AO$TRPID */                                                           00051008    4     6
+                72   /*         AO$TRPID - Assign unique Trapid                           */          00010000    5     1
+                73   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    5     2
+                74   /* End of  AO$TRPID                                                  */          00070000    5     3
+                75   /* End of  AO$PARSE                                                  */          00070000    4     7
+                76                                                                                    00009000         30
+                77                                                                                    00010000         31
+                78   Parse Arg Keyword, Data, Option                                                  00190011         32
+                79                                                                                    00200003         33
+                80   StackOption = word(zstack(Src.Mode, Option),1)                                   00210011         34
+                81                                                                                    00220000         35
+                82   Call 'SYSVGET'('AOPOVITG')                                                       00221008         36
+                83                                                                                    00221100         37
+                84   Keyword1 = word(Keyword,1)                                                       00330008         38
+                85   Upper Keyword1                                                                   00340008         39
+                86                                                                                    00350000         40
+                87   Select;                                                                          00360008         41
+           1    88      When Keyword1 = 'ROW'    Then Call TypeRow                                    00370011         42
+           1    89      When substr(Keyword1,1,6) = 'FIELD#' Then Call TypeField                      00380011         43
+           1    90      When Keyword1 = 'HOME'   Then Do                                              00390008         44
+       1   2    91         Keyword  = 'FIELD# 1'                                                      00400008         45
+       1   2    92         Call TypeField                                                             00410011         46
+           2    93         End                                                                        00420008         47
+           1    94      When Keyword1 = 'HERE'   Then Call TypeCursor                                 00430011         48
+           1    95      When Keyword1 = 'CURSOR' Then Call TypeCursor                                 00440011         49
+           1    96      When Keyword1 = ''       Then Nop                                             00450008         50
+           1    97      Otherwise Do                                                                  00460008         51
+       1   2    98         Say 'POVITYPE: Invalid Keyword "'Keyword1'" - terminated '                 00470008         52
+       1   2    99         ExitRC = 8                                                                 00480008         53
+       1   2   100         Signal BadExit                                                             00490008         54
+           2   101         End                                                                        00500008         55
+               102      End                                                                           00510008         56
+1===> Source Listing                             AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103                                                                                    00520000         57
+               104   Call "ZRESPBUF" 0, StackOption, 'LINE'                                           00530008         58
+               105                                                                                    00540000         59
+               106   Return RESULT                                                                    00550009         60
+               107                                                                                    00560000         61
+               108   /***************************************************************/                00570000         62
+               109   BadExit:                                                                         00580008         63
+               110      If StackOption = 'FUNCTION' Then Return ''                                    00590008         64
+               111                                  Else Return ExitRC                                00600008         65
+               112                                                                                    00610000         66
+               113   TypeRow:                                                                         00620011         67
+               114      /* Handle input Keywords like:                      */                        00630011         68
+               115      /*            ROW   rr     COL   cc                 */                        00640011         69
+               116      /*            ROW   rr     COL   cc                 */                        00650011         70
+               117      /* If Keyword VAR is not specified, create a POVI   */                        00660011         71
+               118      /* variable called RrrCccc.                         */                        00670011         72
+               119                                                                                    00680011         73
+               120      Parse Var Keyword .  row Keyword2 col .                                       00690011         74
+               121      /*               ROW rr  COL      ccc         */                              00700011         75
+               122                                                                                    00710011         76
+               123      If translate(Keyword2) <> 'COL' Then Do                                       00730011         77
+   1   1       124         Say 'POVITYPE: Expecting COL Keyword, found:' Keyword2                     00740011         78
+   1   1       125         ExitRC = 8                                                                 00750011         79
+   1   1       126         Signal BadExit                                                             00760011         80
+   1           127         End                                                                        00770011         81
+               128                                                                                    00800011         82
+               129      If 0 = datatype(row,'NUM') Then Do                                            00810011         83
+   1   1       130         Say 'POVITYPE: NonNumeric row number:' row                                 00820011         84
+   1   1       131         ExitRC = 8                                                                 00830011         85
+   1   1       132         Signal BadExit                                                             00840011         86
+   1           133         End                                                                        00850011         87
+               134                                                                                    00860011         88
+               135      If 0 = datatype(col,'NUM') Then Do                                            00870011         89
+   1   1       136         Say 'POVITYPE: NonNumeric col number:' col                                 00880011         90
+   1   1       137         ExitRC = 8                                                                 00890011         91
+   1   1       138         Signal BadExit                                                             00900011         92
+   1           139         End                                                                        00910011         93
+               140                                                                                    00920011         94
+               141      If row > 27 Then mcol = 80                                                    00921011         95
+               142                  Else mcol = 132                                                   00921111         96
+               143      If col > 80 Then mrow = 27                                                    00922011         97
+               144                  Else mrow = 43                                                    00922111         98
+               145                                                                                    00923011         99
+               146      If row < 1 ! row > mrow Then Do                                               00930011        100
+   1   1       147         Say 'POVITYPE: Row must be between 1 and' mrow,                            00940011        101
+   1   1       148             '"'!! row !! '" is invalid'                                            00950011        102
+   1   1       149         ExitRC = 8                                                                 00960011        103
+   1   1       150         Signal BadExit                                                             00970011        104
+   1           151         End                                                                        00980011        105
+               152                                                                                    00990011        106
+               153      If col < 1 ! col > mcol Then Do                                               01000011        107
+1===> Source Listing                             AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       154         Say 'POVITYPE: Col must be between 1 and' mcol,                            01010011        108
+   1   1       155             '"'!! col !! '" is invalid'                                            01020011        109
+   1   1       156         ExitRC = 8                                                                 01030011        110
+   1   1       157         Signal BadExit                                                             01040011        111
+   1           158         End                                                                        01050011        112
+               159                                                                                    01060011        113
+               160      /* the \TYPE cmd uses (0,0) as origin, people use (1,1) */                    01070011        114
+               161      row = right(row-1,2,'0')                                                      01080011        115
+               162      col = right(col-1,3,'0')                                                      01090011        116
+               163                                                                                    01100011        117
+               164      VarName = SetVarName(Data, 'R' !! row !! 'C' !! col)                          01110011        118
+               165      "'"AOPOVITG"õTYPE (" !! row !! col !! ")" !! VarName"'"                       01261011        119
+               166                                                                                    01270011        120
+               167      Return                                                                        01280011        121
+               168                                                                                    01290000        122
+               169                                                                                    01291000        123
+               170   TypeField:                                                                       01300011        124
+               171      /* Handle input Keywords like:                    */                          01310008        125
+               172      /*        FIELD# nn,   Var varname                */                          01320011        126
+               173      /*        FIELD# nn,   data                       */                          01330011        127
+               174      /* If Keyword VAR is not specified, create a POVI */                          01340011        128
+               175      /* variable called FLDnnnnn or FLDMnnnn.          */                          01350011        129
+               176                                                                                    01360000        130
+               177      Parse Upper Var Keyword 'FIELD#' fld .                                        01370011        131
+               178      /*              FIELD#  nn                                */                  01380000        132
+               179      /*              FIELD#nn                                  */                  01390000        133
+               180                                                                                    01400000        134
+               181      If 0 = datatype(fld,'NUM') Then Do                                            01410011        135
+   1   1       182         Say 'POVITYPE: NonNumeric field number:' fld                               01420011        136
+   1   1       183         ExitRC = 8                                                                 01430008        137
+   1   1       184         Signal BadExit                                                             01440008        138
+   1           185         End                                                                        01450008        139
+               186                                                                                    01451000        140
+               187      If fld >= 0 Then VarName = 'FLD' !! right(fld,5,'0')                          01451111        141
+               188                  Else VarName = 'FLDM' !! right(fld*-1,4,'0')                      01451211        142
+               189      VarName = SetVarName(Data, VarName)                                           01452011        143
+               190      "'"AOPOVITG"#TYPE (" !! fld !! ")" !! VarName"'"                              01581011        144
+               191                                                                                    01590000        145
+               192      Return                                                                        01600008        146
+               193                                                                                    01610000        147
+               194                                                                                    01611000        148
+               195   TypeCursor:                                                                      01620011        149
+               196      /* Handle input Keywords like:                    */                          01630011        150
+               197      /*        HERE,        VAR varname                */                          01640011        151
+               198      /*        HERE,        data                       */                          01650011        152
+               199      /*        CURSOR can be specified instead of HERE */                          01660011        153
+               200      /* If Keyword VAR is not specified, create a POVI */                          01670011        154
+               201      /* variable called HERE                           */                          01680011        155
+               202                                                                                    01690011        156
+               203      VarName = SetVarName(Data, 'HERE')                                            01731011        157
+               204      "'"AOPOVITG"TYPE" VarName"'"                                                  01861011        158
+1===> Source Listing                             AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               205                                                                                    01870011        159
+               206      Return                                                                        01880011        160
+               207                                                                                    01881011        161
+               208                                                                                    01882011        162
+               209   SetVarName: Procedure                                                            01890011        163
+               210                                                                                    01891011        164
+               211      Parse Arg Data, VarName                                                       01900011        165
+               212                                                                                    01901011        166
+               213      If translate(word(Data,1)) = 'VAR' Then VarName = word(Data,2)                01911011        167
+               214                                         Else Call POVIVPUT VarName, Data           01912011        168
+               215      Return VarName                                                                01940011        169
+               216                                                                                    01950011        170
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    7
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ BADEXIT                        LABEL     100(s) 109(d) 126(s) 132(s) 138(s) 150(s) 157(s) 184(s)
+ COPIES                         BUILT-IN   51(f)
+ DATATYPE                       BUILT-IN  129(f) 135(f) 181(f)
+ LEFT                           BUILT-IN   40(f)  48(f)  49(f)  56(f)  73(f)
+ OVERLAY                        BUILT-IN   55(f)
+ POS                            BUILT-IN   54(f)
+ POVIVPUT                       EXT RTN   214(c)
+ RIGHT                          BUILT-IN  161(f) 162(f) 187(f) 188(f)
+ SETVARNAME                     LABEL     164(f) 189(f) 203(f) 209(d)
+ SHARVGET                       EXT RTN    45(f)  46(f)
+ SOURCELINE                     BUILT-IN   53(f)
+ STRIP                          BUILT-IN   40(f)  73(f)
+ SUBSTR                         BUILT-IN   89(f)
+ SUBWORD                        BUILT-IN   55(f)
+ SYMBOL                         BUILT-IN   47(f)
+ SYSVGET                        EXT RTN    82(c)
+ TRACE                          BUILT-IN   62(f)
+ TRANSLATE                      BUILT-IN   48(f)  49(f) 123(f) 213(f)
+ TYPECURSOR                     LABEL      94(c)  95(c) 195(d)
+ TYPEFIELD                      LABEL      89(c)  92(c) 170(d)
+ TYPEROW                        LABEL      88(c) 113(d)
+ VALUE                          BUILT-IN   48(f)
+ WORD                           BUILT-IN   80(f)  84(f) 213(f) 213(f)
+ ZRESPBUF                       EXT RTN   104(c)
+ ZSTACK                         EXT RTN    80(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    96    110   
+ ' '                            LIT STR    55     55   
+ '.TraceOpt'                    LIT STR    46     47     48   
+ ')'                            LIT STR   165    190   
+ '-'                            LIT STR    51   
+ '---- Start of'                LIT STR    60   
+ '/*%Copyright'                 LIT STR    54   
+ '#TYPE ('                      LIT STR   190   
+ 'õ'                            LIT STR    40     73   
+ 'õTYPE ('                      LIT STR   165   
+ ''''                           LIT STR   165    165    190    190    204    204   
+ '"'                            LIT STR   148    155   
+ '" - terminated '              LIT STR    98   
+ '" is invalid'                 LIT STR   148    155   
+ 'AFHOST'                       LIT STR    43   
+ 'AOM.Exec.'                    LIT STR    46     47     48   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    45   
+ 'AOPOVITG'                     LIT STR    82   
+ 'C'                            LIT STR   164   
+ 'COL'                          LIT STR   123   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    8
+ Item                           Attribute Line References
+  
+ 'CURSOR'                       LIT STR    95   
+ 'FIELD#'                       LIT STR    89    177   
+ 'FIELD# 1'                     LIT STR    91   
+ 'FLD'                          LIT STR   187   
+ 'FLDM'                         LIT STR   188   
+ 'FUNCTION'                     LIT STR   110   
+ 'HERE'                         LIT STR    94    203   
+ 'HOME'                         LIT STR    90   
+ 'LINE'                         LIT STR   104   
+ 'NUM'                          LIT STR   129    135    181   
+ 'O'                            LIT STR    50   
+ 'Off'                          LIT STR    44   
+ 'POVITYPE: Col must be between LIT STR   154   
+  1 and'                        
+ 'POVITYPE: Expecting COL Keywo LIT STR   124   
+ rd, found:'                    
+ 'POVITYPE: Invalid Keyword "'  LIT STR    98   
+ 'POVITYPE: NonNumeric col numb LIT STR   136   
+ er:'                           
+ 'POVITYPE: NonNumeric field nu LIT STR   182   
+ mber:'                         
+ 'POVITYPE: NonNumeric row numb LIT STR   130   
+ er:'                           
+ 'POVITYPE: Row must be between LIT STR   147   
+  1 and'                        
+ 'R'                            LIT STR   164   
+ 'ROW'                          LIT STR    88   
+ 'SYSTEM'                       LIT STR    45     46   
+ 'TYPE'                         LIT STR   204   
+ 'Version'                      LIT STR    54   
+ 'VAR'                          LIT STR    47    213   
+ 0                              NUMBER     54    104    129    135    181    187   
+ '0'                            LIT STR   161    162    187    188   
+ 1                              NUMBER     48     49     52     80     84     89    146    153    161    162    188   
+                                          213   
+ 132                            NUMBER    142   
+ 16                             NUMBER     55   
+ 2                              NUMBER     55    161    213   
+ 27                             NUMBER    141    143   
+ 3                              NUMBER    162   
+ 4                              NUMBER     55    188   
+ 43                             NUMBER    144   
+ 5                              NUMBER     52    187   
+ 6                              NUMBER     89   
+ 67                             NUMBER     51     56   
+ 8                              NUMBER     40     73     99    125    131    137    149    156    183   
+ 80                             NUMBER    141    143   
+  
+ ----- Simple Variables -----
+  
+ $LINE                          SIMP VAR   53(s)  54     55   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:    9
+ Item                           Attribute Line References
+  
+ $TR                            SIMP VAR   48(s)  49(s)  50     62   
+ $VERSION                       SIMP VAR   51(s)  55(s)  55     56(s)  56     60   
+ AOPOVITG                       SIMPV+++  165    190    204   
+ ASIDNAME                       SIMPV+++   36     69   
+ CMD                            SIMPV+++   35     68   
+ COL                            SIMP VAR  120(s) 135    136    143    153    153    155    162(s) 162    164    165   
+ DATA                           SIMP VAR   78(s) 164    189    203    211(s) 213    213    214   
+ DD                             SIMPV+++   35     68   
+ DSN                            SIMPV+++   35     68   
+ ENV                            SIMPV+++   34     67   
+ EXEC                           SIMPV+++   34     37     44     46     47     48     49     60     67     70   
+ EXITRC                         SIMP VAR   99(s) 111    125(s) 131(s) 137(s) 149(s) 156(s) 183(s)
+ FLD                            SIMP VAR  177(s) 181    182    187    187    188    190   
+ GLOBALEXEC                     SIMPV+++   44     49   
+ HOSTCMD                        SIMPV+++   35     43     68   
+ I                              SIMP VAR   52(s)  53   
+ KEYWORD                        SIMP VAR   78(s)  84     91(s) 120    177   
+ KEYWORD1                       SIMP VAR   84(s)  85(s)  88     89     90     94     95     96     98   
+ KEYWORD2                       SIMP VAR  120(s) 123    124   
+ MCOL                           SIMP VAR  141(s) 142(s) 153    154   
+ MODE                           SIMPV+++   34     67     80   
+ MROW                           SIMP VAR  143(s) 144(s) 146    147   
+ OPTION                         SIMP VAR   78(s)  80   
+ RC                             SIMP VAR   45(s)  46(s)  62(s)
+ RESOURCE                       SIMPV+++   37     40     70     73   
+ RESULT                         SIMP VAR  106   
+ ROW                            SIMP VAR  120(s) 129    130    141    146    146    148    161(s) 161    164    165   
+ STACKOPTION                    SIMP VAR   80(s) 104    110   
+ TOKEN                          SIMPV+++   36     69   
+ TRACEOPT                       SIMPV+++   44     49   
+ TRAPID                         SIMPV+++   40     73   
+ VARNAME                        SIMP VAR  164(s) 165    187(s) 188(s) 189(s) 189    190    203(s) 204    211(s) 213(s)
+                                          214    215   
+  
+ ----- Stems and Compound Variables -----
+  
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   44(s)  49   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   36(s)  69(s)
+   SRC.CMD                      COMP VAR   35(s)  68(s)
+   SRC.DD                       COMP VAR   35(s)  68(s)
+   SRC.DSN                      COMP VAR   35(s)  68(s)
+   SRC.ENV                      COMP VAR   34(s)  67(s)
+   SRC.EXEC                     COMP VAR   34(s)  37     46     47     48     60     67(s)  70   
+   SRC.HOSTCMD                  COMP VAR   35(s)  43     68(s)
+   SRC.MODE                     COMP VAR   34(s)  67(s)  80   
+   SRC.RESOURCE                 COMP VAR   37(s)  40     70(s)  73   
+   SRC.TOKEN                    COMP VAR   36(s)  69(s)
+   SRC.TRAPID                   COMP VAR   40(s)  73(s)
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               165      "'"AOPOVITG"õTYPE (" !! row !! col !! ")" !! VarName"'"                       01261011        119
+               190      "'"AOPOVITG"#TYPE (" !! fld !! ")" !! VarName"'"                              01581011        144
+               204      "'"AOPOVITG"TYPE" VarName"'"                                                  01861011        158
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        45      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+                             !
+   1   1        46      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+                             !
+                80   StackOption = word(zstack(Src.Mode, Option),1)                                   00210011         34
+                                        !
+                82   Call 'SYSVGET'('AOPOVITG')                                                       00221008         36
+                          !
+           1    88      When Keyword1 = 'ROW'    Then Call TypeRow                                    00370011         42
+                                                           !
+           1    89      When substr(Keyword1,1,6) = 'FIELD#' Then Call TypeField                      00380011         43
+                                                                       !
+       1   2    92         Call TypeField                                                             00410011         46
+                                !
+           1    94      When Keyword1 = 'HERE'   Then Call TypeCursor                                 00430011         48
+                                                           !
+           1    95      When Keyword1 = 'CURSOR' Then Call TypeCursor                                 00440011         49
+                                                           !
+               104   Call "ZRESPBUF" 0, StackOption, 'LINE'                                           00530008         58
+                          !
+               109   BadExit:                                                                         00580008         63
+                     !
+               113   TypeRow:                                                                         00620011         67
+                     !
+               164      VarName = SetVarName(Data, 'R' !! row !! 'C' !! col)                          01110011        118
+                                  !
+               165      "'"AOPOVITG"õTYPE (" !! row !! col !! ")" !! VarName"'"                       01261011        119
+                        !
+               170   TypeField:                                                                       01300011        124
+                     !
+               189      VarName = SetVarName(Data, VarName)                                           01452011        143
+                                  !
+               190      "'"AOPOVITG"#TYPE (" !! fld !! ")" !! VarName"'"                              01581011        144
+                        !
+               195   TypeCursor:                                                                      01620011        149
+                     !
+               203      VarName = SetVarName(Data, 'HERE')                                            01731011        157
+                                  !
+               204      "'"AOPOVITG"TYPE" VarName"'"                                                  01861011        158
+                        !
+               209   SetVarName: Procedure                                                            01890011        163
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                     !
+               214                                         Else Call POVIVPUT VarName, Data           01912011        168
+                                                                     !
+1===> Compilation Statistics                     AOM.LIB.EXEC(POVITYPE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:21       Date: 2008-03-11                    Page:   12
+                                                                                                                         
+  
+ REXX Lines  216
+  
+ Size of compiled program in bytes  20296
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:08:22

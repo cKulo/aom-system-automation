@@ -1,0 +1,294 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(DEMOCOMM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:01:25       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(DEMOCOMM))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(DEMOCOMM))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(DEMOCOMM))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(DEMOCOMM))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(DEMOCOMM))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+1===> Source Listing                             AOM.LIB.EXEC(DEMOCOMM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:01:25       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0
+  
+                 1   /* REXX **************************************************************                              
+                 2    *                                                                   *                              
+                 3    *          1998 Candle Corporation. All rights reserved,            *                              
+                 4    *             international copyright secured.                      *                              
+                 5    *    This is an unpublished work protected by Candle Corporation    *                              
+                 6    *    as a trade secret, and is not to be used or disclosed except   *                              
+                 7    *    as provided in Candle Corporation's License Agreement.         *                              
+                 8    *                                                                   *                              
+                 9    *********************************************************************                              
+                10    *                                                                   *                              
+                11    * PROGRAM:     DEMOCOMM -- Demonstrate Non-Candle product           *                              
+                12    *              communication With OG/MVS                            *                              
+                13    *                                                                   *                              
+                14    * DESCRIPTION  This program receives commands from an External      *                              
+                15    *              application (design to work in conjunction With      *                              
+                16    *              CLIENT_MAIN.REX and CLIENT_RECEIVER.REX) and         *                              
+                17    *              processes them.  It will echo the received data to   *                              
+                18    *              the given application and also Return output of      *                              
+                19    *              the commands                                         *                              
+                20    *                                                                   *                              
+                21    *                                                                   *                              
+                22    * NOTES:                                                            *                              
+                23    *        1- the parameter received has had the spaces and single    *                              
+                24    *           quotes translated to dashes and double quotes.  The     *                              
+                25    *           program change it back before processing.               *                              
+                26    *                                                                   *                              
+                27    *        2- EXEC DEMOCOMM 'destappl,command-and-or-text'            *                              
+                28    *                                                                   *                              
+                29    *********************************************************************                              
+                30    *                          Change Log                               *                              
+                31    *                                                                   *                              
+                32    * Chg#   Date     Who                Description                    *                              
+                33    * ----+--------+--------+------------------------------------------ *                              
+                34    * 000 |99/11/20|JBLAI  |Initial create                              *                              
+                35    *********************************************************************/                             
+                36                                                                                                       
+                37   /*                                                                */                                
+                38   /* Receive the destination linkid and the data                    */                                
+                39   /*                                                                */                                
+                40   Trace i                                                                                             
+                41     Parse Arg PC +1 APPL (PC) DATA                                                                    
+                42   /*                                                                */                                
+                43   /* The Data received contains padding characters                  */                                
+                44   /* We neet to get them back to real data                          */                                
+                45   /*                                                                */                                
+                46   Realdata = translate(DATA," '",'-"')                                                                
+                47   ECHOdata = "Data received:"!!Realdata                                                               
+                48                                                                                                       
+                49   /*                                                                */                                
+                50   /* Send Receipt to application listener                           */                                
+                51   /*                                                                */                                
+1===> Source Listing                             AOM.LIB.EXEC(DEMOCOMM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:01:25       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0
+  
+                52   USRDATA = ECHODATA                                                                                  
+                53   RC = SENDDATA()                                                                                     
+                54                                                                                                       
+                55   /*                                                                */                                
+                56   /* Execute the command received                                   */                                
+                57   /*                                                                */                                
+                58                                                                                                       
+                59   /*                                                                */                                
+                60   /* EXEC XYZ ',testing,the,communication'                          */                                
+                61   /*                                                                */                                
+                62                                                                                                       
+                63   Parse Var realdata type parm1 parm2                                                                 
+                64   If type = 'EXEC'                                                                                    
+                65      Then Do                                                                                          
+   1   1        66             Interpret "RC = "parm1"("parm2")"                                                         
+   1   1        67             Response = "Comm response:"!!RC                                                           
+   1   1        68   /*                                                                */                                
+   1   1        69   /* Send response from the EXEC                                    */                                
+   1   1        70   /*                                                                */                                
+   1   1        71             USRDATA = RESPONSE                                                                        
+   1   1        72             RC = SENDDATA()                                                                           
+   1   1        73             Exit                                                                                      
+   1            74           End                                                                                         
+                75                                                                                                       
+                76   /*                                                                */                                
+                77   /* OPER 'command With its parms'                                  */                                
+                78   /* TYPE PARM1                                                     */                                
+                79   /*      assume option RESP on the oper command                    */                                
+                80   /*                                                                */                                
+                81                                                                                                       
+                82   If type = 'OPER' Then Do                                                                            
+   1   1        83      Parse Var realdata type parm                                                                     
+   1   1        84      "OPER "PARM "RESP"                                                                               
+   1   1        85                                                                                                       
+   1   1        86      RC = GLBVGET("Line#")                                                                            
+   1   1        87                                                                                                       
+   1   1        88      Do Index = 1 TO Line#                                                                            
+   1   2        89         CurrentLine = "Line"Index                                                                     
+   1   2        90         RC = GLBVGET(CurrentLine)                                                                     
+   1   2        91         USRDATA = value(CurrentLine)                                                                  
+   1   2        92         RC = SENDDATA()                                                                               
+   1   1        93         End                                                                                           
+   1   1        94                                                                                                       
+   1   1        95      USRDATA = "EOD"                                                                                  
+   1   1        96      RC = SENDDATA()                                                                                  
+   1   1        97      Exit                                                                                             
+   1            98      End                                                                                              
+                99                                                                                                       
+               100   /*                                                                */                                
+               101   /* Other OG/MVS commands such as LINK DISPLAY, WTO, etc.          */                                
+               102   /*                                                                */                                
+1===> Source Listing                             AOM.LIB.EXEC(DEMOCOMM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:01:25       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0
+  
+               103             RC = SYSVGET("AOSUBSYS")                                                                  
+               104                                                                                                       
+               105             "OPER '"AOSUBSYS REALDATA"' RESP"                                                         
+               106                                                                                                       
+               107             RC = GLBVGET("Line#")                                                                     
+               108                                                                                                       
+               109             Do Index = 1 TO Line#                                                                     
+       1       110                CurrentLine = "Line"Index                                                              
+       1       111                RC = GLBVGET(CurrentLine)                                                              
+       1       112   /*                                                                */                                
+       1       113   /* Send response from the EXEC                                    */                                
+       1       114   /*                                                                */                                
+       1       115                USRDATA = value(CurrentLine)                                                           
+       1       116                RC = SENDDATA()                                                                        
+               117             End                                                                                       
+               118                                                                                                       
+               119             USRDATA = "EOD"                                                                           
+               120             RC = SENDDATA()                                                                           
+               121                                                                                                       
+               122   Exit                                                                                                
+               123   /*                                                                */                                
+               124   /* Send Data to the Receiver appl                                 */                                
+               125   /*                                                                */                                
+               126   SENDDATA:                                                                                           
+               127                                                                                                       
+               128       RC = COMSDRCV( appl, USRDATA, "USRDATA" )                                                       
+               129       If RC <> 0 Then                                                                                 
+   1           130          Say "Error encountered in COMSDRCV, RC = " RC                                                
+               131   Return RC                                                                                           
+1===> Cross Reference Listing                    AOM.LIB.EXEC(DEMOCOMM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:01:25       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ COMSDRCV                       EXT RTN   128(f)
+ GLBVGET                        EXT RTN    86(f)  90(f) 107(f) 111(f)
+ SENDDATA                       LABEL      53(f)  72(f)  92(f)  96(f) 116(f) 120(f) 126(d)
+ SYSVGET                        EXT RTN   103(f)
+ TRANSLATE                      BUILT-IN   46(f)
+ VALUE                          BUILT-IN   91(f) 115(f)
+  
+ ----- Constants -----
+  
+ ' '''                          LIT STR    46   
+ '('                            LIT STR    66   
+ ')'                            LIT STR    66   
+ '-"'                           LIT STR    46   
+ ''' RESP'                      LIT STR   105   
+ 'AOSUBSYS'                     LIT STR   103   
+ 'Comm response:'               LIT STR    67   
+ 'Data received:'               LIT STR    47   
+ 'Error encountered in COMSDRCV LIT STR   130   
+ , RC = '                       
+ 'EOD'                          LIT STR    95    119   
+ 'EXEC'                         LIT STR    64   
+ I                              CONST SYM  40   
+ 'Line'                         LIT STR    89    110   
+ 'Line#'                        LIT STR    86    107   
+ 'OPER'                         LIT STR    82   
+ 'OPER '                        LIT STR    84   
+ 'OPER '''                      LIT STR   105   
+ 'RC = '                        LIT STR    66   
+ 'RESP'                         LIT STR    84   
+ 'USRDATA'                      LIT STR   128   
+ 0                              NUMBER    129   
+ 1                              NUMBER     41     88    109   
+  
+ ----- Simple Variables -----
+  
+ AOSUBSYS                       SIMPV+++  105   
+ APPL                           SIMP VAR   41(s) 128   
+ CURRENTLINE                    SIMP VAR   89(s)  90     91    110(s) 111    115   
+ DATA                           SIMP VAR   41(s)  46   
+ ECHODATA                       SIMP VAR   47(s)  52   
+ INDEX                          SIMP VAR   88(s)  89    109(s) 110   
+ LINE#                          SIMPV+++   88    109   
+ PARM                           SIMP VAR   83(s)  84   
+ PARM1                          SIMP VAR   63(s)  66   
+ PARM2                          SIMP VAR   63(s)  66   
+ PC                             SIMP VAR   41(s)  41   
+ RC                             SIMP VAR   53(s)  67     72(s)  86(s)  90(s)  92(s)  96(s) 103(s) 107(s) 111(s) 116(s)
+                                          120(s) 128(s) 129    130    131   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(DEMOCOMM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:01:25       Date: 2008-03-11                    Page:    6
+ Item                           Attribute Line References
+  
+ REALDATA                       SIMP VAR   46(s)  47     63     83    105   
+ RESPONSE                       SIMP VAR   67(s)  71   
+ TYPE                           SIMP VAR   63(s)  64     82     83(s)
+ USRDATA                        SIMP VAR   52(s)  71(s)  91(s)  95(s) 115(s) 119(s) 128   
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9----+----0
+  
+   1   1        84      "OPER "PARM "RESP"                                                                               
+               105             "OPER '"AOSUBSYS REALDATA"' RESP"                                                         
+  
+ ----- Optimizing Stoppers -----
+  
+                53   RC = SENDDATA()                                                                                     
+                          !
+   1   1        66             Interpret "RC = "parm1"("parm2")"                                                         
+                               !
+   1   1        72             RC = SENDDATA()                                                                           
+                                    !
+   1   1        84      "OPER "PARM "RESP"                                                                               
+                        !
+   1   1        86      RC = GLBVGET("Line#")                                                                            
+                             !
+   1   2        90         RC = GLBVGET(CurrentLine)                                                                     
+                                !
+   1   2        92         RC = SENDDATA()                                                                               
+                                !
+   1   1        96      RC = SENDDATA()                                                                                  
+                             !
+               103             RC = SYSVGET("AOSUBSYS")                                                                  
+                                    !
+               105             "OPER '"AOSUBSYS REALDATA"' RESP"                                                         
+                               !
+               107             RC = GLBVGET("Line#")                                                                     
+                                    !
+       1       111                RC = GLBVGET(CurrentLine)                                                              
+                                       !
+       1       116                RC = SENDDATA()                                                                        
+                                       !
+               120             RC = SENDDATA()                                                                           
+                                    !
+               126   SENDDATA:                                                                                           
+                     !
+               128       RC = COMSDRCV( appl, USRDATA, "USRDATA" )                                                       
+                              !
+1===> Compilation Statistics                     AOM.LIB.EXEC(DEMOCOMM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:01:25       Date: 2008-03-11                    Page:    7
+                                                                                                                         
+  
+ REXX Lines  131
+  
+ Size of compiled program in bytes  14432
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:01:25

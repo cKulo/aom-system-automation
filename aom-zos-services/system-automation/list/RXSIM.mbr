@@ -1,0 +1,731 @@
+1===> Compilation Summary                          AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC(RXSIM))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC(RXSIM))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ(RXSIM))                       RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST(RXSIM))                      RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(RXSIM))                      RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                               AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001001          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002001          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003001          3
+                 4   /*%Copyright Version 01.3  2008.05.19   20:44:15.530106 */                       00004002          4
+                 5   /*                                                                               00005001          5
+                 6                                                                                    00006001          6
+                 7      RXSIM:                                                                        00007001          7
+                 8                                                                                    00008001          8
+                 9   */                                                                               00019001          9
+                10                                                                                    00019101         10
+                11   /*%INCLUDE AO$EXC */                                                             00019201         11
+                12   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                13   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                14   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                15     Signal On Error   name HandleException                                         00020004    2     2
+                16   /* End of  AO$EXCE                                                 */            00030002    2     3
+                17   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                18   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                19     Signal On Halt    name HandleException                                         00020003    3     2
+                20   /* End of  AO$EXCH                                                 */            00030001    3     3
+                21   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                22   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                23     Signal On Novalue name HandleException                                         00020003    4     2
+                24   /* End of  AO$EXCN                                                 */            00030001    4     3
+                25   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                26   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                27     Signal On Syntax  name HandleException                                         00020002    5     2
+                28   /* End of  AO$EXCS                                                  */           00030000    5     3
+                29   /* End of  AO$EXC                                                  */            00060003    1     6
+                30   /*%INCLUDE AO$TRACE */                                                           00019301         12
+                31   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                32                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                33                                                                                    00030000    6     3
+                34   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                35   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                36   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                37                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                38                Src.Asidname Src.Token                                              00040000    7     4
+                39   Src.Resource = Src.Exec                                                          00050002    7     5
+                40   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                41   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                42   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                43   /* End of  AO$TRPID                                                  */          00070000    8     3
+                44   /* End of  AO$PARSE                                                  */          00070000    7     7
+                45   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        46      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        47      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        48      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        49      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        50      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        51      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+1===> Source Listing                               AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1        52      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        53         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        54         Do i = 1 To 5                                                              00170312    6    14
+   2   3        55            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        56            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        57               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        58               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        59               Leave                                                                00170915    6    19
+   3   3        60               End                                                                  00171015    6    20
+   2   2        61            End                                                                     00171115    6    21
+   2   2        62         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        63         End                                                                        00171315    6    23
+   1   1        64      RC = trace($TR)                                                               00171415    6    24
+   1            65      End                                                                           00172006    6    25
+                66   /* End of  AO$TRACE                                                */            00180006    6    26
+                67                                                                                    00019401         13
+                68   Parse upper arg sim                                                              00019501         14
+                69   Call SetEMCSimCodes                                                              00019701         15
+                70                                                                                    00019801         16
+                71   sim = '0'right(sim,3)                                                            00019901         17
+                72   say emc.sim                                                                      00020001         18
+                73   Return                                                                           00020101         19
+                74                                                                                    00020201         20
+                75   SetEMCSimCodes:                                                                  00020301         21
+                76   EMC. = 'n/a'                                                                     00020401         22
+                77   /* EMC                                                                           00020501         23
+                78      HIGH PRIORITY */                                                              00021001         24
+                79   EMC.04EC="Over Temperature"                                                      00030001         25
+                80                                                                                    00031001         26
+                81   /* MEDIUM PRIORITY */                                                            00040001         27
+                82   EMC.0452="(RA) Trace has been triggered in the other box (SRDF)"                 00060001         28
+                83   EMC.0454="(SRDF) Device has been placed in adaptive copy",                       00070001         29
+                84            "write pending mode"                                                    00080001         30
+                85   EMC.0460="Dynamic Spare Invoked"                                                 00090001         31
+                86   EMC.0463="One of the DA dual initiators went into IMPL MONITOR mode."            00100001         32
+                87   EMC.0465="The resynch process between the MI and M2 has",                        00120001         33
+                88            "started. see 0461."                                                    00130001         34
+                89   EMC.04D9="Automatic battery test failed"                                         00140001         35
+                90   EMC.0473="An RDF R1 or local mirror device is not ready."                        00150001         36
+                91   EMC.0474="A device has become write disabled."                                   00160001         37
+                92   EMC.0475="A RDF R2 device is not ready."                                         00170001         38
+                93   EMC.04EB="High temperature"                                                      00180001         39
+                94                                                                                    00181001         40
+                95   /* LOW PRIORITY */                                                               00190001         41
+                96   EMC.0461="(CA/EA) The MI has successfully resynched with its",                   00210001         42
+                97            "mirror. This usually occurs after a drive replacement",                00220001         43
+                98            "or in an RDF environment, is posted after the Symmetrix has",          00221001         44
+                99            "successfully resynched with its remote mirror.",                       00222001         45
+               100            "(RDF) May be due to RDF R2 counters = FFFFFFFF."                       00250001         46
+               101   EMC.0462="The M2 has successfully resynched with its mirror."                    00260001         47
+               102   EMC.0464="Migration completed for all migration devices"                         00270001         48
+1===> Source Listing                               AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103   EMC.0470="Temperature problem."                                                  00280001         49
+               104   EMC.0471="Battery high charge. Most likely a bad battery."                       00290001         50
+               105   EMC.0472="The Symmetrix. has encountered a power related error."                 00300001         51
+               106   EMC.0476="The PC failed to communicate with the DA after specified",             00310001         52
+               107            "time."                                                                 00320001         53
+               108   EMC.0477="The PC failed to call homesuccessfully."                               00330001         54
+               109   EMC.0478="EEPROM cannot be written to, normally seen during",                    00340001         55
+               110            "microcode loads. Do not load code if error is present.",               00350001         56
+               111            "The director needs to be replaced"                                     00351001         57
+               112   EMC.0479="Environmental Cable Missing"                                           00370001         58
+               113   EMC.047A="AC line problems detected."                                            00380001         59
+               114   EMC.047B="High charge missing after 2 minutes after power up or",                00390001         60
+               115            "Director plugged in without system power up or a clock",               00400001         61
+               116            "inconsistency"                                                         00401001         62
+               117   EMC.047C="Latched alarms present."                                               00410001         63
+               118   EMC.047D="A link failure was detected."                                          00420001         64
+               119   EMC.047E="The link has been re-established after failure (047D)."                00430001         65
+               120   EMC.047F="The PC called home successfully."                                      00440001         66
+               121   EMC.0480="Unable to set bits in shared GENCON- I register."                      00450001         67
+               122   EMC.04D0="RS232 and Ethernet Dir are different"                                  00460001         68
+               123   EMC.04D1="Symmremote connected"                                                  00470001         69
+               124   EMC.04D2="Symmremote rejected"                                                   00480001         70
+               125   EMC.04D3="Illegal Flexfilter"                                                    00490001         71
+               126   EMC.04D4="Symmremote disconnected"                                               00500001         72
+               127   EMC.04D7="Abnormal end to last runs"                                             00510001         73
+               128   EMC.04D8="Excessive Symmwin memory usage"                                        00520001         74
+               129   EMC.04DA="The task has an exception"                                             00530001         75
+               130   EMC.04F0="RS232 and Ethernet Dir are different"                                  00540001         76
+               131   EMC.04E0="No communication"                                                      00550001         77
+               132   EMC.04E1="Failed reading buffer"                                                 00560001         78
+               133   EMC.04E2="Error record mismatch"                                                 00570001         79
+               134   EMC.04E3="Error record time mismatch"                                            00580001         80
+               135   EMC.04E4="Too many alarms"                                                       00590001         81
+               136   EMC.04E5="Failed query MII"                                                      00600001         82
+               137   EMC.04E6="MII director not equal to the local director"                          00610001         83
+               138   EMC.04E7="Failed reading an environmental sensor"                                00620001         84
+               139   EMC.04E8="Bad/unrecognized EPO card"                                             00630001         85
+               140   EMC.04E9="ENV reading outside of limits"                                         00640001         86
+               141   EMC.04EA="ENV file missing/bad"                                                  00650001         87
+               142   EMC.04ED="PC disk full"                                                          00660001         88
+               143   EMC.04EE="Smoke detector Malfunction"                                            00670001         89
+               144   EMC.04EF="PC related problem"                                                    00680001         90
+               145                                                                                    00690001         91
+               146   /*                                                                               00700001         92
+               147   Below are the messages generated by Symmwin. If they are checked off in          00710001         93
+               148   the "notify the operator" column then they actually post on the                  00720001         94
+               149   channels. If they are checked in the "Dial home upon" column they are            00730001         95
+               150   injected into errsfile.log for call home unless filtered. */                     00740001         96
+               151                                                                                    00760001         97
+               152                                                                                    00770001         98
+               153   EMC.0475="RDF device not ready"                                                  00780001         99
+1===> Source Listing                               AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               154   EMC.04EB="Temperature"                                                           00790001        100
+               155   EMC.4B6C="DMA Address Error"                                                     00800001        101
+               156   EMC.EC3D="Escon hang (could loose Escon path or RDF link)"                       00810001        102
+               157   EMC.EC85="R1/R2 CRC error"                                                       00820001        103
+               158   EMC.EE90="Mismatch of IMPL- bin between global memory an EEPROM"                 00830001        104
+               159   Return                                                                           00831001        105
+               160                                                                                    00840001        106
+               161   /*%INCLUDE AO$ERROR */                                                           00850002        107
+               162   /*         AO$ERROR - Exception handling routine. */                             00010008    9     1
+               163   /*                                                                               00020007    9     2
+               164      This is the default Error Routine for all user writen EXECS                   00030007    9     3
+               165   */                                                                               00040007    9     4
+               166   /* ------------------------------------------------------------------ */         00050007    9     5
+               167   HandleException:                                                                 00060007    9     6
+               168                                                                                    00070014    9     7
+               169     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026    9     8
+               170     $Current.$TraceOpt = trace('O')                                                00080024    9     9
+               171     Parse source . $Mode $ModN .                                                   00090024    9    10
+               172     $ModN = "++ "$ModN":"                                                          00100024    9    11
+               173                                                                                    00110007    9    12
+               174     Drop $Type $Description $Location $Source                                      00120025    9    13
+               175     $Condition.           = ""                                                     00130024    9    14
+               176     $Condition.$Type      = condition("c")                                         00140024    9    15
+               177     $Condition.$Description = condition("d")                                       00150024    9    16
+               178     $Condition.$State     = condition("s")                                         00160024    9    17
+               179     $Condition.$Location  = SIGL                                                   00170024    9    18
+               180     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024    9    19
+               181     FF = 'ff'x                                                                     00190016    9    20
+               182                                                                                    00200007    9    21
+               183     pad = 16   /* Pad size */                                                      00210007    9    22
+               184     pc  = "."  /* Pad character */                                                 00220007    9    23
+               185                                                                                    00230007    9    24
+               186     Do i = 4 To 5                                                                  00230226    9    25
+       1       187        $Line = sourceline(i)                                                       00230326    9    26
+       1       188        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426    9    27
+   1   2       189           $Version = subword($Line,3,3)                                            00230526    9    28
+   1   2       190           Leave                                                                    00230726    9    29
+   1   1       191           End                                                                      00230826    9    30
+               192        End                                                                         00230926    9    31
+               193                                                                                    00231026    9    32
+               194     Say $ModN left("Version",pad,pc) $Version                                      00231426    9    33
+               195     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024    9    34
+               196     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024    9    35
+               197     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024    9    36
+               198     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024    9    37
+               199     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028    9    38
+               200     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024    9    39
+               201     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024    9    40
+               202                                                                                    00300016    9    41
+               203     Select                                                                         00310007    9    42
+           1   204        When $Condition.$Type = "ERROR",                                            00320024    9    43
+1===> Source Listing                               AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           1   205           ! $Condition.$Type = "FAILURE",                                          00330024    9    44
+           1   206        Then Do                                                                     00340024    9    45
+       1   2   207           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024    9    46
+       1   2   208           Say $ModN left("Return Code",pad,pc) RC                                  00360024    9    47
+           2   209           End                                                                      00370014    9    48
+           2   210                                                                                    00380014    9    49
+           1   211        When $Condition.$Type = "HALT",                                             00390024    9    50
+           1   212        Then Do                                                                     00400024    9    51
+       1   2   213           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024    9    52
+           2   214           End                                                                      00420014    9    53
+           2   215                                                                                    00430014    9    54
+           1   216        When $Condition.$Type = "SYNTAX",                                           00440024    9    55
+           1   217        Then Do                                                                     00450024    9    56
+       1   2   218           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024    9    57
+       1   2   219           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024    9    58
+           2   220           End                                                                      00480014    9    59
+           2   221                                                                                    00490014    9    60
+           1   222        When $Condition.$Type = "NOVALUE",                                          00500024    9    61
+           1   223        Then Do                                                                     00510024    9    62
+       1   2   224           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024    9    63
+           2   225           End                                                                      00530014    9    64
+           2   226                                                                                    00540014    9    65
+           1   227        Otherwise Do                                                                00550024    9    66
+       1   2   228           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024    9    67
+       1   2   229                                                                                    00570014    9    68
+       1   2   230           If symbol("RC") = "VAR",                                                 00580014    9    69
+       1   2   231           Then Do                                                                  00590024    9    70
+   1   2   2   232              Say $ModN left("Return Code",pad,pc) RC                               00600024    9    71
+   1   1   2   233              End                                                                   00610016    9    72
+           2   234           End                                                                      00620014    9    73
+               235        End /* select */                                                            00630014    9    74
+               236                                                                                    00640007    9    75
+               237     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024    9    76
+               238     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024    9    77
+               239     Return 16                                                                      00670014    9    78
+               240                                                                                    00680014    9    79
+               241   /* End of  AO$ERROR                                                */            00690011    9    80
+               242                                                                                    00860002        108
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    7
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ CONDITION                      BUILT-IN  176(f) 177(f) 178(f)
+ COPIES                         BUILT-IN   53(f)
+ DATE                           BUILT-IN  169(f)
+ ERRORTEXT                      BUILT-IN  219(f)
+ HANDLEEXCEPTION                LABEL      15(S)  19(S)  23(S)  27(S) 167(d)
+ LEFT                           BUILT-IN   42(f)  50(f)  51(f)  58(f) 194(f) 195(f) 196(f) 197(f) 198(f) 199(f) 200(f)
+                                          201(f) 207(f) 208(f) 213(f) 218(f) 219(f) 224(f) 228(f) 232(f)
+ OVERLAY                        BUILT-IN   57(f)
+ POS                            BUILT-IN   56(f) 188(f)
+ RIGHT                          BUILT-IN   71(f)
+ SETEMCSIMCODES                 LABEL      69(c)  75(d)
+ SHARVGET                       EXT RTN    47(f)  48(f)
+ SOURCELINE                     BUILT-IN   55(f) 180(f) 187(f)
+ STRIP                          BUILT-IN   42(f) 180(f)
+ SUBWORD                        BUILT-IN   57(f) 189(f)
+ SYMBOL                         BUILT-IN   49(f) 230(f)
+ TIME                           BUILT-IN  169(f)
+ TRACE                          BUILT-IN   64(f) 170(f) 237(f)
+ TRANSLATE                      BUILT-IN   50(f)  51(f) 169(f)
+ VALUE                          BUILT-IN   50(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   175   
+ ' '                            LIT STR    57     57   
+ '  '                           LIT STR   169   
+ '.'                            LIT STR   184   
+ '.TraceOpt'                    LIT STR    48     49     50   
+ '(CA/EA) The MI has successful LIT STR    96   
+ ly resynched with its'         
+ '(RA) Trace has been triggered LIT STR    82   
+  in the other box (SRDF)'      
+ '(RDF) May be due to RDF R2 co LIT STR   100   
+ unters = FFFFFFFF.'            
+ '(SRDF) Device has been placed LIT STR    83   
+  in adaptive copy'             
+ '++ '                          LIT STR   172   
+ '-'                            LIT STR    53   
+ '---- Start of'                LIT STR    62   
+ '/*%Copyright'                 LIT STR    56    188   
+ ','                            LIT STR   219   
+ ':'                            LIT STR   172   
+ 'õ'                            LIT STR    42   
+ 'c'                            LIT STR   176   
+ 'd'                            LIT STR   177   
+ 'inconsistency'                LIT STR   116   
+ 'microcode loads. Do not load  LIT STR   110   
+ code if error is present.'     
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    8
+ Item                           Attribute Line References
+  
+ 'mirror. This usually occurs a LIT STR    97   
+ fter a drive replacement'      
+ 'n/a'                          LIT STR    76   
+ 'or in an RDF environment, is  LIT STR    98   
+ posted after the Symmetrix has 
+ '                              
+ 's'                            LIT STR   178   
+ 'started. see 0461.'           LIT STR    88   
+ 'successfully resynched with i LIT STR    99   
+ ts remote mirror.'             
+ 't'                            LIT STR   180   
+ 'time.'                        LIT STR   107   
+ 'write pending mode'           LIT STR    84   
+ 'A device has become write dis LIT STR    91   
+ abled.'                        
+ 'A link failure was detected.' LIT STR   118   
+ 'A RDF R2 device is not ready. LIT STR    92   
+ '                              
+ 'Abnormal end to last runs'    LIT STR   127   
+ 'An RDF R1 or local mirror dev LIT STR    90   
+ ice is not ready.'             
+ 'Automatic battery test failed LIT STR    89   
+ '                              
+ 'AC line problems detected.'   LIT STR   113   
+ 'AFHOST'                       LIT STR    45   
+ 'AOM.Exec.'                    LIT STR    48     49     50   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    47   
+ 'Bad/unrecognized EPO card'    LIT STR   139   
+ 'Battery high charge. Most lik LIT STR   104   
+ ely a bad battery.'            
+ 'Check method'                 LIT STR   196   
+ 'Description'                  LIT STR   228   
+ 'Director plugged in without s LIT STR   115   
+ ystem power up or a clock'     
+ 'Dynamic Spare Invoked'        LIT STR    85   
+ 'DMA Address Error'            LIT STR   155   
+ 'Environmental Cable Missing'  LIT STR   112   
+ 'Error record mismatch'        LIT STR   133   
+ 'Error record time mismatch'   LIT STR   134   
+ 'Error text'                   LIT STR   218   
+ 'Escon hang (could loose Escon LIT STR   156   
+  path or RDF link)'            
+ 'Exception condition detected. LIT STR   196   
+ '                              
+ 'Exception state'              LIT STR   198   
+ 'Exception type'               LIT STR   197   
+ 'Excessive Symmwin memory usag LIT STR   128   
+ e'                             
+ 'EEPROM cannot be written to,  LIT STR   109   
+ normally seen during'          
+ 'ENV file missing/bad'         LIT STR   141   
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:    9
+ Item                           Attribute Line References
+  
+ 'ENV reading outside of limits LIT STR   140   
+ '                              
+ 'ERROR'                        LIT STR   204    238   
+ 'Failed cmd'                   LIT STR   207   
+ 'Failed query MII'             LIT STR   136   
+ 'Failed reading an environment LIT STR   138   
+ al sensor'                     
+ 'Failed reading buffer'        LIT STR   132   
+ 'FAILURE'                      LIT STR   205   
+ 'FUNCTION'                     LIT STR   238   
+ 'Halt reqst'                   LIT STR   213   
+ 'High charge missing after 2 m LIT STR   114   
+ inutes after power up or'      
+ 'High temperature'             LIT STR    93   
+ 'HALT'                         LIT STR   211   
+ 'Illegal Flexfilter'           LIT STR   125   
+ 'Invocation Mode'              LIT STR   195   
+ 'L'                            LIT STR   169   
+ 'Latched alarms present.'      LIT STR   117   
+ 'Migration completed for all m LIT STR   102   
+ igration devices'              
+ 'Mismatch of IMPL- bin between LIT STR   158   
+  global memory an EEPROM'      
+ 'MII director not equal to the LIT STR   137   
+  local director'               
+ 'No communication'             LIT STR   131   
+ 'NOVALUE'                      LIT STR   222   
+ 'O'                            LIT STR    52    170   
+ 'Off'                          LIT STR    46   
+ 'One of the DA dual initiators LIT STR    86   
+  went into IMPL MONITOR mode.' 
+ 'Over Temperature'             LIT STR    79   
+ 'PC disk full'                 LIT STR   142   
+ 'PC related problem'           LIT STR   144   
+ 'Return Code'                  LIT STR   208    232   
+ 'RC'                           LIT STR   230   
+ 'RDF device not ready'         LIT STR   153   
+ 'REXX error'                   LIT STR   219   
+ 'RS232 and Ethernet Dir are di LIT STR   122    130   
+ fferent'                       
+ 'R1/R2 CRC error'              LIT STR   157   
+ 'S'                            LIT STR   169   
+ 'Smoke detector Malfunction'   LIT STR   143   
+ 'Source'                       LIT STR   201   
+ 'Source line #'                LIT STR   200   
+ 'Symmremote connected'         LIT STR   123   
+ 'Symmremote disconnected'      LIT STR   126   
+ 'Symmremote rejected'          LIT STR   124   
+ 'SYNTAX'                       LIT STR   216   
+ 'SYSTEM'                       LIT STR    47     48   
+ 'Temperature'                  LIT STR   154   
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:   10
+ Item                           Attribute Line References
+  
+ 'Temperature problem.'         LIT STR   103   
+ 'The director needs to be repl LIT STR   111   
+ aced'                          
+ 'The link has been re-establis LIT STR   119   
+ hed after failure (047D).'     
+ 'The resynch process between t LIT STR    87   
+ he MI and M2 has'              
+ 'The task has an exception'    LIT STR   129   
+ 'The M2 has successfully resyn LIT STR   101   
+ ched with its mirror.'         
+ 'The PC called home successful LIT STR   120   
+ ly.'                           
+ 'The PC failed to call homesuc LIT STR   108   
+ cessfully.'                    
+ 'The PC failed to communicate  LIT STR   106   
+ with the DA after specified'   
+ 'The Symmetrix. has encountere LIT STR   105   
+ d a power related error.'      
+ 'Time of Error'                LIT STR   199   
+ 'Too many alarms'              LIT STR   135   
+ 'Unable to set bits in shared  LIT STR   121   
+ GENCON- I register.'           
+ 'Variable'                     LIT STR   224   
+ 'Version'                      LIT STR    56    188    194   
+ 'VAR'                          LIT STR    49    230   
+ 0                              NUMBER     56    188   
+ '0'                            LIT STR    71   
+ 04DA                           CONST SYM 129   
+ 04D0                           CONST SYM 122   
+ 04D1                           CONST SYM 123   
+ 04D2                           CONST SYM 124   
+ 04D3                           CONST SYM 125   
+ 04D4                           CONST SYM 126   
+ 04D7                           CONST SYM 127   
+ 04D8                           CONST SYM 128   
+ 04D9                           CONST SYM  89   
+ 04EA                           CONST SYM 141   
+ 04EB                           CONST SYM  93    154   
+ 04EC                           CONST SYM  79   
+ 04ED                           CONST SYM 142   
+ 04EE                           CONST SYM 143   
+ 04EF                           CONST SYM 144   
+ 04E0                           NUMBER    131   
+ 04E1                           NUMBER    132   
+ 04E2                           NUMBER    133   
+ 04E3                           NUMBER    134   
+ 04E4                           NUMBER    135   
+ 04E5                           NUMBER    136   
+ 04E6                           NUMBER    137   
+ 04E7                           NUMBER    138   
+ 04E8                           NUMBER    139   
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:   11
+ Item                           Attribute Line References
+  
+ 04E9                           NUMBER    140   
+ 04F0                           CONST SYM 130   
+ 0452                           NUMBER     82   
+ 0454                           NUMBER     83   
+ 0460                           NUMBER     85   
+ 0461                           NUMBER     96   
+ 0462                           NUMBER    101   
+ 0463                           NUMBER     86   
+ 0464                           NUMBER    102   
+ 0465                           NUMBER     87   
+ 047A                           CONST SYM 113   
+ 047B                           CONST SYM 114   
+ 047C                           CONST SYM 117   
+ 047D                           CONST SYM 118   
+ 047E                           CONST SYM 119   
+ 047F                           CONST SYM 120   
+ 0470                           NUMBER    103   
+ 0471                           NUMBER    104   
+ 0472                           NUMBER    105   
+ 0473                           NUMBER     90   
+ 0474                           NUMBER     91   
+ 0475                           NUMBER     92    153   
+ 0476                           NUMBER    106   
+ 0477                           NUMBER    108   
+ 0478                           NUMBER    109   
+ 0479                           NUMBER    112   
+ 0480                           NUMBER    121   
+ 1                              NUMBER     50     51     54   
+ '1234.56.78'                   LIT STR   169   
+ '12345678'                     LIT STR   169   
+ 16                             NUMBER     57    183    239   
+ 2                              NUMBER     57   
+ 3                              NUMBER     71    189    189   
+ 4                              NUMBER     57    186   
+ 4B6C                           CONST SYM 155   
+ 5                              NUMBER     54    186   
+ 67                             NUMBER     53     58   
+ 8                              NUMBER     42   
+ 'FF'X                          HEX STR   181   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  174(d) 177    207    213    218    224    228   
+ $LINE                          SIMP VAR   55(s)  56     57    187(s) 188    189   
+ $LOCATION                      SIMPV+++  174(d) 179    200   
+ $MODE                          SIMP VAR  171(s) 195    238   
+ $MODN                          SIMP VAR  171(s) 172(s) 172    194    195    196    197    198    199    200    201   
+                                          207    208    213    218    219    224    228    232   
+ $SOURCE                        SIMPV+++  174(d) 180    201   
+ $STATE                         SIMPV+++  178    198   
+ $TIME                          SIMP VAR  169(s) 199   
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:   12
+ Item                           Attribute Line References
+  
+ $TR                            SIMP VAR   50(s)  51(s)  52     64   
+ $TRACEOPT                      SIMPV+++  170    237    237   
+ $TYPE                          SIMPV+++  174(d) 176    197    204    205    211    216    222   
+ $VERSION                       SIMP VAR   53(s)  57(s)  57     58(s)  58     62    189(s) 194   
+ ASIDNAME                       SIMPV+++   38   
+ CMD                            SIMPV+++   37   
+ DD                             SIMPV+++   37   
+ DSN                            SIMPV+++   37   
+ EC3D                           SIMPV+++  156   
+ EC85                           SIMPV+++  157   
+ EE90                           SIMPV+++  158   
+ ENV                            SIMPV+++   36   
+ EXEC                           SIMPV+++   36     39     46     48     49     50     51     62   
+ FF                             SIMP VAR  181(s)
+ GLOBALEXEC                     SIMPV+++   46     51   
+ HOSTCMD                        SIMPV+++   37     45   
+ I                              SIMP VAR   54(s)  55    186(s) 187   
+ MODE                           SIMPV+++   36   
+ PAD                            SIMP VAR  183(s) 194    195    196    197    198    199    200    201    207    208   
+                                          213    218    219    224    228    232   
+ PC                             SIMP VAR  184(s) 194    195    196    197    198    199    200    201    207    208   
+                                          213    218    219    224    228    232   
+ RC                             SIMP VAR   47(s)  48(s)  64(s) 208    219    219    232   
+ RESOURCE                       SIMPV+++   39     42   
+ SIGL                           SIMP VAR  179    180   
+ SIM                            SIMP VAR   68(s)  71(s)  71     72   
+ TOKEN                          SIMPV+++   38   
+ TRACEOPT                       SIMPV+++   46     51   
+ TRAPID                         SIMPV+++   42   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      175(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  177(s) 207    213    218    224    228   
+   $CONDITION.$LOCATION         COMP VAR  179(s) 200   
+   $CONDITION.$SOURCE           COMP VAR  180(s) 201   
+   $CONDITION.$STATE            COMP VAR  178(s) 198   
+   $CONDITION.$TYPE             COMP VAR  176(s) 197    204    205    211    216    222   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  170(s) 237(s) 237   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   46(s)  51   
+ EMC.                           STEM       76(s)
+   EMC.EC3D                     COMP VAR  156(s)
+   EMC.EC85                     COMP VAR  157(s)
+   EMC.EE90                     COMP VAR  158(s)
+   EMC.SIM                      COMP VAR   72   
+   EMC.04DA                     COMP VAR  129(s)
+   EMC.04D0                     COMP VAR  122(s)
+   EMC.04D1                     COMP VAR  123(s)
+   EMC.04D2                     COMP VAR  124(s)
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:   13
+ Item                           Attribute Line References
+  
+   EMC.04D3                     COMP VAR  125(s)
+   EMC.04D4                     COMP VAR  126(s)
+   EMC.04D7                     COMP VAR  127(s)
+   EMC.04D8                     COMP VAR  128(s)
+   EMC.04D9                     COMP VAR   89(s)
+   EMC.04EA                     COMP VAR  141(s)
+   EMC.04EB                     COMP VAR   93(s) 154(s)
+   EMC.04EC                     COMP VAR   79(s)
+   EMC.04ED                     COMP VAR  142(s)
+   EMC.04EE                     COMP VAR  143(s)
+   EMC.04EF                     COMP VAR  144(s)
+   EMC.04E0                     COMP VAR  131(s)
+   EMC.04E1                     COMP VAR  132(s)
+   EMC.04E2                     COMP VAR  133(s)
+   EMC.04E3                     COMP VAR  134(s)
+   EMC.04E4                     COMP VAR  135(s)
+   EMC.04E5                     COMP VAR  136(s)
+   EMC.04E6                     COMP VAR  137(s)
+   EMC.04E7                     COMP VAR  138(s)
+   EMC.04E8                     COMP VAR  139(s)
+   EMC.04E9                     COMP VAR  140(s)
+   EMC.04F0                     COMP VAR  130(s)
+   EMC.0452                     COMP VAR   82(s)
+   EMC.0454                     COMP VAR   83(s)
+   EMC.0460                     COMP VAR   85(s)
+   EMC.0461                     COMP VAR   96(s)
+   EMC.0462                     COMP VAR  101(s)
+   EMC.0463                     COMP VAR   86(s)
+   EMC.0464                     COMP VAR  102(s)
+   EMC.0465                     COMP VAR   87(s)
+   EMC.047A                     COMP VAR  113(s)
+   EMC.047B                     COMP VAR  114(s)
+   EMC.047C                     COMP VAR  117(s)
+   EMC.047D                     COMP VAR  118(s)
+   EMC.047E                     COMP VAR  119(s)
+   EMC.047F                     COMP VAR  120(s)
+   EMC.0470                     COMP VAR  103(s)
+   EMC.0471                     COMP VAR  104(s)
+   EMC.0472                     COMP VAR  105(s)
+   EMC.0473                     COMP VAR   90(s)
+   EMC.0474                     COMP VAR   91(s)
+   EMC.0475                     COMP VAR   92(s) 153(s)
+   EMC.0476                     COMP VAR  106(s)
+   EMC.0477                     COMP VAR  108(s)
+   EMC.0478                     COMP VAR  109(s)
+   EMC.0479                     COMP VAR  112(s)
+   EMC.0480                     COMP VAR  121(s)
+   EMC.4B6C                     COMP VAR  155(s)
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   38(s)
+   SRC.CMD                      COMP VAR   37(s)
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:   14
+ Item                           Attribute Line References
+  
+   SRC.DD                       COMP VAR   37(s)
+   SRC.DSN                      COMP VAR   37(s)
+   SRC.ENV                      COMP VAR   36(s)
+   SRC.EXEC                     COMP VAR   36(s)  39     48     49     50     62   
+   SRC.HOSTCMD                  COMP VAR   37(s)  45   
+   SRC.MODE                     COMP VAR   36(s)
+   SRC.RESOURCE                 COMP VAR   39(s)  42   
+   SRC.TOKEN                    COMP VAR   38(s)
+   SRC.TRAPID                   COMP VAR   42(s)
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        47      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        48      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+                69   Call SetEMCSimCodes                                                              00019701         15
+                          !
+                75   SetEMCSimCodes:                                                                  00020301         21
+                     !
+               167   HandleException:                                                                 00060007    9     6
+                     !
+1===> Compilation Statistics                       AOM.LIB.EXEC(RXSIM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 20:44:15       Date: 2008-05-19                    Page:   15
+                                                                                                                         
+  
+ REXX Lines  242
+  
+ Size of compiled program in bytes  22376
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  20:44:15

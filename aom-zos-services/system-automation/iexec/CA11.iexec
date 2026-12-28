@@ -1,0 +1,494 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.25  2005.12.12   13:14:54.463173 */
+/*
+<help>
+    CA-11 is an automated rerun and tracking system. It can be
+    used as an effective management tool in a production
+    environment and as an invaluable tool in a test environment.
+    Job Management encompasses two major functions: run handling
+    and job analysis/tracking. CA-11 is designed to perform as a
+    Run Handler, as a Job Analysis and Tracking System, or as a
+    combination of both.
+
+    The Run Handler executes in production runs and handles
+    reruns/restarts. Entire reruns or step restarts are greatly
+    simplified. OS catalog and data set maintenance (which
+    prevents NOT CATLGD 2 situations), GDG bias adjustment, and
+    so forth, are handled automatically. The CA-11 Run Handler
+    operation is based on the Catalog Management Table (CMT).
+
+    The Tracking System captures job execution data permitting
+    you to analyze the impact of reruns on personnel and
+    resources. Through realtime online inquiries or batch
+    reports, details of production runs and all associated Job
+    Execution History File (JEHF).
+
+    The Online System is a basic tool used with the Run Handler
+    and the Tracking System. It facilitates the Tracking System
+    and is useful in production control.
+
+</help>
+
+- When installing CA-11, there are two main options  :
+  1) If we want that every jobs entering the system to be hanled by
+     CA-11 with the U11RMS step being automatically inserted by the
+     IEFUJV exit then, to make sure every jobs will be tracked by CA-11
+     we recommend to start CA-11 at an early step during the IPL (Before
+     JES2) therefore the  "S CA11,SUB=MSTR"
+
+  2) If we have a CA scheduling product such as CA-7 then there is
+     an interface with CA-11 that allow you to tell CA-7 to
+     automatically insert the CA-11 RMS step at the submission time so
+     it means in such a case that only CA-7 submitted jobs will be
+     handled by CA-11. In such a case CA-11 does not need to be started
+     before JES2 (but just before CA-7) .
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+crc = "="
+
+/*
+If AOSYSID = "SY3" Then subsys = 'JES3'
+                   Else subsys = 'MSTR'
+*/
+
+If AOTTYPE = 'WTO' Then Do
+
+   /* Wait max 30 seconds for exclusive REXX Exec enqueue */
+   enqrc = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT', 30)
+
+   RC = SHARVGET("SYSTEM","AOM."Src.Exec".STOP.")
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+
+   Select
+      When msgid = 'U11D-6000-5' Then Call CheckActiveApplications
+      When msgid = 'U11D-6000-6' Then Call ReplyToCA11
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+/*       "OPER 'S CA11,SUB="subsys"'"*/
+         "OPER 'S CA11'"
+         End
+
+      When activity = '' Then Do
+/*
+      =dis loc,cmt
+      =DIS LOC,CMT
+     00000090  U11D-6415-1  DBAS CMT TASK LOCKS DISPLAY    02.324
+16.12.00  IPO2 057
+ 057 00000090              ======== INTRA-CPU LOCK HOLDER =========
+ 057 00000090  TYPE  QLN   ASID JOBNAME  PROCSTEP STEP     RB
+ 057 00000090  ----  ---   ---- -------- -------- -------- --------
+ 057 00000090   NM         NOT HELD
+ 057 00000090   DI         NOT HELD
+ 057 00000090   HS         NOT HELD
+ 057 00000090   CP         NOT HELD
+ 057 00000090   CR         NOT HELD
+ 057 00000090   RS         NOT HELD
+ 057 00000090
+ 057 00000090              ======== INTER-CPU LOCK HOLDER =========
+ 057 00000090  TYPE        CPUID
+ 057 00000090  ----        -----
+ 057 00000090   NM         NOT HELD
+ 057 00000090   DI         IPO3
+ 057 00000090   HS         NOT HELD
+      =cpufail cpuid=ipo3,all
+*/
+         End
+
+      When activity = 'STOP' Then Do
+         RC = SHARVDEL("SYSTEM", "AOM.CA11.STOP.")
+         "TRAP DEL("Src.Exec"STOP*)"
+/*
+ =SHUTDOWN ALL
+*10 U11D-0450-1  VERIFY CA-11 DBAS SHUTDOWN (Y/N)
+ R 10,Y
+ IEE600I REPLY TO 10 IS;Y
+ U11D-0450-5  JEHF TASK SHUTDOWN REQUESTED
+ U11D-7000-3  JEHF TASK SHUTDOWN COMPLETE
+ U11D-0450-5  CMT  TASK SHUTDOWN REQUESTED
+ U11D-6000-3  CMT TASK SHUTDOWN PENDING
+ U11D-6000-5  THESE CMT APPLICATIONS STILL ACTIVE: 179
+                                ASID:0066  JOBNAME:R3Y1ICL1  RB:IEESB605
+                                ASID:00A0  JOBNAME:R3X1ICLA  RB:IEESB605
+                                ASID:0089  JOBNAME:R3X1ICL1  RB:IEESB605
+                                ASID:0082  JOBNAME:R3Y1ICLA  RB:IEESB605
+*11 U11D-6000-6  REPLY 'C' TO CONTINUE, OR 'F' TO FORCE CMT TASK
+SHUTDOWN
+*/
+         "TRAP ADD("Src.Exec"STOPU11D60005)",
+             "WTO('U11D-6000-5 *')",
+             "ACTION('EX "Src.Exec"')",
+             "LOG",
+             "ENABLE"
+
+         "TRAP ADD("Src.Exec"STOPU11D60006)",
+             "WTO('## U11D-6000-6 *')",
+             "ACTION('EX "Src.Exec"')",
+             "LOG",
+             "ENABLE"
+
+         "WAIT WTO('* U11D-0450-1  VERIFY CA-11 DBAS SHUTDOWN (Y/N)')",
+              "AFTER('OPER ''"crc"SHUTDOWN ALL''')",
+              "SYSID('"AOSYSID"')",
+              "SECONDS(20)"
+         RC=GLBVGET('AOCASE')
+         Select
+            When AOCASE=1 Then Do
+               replyid = repid('CA11')
+               If replyid <> '' Then "OPER 'R "replyid",Y'"
+                  Return 0
+               End
+            When AOCASE=11 Then Do   /* time out */
+               Call INFO "Exec" Src.Exec ": WAIT WTO has timed out"
+               End
+            Otherwise Nop
+            End
+         End
+
+      Otherwise
+   /*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+CheckActiveApplications:
+/*
+U11D-6000-5  THESE CMT APPLICATIONS STILL ACTIVE: 179
+                               ASID:0066  JOBNAME:R3Y1ICL1  RB:IEESB605
+                               ASID:00A0  JOBNAME:R3X1ICLA  RB:IEESB605
+                               ASID:0089  JOBNAME:R3X1ICL1  RB:IEESB605
+                               ASID:0082  JOBNAME:R3Y1ICLA  RB:IEESB605
+*/
+   mlwto = GLBVGET('AOTXT#')
+   RC = value("AOM.CA11.STOP.U11D60006", 'F')
+   If mlwto = 1 Then Do i = 2 To AOTXT#
+      Call 'GLBVGET' 'AOTXT'i, 'NOTRUNC'
+      Parse Value value('AOTXT'i) with . 'ASID:' CMT.Asid ,
+                                         'JOBNAME:' CMT.Jobname .
+      CMT.Asid = strip(CMT.Asid)
+      CMT.Jobname = strip(CMT.Jobname)
+      ASCB = RxASCB(CMT.Jobname, 'JOB')
+      If length(ASCB) > 1 Then Do
+         Parse Var ASCB NL 2 ASCB
+         Do Until length(ASCB) = 0
+            Parse Var ASCB dlm 2 ASCB.JobName,
+                          (dlm)  ASCB.StepName,
+                          (dlm)  ASCB.ProcStep,
+                          (dlm)  ASCB.JobType,
+                          (dlm)  ASCB.Asid,
+                          (dlm)  ASCB.aASCB (dlm) . (NL) ASCB
+            If CMT.Asid = ASCB.Asid Then Do
+               Call PromptForJobCancel CMT.Jobname CMT.Asid
+               If RESULT = 'N' Then Do
+                  RC = value("AOM.CA11.STOP.U11D60006", 'C')
+                  Leave i
+                  End
+               End
+            End
+         End
+      End
+   RC = SHARVPUT("SYSTEM","AOM.CA11.STOP.")
+   Return
+
+
+ReplyToCA11:
+
+   RC = SHARVGET("SYSTEM", "AOM.CA11.STOP.U11D60006")
+   Call GLBVGET 'AOREPID'
+   Call ZREPLY AOREPID, value("AOM.CA11.STOP.U11D60006"), 20
+   Return
+
+
+PromptForJobCancel:
+
+   WTOR.status = '?'
+   Seconds = 20
+   Do Until WTOR.status = 'ok'
+      "WTOR 'Should Job" CMT.Jobname "be canceled ? ",
+            "Enter Y/N (Y after "Seconds" secs'",
+            "ROUT(1)",
+            "DESC(2)",
+            "REPLY(REPLY)",
+            "TIMEOUT("Seconds",'Y')"
+
+      Call GLBVGET 'REPLY'
+      Upper REPLY
+
+      REPLY = left(REPLY,1)
+
+      Select
+         When REPLY = 'Y' Then Do
+            WTOR.status = 'ok'
+            "OPER 'C "strip(CMT.Jobname)",A="CMT.Asid"'"
+            End
+         When REPLY = 'N' Then Do
+            WTOR.status = 'ok'
+            End
+         Otherwise
+         "WTO 'Invalid Reply'",
+              "MSGID(!AOM000I)",
+              "ROUT(1)"
+         End
+      End
+   Return REPLY
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

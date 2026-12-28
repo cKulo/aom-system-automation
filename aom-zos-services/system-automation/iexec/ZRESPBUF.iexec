@@ -1,0 +1,133 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+
+   ZRESPBUF:
+
+     Used internally to create response buffers
+
+   Input:
+     arg1:   return code
+             (ignored for NONE,COMMAND,FUNCTION)
+     arg2:   How to return information:
+             FIFO, LIFO, COMMAND, FUNCTION, NONE
+             optional option NOEMPTY deletes empty lines
+             e.g.: 'FIFO NOEMPTY'
+     arg3:   prefix for 'LINE' variables
+             (default is "LINE")
+
+   Output:
+     if arg2 = NONE       return return code
+     if arg2 = FIFO       return LINE.* FIFO
+     if arg2 = LIFO       return LINE.* LIFO
+     if arg3 = COMMAND    wto responses to cons
+     if arg3 = FUNCTION   concat LINE.* using delimiter char between
+                          lines
+
+*/
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+
+Parse Arg ReturnCode, StackOption, VarPrefix
+
+If StackOption = '' Then Do
+   Parse Source . Mode .
+   If Mode = 'FUNCTION' Then StackOption = Mode
+                        Else StackOption = 'COMMAND'
+   End
+If VarPrefix = '' Then VarPrefix = 'LINE'
+
+Call 'GLBVGET' VarPrefix'#'
+If result = 0 Then line# = 0  /* If variable does not exist */
+              Else line# = value(VarPrefix !! '#')
+
+Select
+   When pos('FIFO',StackOption) > 0 Then Do
+      Do i = 1 to line#
+         Call 'GLBVGET' VarPrefix !! i, 'NOTRUNC'
+         If pos('NOEMPTY',StackOption) > 0 Then,
+            If value(VarPrefix!!i) = '' Then Iterate
+         Queue left(value(VarPrefix !! i),132)
+         End
+      Return ReturnCode
+      End
+
+   When pos('LIFO',StackOption) > 0 Then Do
+      Do i = 1 to line#
+         Call 'GLBVGET' VarPrefix !! i, 'NOTRUNC'
+         If pos('NOEMPTY',StackOption) > 0 Then,
+            If value(VarPrefix!!i) = '' Then Iterate
+         Push  left(value(VarPrefix !! i),132)
+         End
+      Return ReturnCode
+      End
+
+   When pos('COMMAND',StackOption) > 0 Then Do
+      Do i = 1 to line#
+         Call 'GLBVGET' VarPrefix !! i, 'NOTRUNC'
+         If pos('NOEMPTY',StackOption) > 0 Then,
+            If value(VarPrefix!!i) = '' Then Iterate
+         Say left(value(VarPrefix !! i),132)
+         End
+      Return ReturnCode
+      End
+
+   When pos('FUNCTION',StackOption) > 0 Then Do
+      Return_Value = ''
+      RC = SHARVGET("SYSTEM","AOM.ENV.AFGATE.DLM")
+      dlm = AOM.ENV.AFGATE.DLM
+      Do i = 1 to line#
+         Call 'GLBVGET' VarPrefix !! i, 'NOTRUNC'
+         If pos('NOEMPTY',StackOption) > 0 Then,
+            If value(VarPrefix!!i) = '' Then Iterate
+         Return_Value = Return_Value !!,
+                        left(value(VarPrefix !! i),132) !! ,
+                        dlm
+         End
+      Return Return_Value
+      End
+
+   When pos('NONE',StackOption) > 0 Then Do
+      Return  ReturnCode
+      End
+
+   Otherwise Return 0
+   End

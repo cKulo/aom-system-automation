@@ -1,0 +1,107 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.06  2005.03.21   12:00:43.115507 */
+/*
+
+   POVIRSVS:
+
+   Get POVI REXX shared variables from SYSTEM or SYSPLEX pool.
+
+   Input:
+     arg1     POOL Identifier
+     arg2     POVI Variable Suffix
+          or
+     arg1     POOL Identifier
+     arg2     POVI Environment Name
+     arg3     POVI Varibale Suffix
+
+   Output:
+     Value of POVI environment variable or
+        if undefined POVI variable
+
+*/
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+If arg() = 2 Then Do
+   Parse Upper Arg PoolId, VarSuffix
+   EnvName = ''
+   End
+Else Do
+   Parse Upper Arg PoolId, EnvName, VarSuffix, Option
+   Option = left(Option,1)
+   If Option = '' Then Option = 'M'   /* 'Match'*/
+   Else If Option = 'N' Then Nop
+   Else If Option = 'M' Then Nop
+   Else Option = 'M'
+   End
+
+If EnvName = '' Then Do
+   Parse Upper Arg PoolId, VarSuffix
+   RC = SHARVGET(PoolId, "AOM.ENV.AFGATE."VarSuffix)
+   If RC = 0 Then VarValue = value("AOM.ENV.AFGATE."VarSuffix)
+   Else Do
+      Select
+         When VarSuffix = 'APPLID' Then VarValue = 'OVIOA'
+         When VarSuffix = 'DLM' Then VarValue = d2c(255)
+         When VarSuffix = 'TRACE' Then VarValue = ''
+         When VarSuffix = 'DIAGNOSELEVEL' Then VarValue = 100
+         When VarSuffix = 'RETURNONERROR' Then VarValue = 0
+         When VarSuffix = 'USERID' Then VarValue = 'AOM'
+         When VarSuffix = 'PASSWORD' Then VarValue = 'AOM'
+         Otherwise
+         VarValue = ''
+         End
+      End
+   End
+Else Do
+   RC = SHARVGET(PoolId, "AOM.ENV."EnvName"."VarSuffix)
+   If RC = 0 Then VarValue = value("AOM.ENV."EnvName"."VarSuffix)
+   Else Do
+      If Option = 'M' Then Do
+         RC = SHARVGET(PoolId, "AOM.ENV.AFGATE."VarSuffix)
+         If RC = 0 Then VarValue = value("AOM.ENV.AFGATE."VarSuffix)
+                   Else VarValue = ''
+         End
+      Else VarValue = ''
+      End
+   End
+
+Return VarValue

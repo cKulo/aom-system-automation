@@ -1,0 +1,290 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(RXTIOT))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(RXTIOT))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(RXTIOT))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(RXTIOT))                   RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(RXTIOT))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx                                                                                     00000103
+                 2   /*%Copyright Copyright (c)  2004.  Christian Kulovits  */                                   00000204
+                 3   /*%Copyright All Rights Reserved.  */                                                       00000304
+                 4   /*%Copyright Version 01.04  2004.08.12   11:43:45.451255 */                                 00000404
+                 5                                                                                               00000503
+                 6     Sample Invocation:                                                                        00000603
+                 7                                                                                               00000703
+                 8         TIOT = RxTIOT()                                                                       00000803
+                 9         If length(TIOT) > 0 Then Do                                                           00000903
+                10            Parse Var TIOT NL 2 TIOT                                                           00001003
+                11            Do i = 1 By 1 Until length(TIOT) = 0                                               00001103
+                12               Parse Var TIOT dlm 2 TIOT.i.DdName,                                             00001203
+                13                             (dlm)  TIOT.i.DsName,                                             00001303
+                14                             (dlm)  TIOT.i.VolSer (NL) TIOT                                    00001403
+                15               End                                                                             00001503
+                16            End                                                                                00001603
+                17                                                                                               00001703
+                18   */                                                                                          00001803
+                19                                                                                               00001903
+                20   Parse Source . Mode .                                                                       00002001
+                21   If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do                                           00002101
+   1   1        22      /* Parse Upper Arg DDNAME DSNAME StackOption */                                          00003003
+   1   1        23      DDNAME = translate(arg(1))                                                               00004001
+   1   1        24      DSNAME = translate(arg(2))                                                               00005001
+   1   1        25      StackOption = translate(arg(3))                                                          00006001
+   1            26      End                                                                                      00007001
+                27   Else Parse Upper Arg DDNAME, DSNAME, StackOption                                            00008001
+                28                                                                                               00009001
+                29   Select                                                                                      00009101
+           1    30      When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'                                     00009201
+           1    31      When StackOption = 'FIFO' Then Nop                                                       00009301
+           1    32      When StackOption = 'LIFO' Then Nop                                                       00009401
+           1    33      When StackOption = 'NONE' Then Nop                                                       00009501
+           1    34      When StackOption = 'FUNCTION' Then Nop                                                   00009601
+           1    35      Otherwise                                                                                00009701
+           2    36      StackOption = 'NONE'                                                                     00009802
+                37      End                                                                                      00009901
+                38                                                                                               00010001
+                39                                                                                               00020000
+                40                                                                                               00060000
+                41   Parse Var DDNAME DDNAME '*' .                                                               00070000
+                42   lDDNAME = length(DDNAME)                                                                    00071000
+                43   If DSNAME = '*' Then lDSNAME = 0                                                            00071100
+                44                   Else lDSNAME = length(DSNAME)                                               00071200
+                45                                                                                               00071300
+                46   NL = '15'x                                                                                  00071400
+                47   FuncResp = NL                                                                               00071500
+                48                                                                                               00071600
+                49   Numeric digits 10                         /* allow for fullword addr */                     00071700
+                50   TCB      = c2d(storage(21C,4))                                                              00071800
+                51   TIOT     = c2d(storage(d2x(TCB+12),4))         /* ADDR TIOT          */                     00071900
+1===> Source Listing                              AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                52                                                                                               00072000
+                53   TIOCNJOB = storage(d2x(TIOT+0),8)                                                           00072100
+                54   TIOCPSTN = storage(d2x(TIOT+8),8)                                                           00072200
+                55   TIOCJSTN = storage(d2x(TIOT+16),8)                                                          00072300
+                56                                                                                               00072400
+                57   If StackOption = 'NONE' Then Do                                                             00072502
+   1   1        58      Say '      Job-Name:' TIOCNJOB                                                           00072600
+   1   1        59      Say 'Proc-Step-Name:' TIOCPSTN                                                           00072700
+   1   1        60      Say ' Job-Step-Name:' TIOCJSTN                                                           00072800
+   1   1        61      Say 'DD-Name  DS-Name                                      Volser'                       00072900
+   1            62      End                                                                                      00073002
+                63                                                                                               00073100
+                64   TIOENTRY = TIOT                                                                             00073200
+                65   TIOELNGH = 24                                                                               00073300
+                66   Do forever                                                                                  00073400
+       1        67      TIOENTRY = TIOENTRY + TIOELNGH                                                           00073500
+       1        68      TIOELNGH = c2d(storage(d2x(TIOENTRY),1))                                                 00073600
+       1        69      if TIOELNGH = 0 then leave                                                               00073700
+       1        70      TIOESTTA = storage(d2x(TIOENTRY+1),1)                                                    00073800
+       1        71      If bitand(TIOESTTA,'80'x) = '80'x Then Iterate                                           00073900
+       1        72      TIOEDDNM = storage(d2x(TIOENTRY+4),8)                                                    00074000
+       1        73      JFCB     = c2d(storage(d2x(TIOENTRY+12),3))                                              00074100
+       1        74      TIOEJFCB = storage(d2x(TIOENTRY+12),3)                                                   00075000
+       1        75      JFCB = RXSWAREQ(TIOEJFCB)                                                                00076000
+       1        76      JFCBDSNM = storage(d2x(JFCB),44)                                                         00077000
+       1        77      JFCBVOLS = storage(d2x(JFCB+118),30)                                                     00077100
+       1        78                                                                                               00077200
+       1        79      If TIOEDDNM ^= '' Then ccDDN = TIOEDDNM                                                  00077300
+       1        80      DDN = TIOEDDNM                                                                           00077400
+       1        81      DSN = JFCBDSNM                                                                           00077500
+       1        82      VOL = JFCBVOLS                                                                           00077600
+       1        83                                                                                               00077700
+       1        84      If lDSNAME > 0 Then Do                                                                   00077800
+   1   2        85         If DSNAME /= substr(DSN,1,lDSNAME) Then Iterate                                       00077900
+   1   1        86         End                                                                                   00078000
+       1        87                                                                                               00079000
+       1        88      If lDDNAME > 0 Then Do                                                                   00080000
+   1   2        89         If DDNAME /= substr(ccDDN,1,lDDNAME) Then Iterate                                     00081000
+   1   1        90         End                                                                                   00082000
+       1        91                                                                                               00083000
+       1        92      LINE  = '>'DDN'>'DSN'>'VOL                                                               00084000
+       1        93                                                                                               00085000
+       1        94      Select                                                                                   00086000
+       1   1    95         When StackOption = 'FIFO' Then Do                                                     00087000
+       2   2    96            Queue Line                                                                         00088000
+       1   2    97            End                                                                                00089000
+       1   1    98         When StackOption = 'LIFO' Then Do                                                     00090000
+       2   2    99            Push Line                                                                          00100000
+       1   2   100            End                                                                                00110000
+       1   1   101         When StackOption = 'FUNCTION' Then Do                                                 00120000
+       2   2   102            FuncResp = FuncResp !! Line !! NL                                                  00130000
+1===> Source Listing                              AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1   2   103            End                                                                                00140000
+       1   1   104         Otherwise                                                                             00171002
+       1   2   105         Say DDN DSN VOL                                                                       00172002
+       1       106         End                                                                                   00180000
+       1       107                                                                                               00190000
+               108      End                                                                                      00200000
+               109                                                                                               00210000
+               110   If Mode = "FUNCTION" Then Return FuncResp                                                   00220000
+               111                                                                                               00230000
+               112   Return 0                                                                                    00240004
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ARG                            BUILT-IN   23(f)  24(f)  25(f)
+ BITAND                         BUILT-IN   71(f)
+ C2D                            BUILT-IN   50(f)  51(f)  68(f)  73(f)
+ D2X                            BUILT-IN   51(f)  53(f)  54(f)  55(f)  68(f)  70(f)  72(f)  73(f)  74(f)  76(f)  77(f)
+ LENGTH                         BUILT-IN   42(f)  44(f)
+ RXSWAREQ                       EXT RTN    75(f)
+ STORAGE                        SYSTM RTN  50(f)  51(f)  53(f)  54(f)  55(f)  68(f)  70(f)  72(f)  73(f)  74(f)  76(f)
+                                           77(f)
+ SUBSTR                         BUILT-IN   85(f)  89(f)
+ TRANSLATE                      BUILT-IN   23(f)  24(f)  25(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    79   
+ '15'X                          HEX STR    46   
+ '      Job-Name:'              LIT STR    58   
+ ' Job-Step-Name:'              LIT STR    60   
+ '*'                            LIT STR    41     43   
+ '>'                            LIT STR    92     92     92   
+ '80'X                          HEX STR    71     71   
+ 'COMMAND'                      LIT STR    21   
+ 'DD-Name  DS-Name              LIT STR    61   
+                          Volse 
+ r'                             
+ 'FIFO'                         LIT STR    31     95   
+ 'FUNCTION'                     LIT STR    30     30     34    101    110   
+ 'LIFO'                         LIT STR    32     98   
+ 'NONE'                         LIT STR    33     36     57   
+ 'Proc-Step-Name:'              LIT STR    59   
+ 'SUBROUTINE'                   LIT STR    21   
+ 0                              NUMBER     43     53     69     84     88    112   
+ 1                              NUMBER     23     68     70     70     85     89   
+ 10                             NUMBER     49   
+ 118                            NUMBER     77   
+ 12                             NUMBER     51     73     74   
+ 16                             NUMBER     55   
+ 2                              NUMBER     24   
+ 21C                            CONST SYM  50   
+ 24                             NUMBER     65   
+ 3                              NUMBER     25     73     74   
+ 30                             NUMBER     77   
+ 4                              NUMBER     50     51     72   
+ 44                             NUMBER     76   
+ 8                              NUMBER     53     54     54     55     72   
+  
+ ----- Simple Variables -----
+  
+ CCDDN                          SIMP VAR   79(s)  89   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    6
+ Item                           Attribute Line References
+  
+ DDN                            SIMP VAR   80(s)  92    105   
+ DDNAME                         SIMP VAR   23(s)  27(s)  41     41(s)  42     89   
+ DSN                            SIMP VAR   81(s)  85     92    105   
+ DSNAME                         SIMP VAR   24(s)  27(s)  43     44     85   
+ FUNCRESP                       SIMP VAR   47(s) 102(s) 102    110   
+ JFCB                           SIMP VAR   73(s)  75(s)  76     77   
+ JFCBDSNM                       SIMP VAR   76(s)  81   
+ JFCBVOLS                       SIMP VAR   77(s)  82   
+ LDDNAME                        SIMP VAR   42(s)  88     89   
+ LDSNAME                        SIMP VAR   43(s)  44(s)  84     85   
+ LINE                           SIMP VAR   92(s)  96     99    102   
+ MODE                           SIMP VAR   20(s)  21     21     30    110   
+ NL                             SIMP VAR   46(s)  47    102   
+ STACKOPTION                    SIMP VAR   25(s)  27(s)  30(s)  31     32     33     34     36(s)  57     95     98   
+                                          101   
+ TCB                            SIMP VAR   50(s)  51   
+ TIOCJSTN                       SIMP VAR   55(s)  60   
+ TIOCNJOB                       SIMP VAR   53(s)  58   
+ TIOCPSTN                       SIMP VAR   54(s)  59   
+ TIOEDDNM                       SIMP VAR   72(s)  79     79     80   
+ TIOEJFCB                       SIMP VAR   74(s)  75   
+ TIOELNGH                       SIMP VAR   65(s)  67     68(s)  69   
+ TIOENTRY                       SIMP VAR   64(s)  67(s)  67     68     70     72     73     74   
+ TIOESTTA                       SIMP VAR   70(s)  71   
+ TIOT                           SIMP VAR   51(s)  53     54     55     64   
+ VOL                            SIMP VAR   82(s)  92    105   
+  
+ ----- Optimizing Stoppers -----
+  
+                50   TCB      = c2d(storage(21C,4))                                                              00071800
+                                    !
+                51   TIOT     = c2d(storage(d2x(TCB+12),4))         /* ADDR TIOT          */                     00071900
+                                    !
+                53   TIOCNJOB = storage(d2x(TIOT+0),8)                                                           00072100
+                                !
+                54   TIOCPSTN = storage(d2x(TIOT+8),8)                                                           00072200
+                                !
+                55   TIOCJSTN = storage(d2x(TIOT+16),8)                                                          00072300
+                                !
+       1        68      TIOELNGH = c2d(storage(d2x(TIOENTRY),1))                                                 00073600
+                                       !
+       1        70      TIOESTTA = storage(d2x(TIOENTRY+1),1)                                                    00073800
+                                   !
+       1        72      TIOEDDNM = storage(d2x(TIOENTRY+4),8)                                                    00074000
+                                   !
+       1        73      JFCB     = c2d(storage(d2x(TIOENTRY+12),3))                                              00074100
+                                       !
+       1        74      TIOEJFCB = storage(d2x(TIOENTRY+12),3)                                                   00075000
+                                   !
+       1        75      JFCB = RXSWAREQ(TIOEJFCB)                                                                00076000
+                               !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1        76      JFCBDSNM = storage(d2x(JFCB),44)                                                         00077000
+                                   !
+       1        77      JFCBVOLS = storage(d2x(JFCB+118),30)                                                     00077100
+                                   !
+1===> Compilation Statistics                      AOM.LIB.EXEC(RXTIOT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:32       Date: 2008-03-11                    Page:    8
+                                                                                                                         
+  
+ REXX Lines  112
+  
+ Size of compiled program in bytes  11976
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:09:32

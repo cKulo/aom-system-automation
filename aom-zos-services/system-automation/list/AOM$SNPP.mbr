@@ -1,0 +1,1332 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(AOM$SNPP))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(AOM$SNPP))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(AOM$SNPP))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(AOM$SNPP))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AOM$SNPP))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010000          1
+                 2   /*%Copyright Copyright (c) 2002.  Christian Kulovits  */                         00020003          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00030000          3
+                 4   /*                                                                               00040000          4
+                 5      Uses TCP/IP REXX Socket API to send SNPP Messages.                            00050001          5
+                 6                                                                                    00070000          6
+                 7      Arg1:   From                                                                  00080000          7
+                 8      Arg2:   To                                                                    00090000          8
+                 9      Arg3:   Subject                                                               00110001          9
+                10      Arg4:   Data                                                                  00120001         10
+                11                                                                                    00130000         11
+                12      Usage:    Call aom$snpp 'B48835A@sysa.s390.vie.aua.com',,                     00140008         12
+                13                              'SMS(KUL)',,                                          00150007         13
+                14                              'Any Subject information',,                           00170000         14
+                15                              'Any Data of any length' / 'Queue'                    00180008         15
+                16                                                                                    00190000         16
+                17                RC = aom$snpp( ....)                                                00200008         17
+                18                                                                                    00210000         18
+                19   */                                                                               00210100         19
+                20   /*%INCLUDE AO$EXC */                                                             00210200         20
+                21   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                22   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                23   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                24     Signal On Error   name HandleException                                         00020004    2     2
+                25   /* End of  AO$EXCE                                                 */            00030002    2     3
+                26   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                27   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                28     Signal On Halt    name HandleException                                         00020003    3     2
+                29   /* End of  AO$EXCH                                                 */            00030001    3     3
+                30   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                31   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                32     Signal On Novalue name HandleException                                         00020003    4     2
+                33   /* End of  AO$EXCN                                                 */            00030001    4     3
+                34   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                35   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                36     Signal On Syntax  name HandleException                                         00020002    5     2
+                37   /* End of  AO$EXCS                                                  */           00030000    5     3
+                38   /* End of  AO$EXC                                                  */            00060003    1     6
+                39   /*%INCLUDE AO$TRACE */                                                           00210300         21
+                40   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                41                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                42                                                                                    00030000    6     3
+                43   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                44   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                45   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                46                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                47                Src.Asidname Src.Token                                              00040000    7     4
+                48   Src.Resource = Src.Exec                                                          00050002    7     5
+                49   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                50   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                51   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52   /* End of  AO$TRPID                                                  */          00070000    8     3
+                53   /* End of  AO$PARSE                                                  */          00070000    7     7
+                54   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        55      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        56      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        57      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        58      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        59      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        60      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        61      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        62         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        63         Do i = 1 To 5                                                              00170312    6    14
+   2   3        64            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        65            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        66               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        67               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        68               Leave                                                                00170915    6    19
+   3   3        69               End                                                                  00171015    6    20
+   2   2        70            End                                                                     00171115    6    21
+   2   2        71         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        72         End                                                                        00171315    6    23
+   1   1        73      RC = trace($TR)                                                               00171415    6    24
+   1            74      End                                                                           00172006    6    25
+                75   /* End of  AO$TRACE                                                */            00180006    6    26
+                76   /*%INCLUDE AO$PARSE */                                                           00210400         22
+                77   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    9     1
+                78   parse source Src.Env Src.Mode Src.Exec,                                          00020000    9     2
+                79                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    9     3
+                80                Src.Asidname Src.Token                                              00040000    9     4
+                81   Src.Resource = Src.Exec                                                          00050002    9     5
+                82   /*%INCLUDE AO$TRPID */                                                           00051008    9     6
+                83   /*         AO$TRPID - Assign unique Trapid                           */          00010000   10     1
+                84   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   10     2
+                85   /* End of  AO$TRPID                                                  */          00070000   10     3
+                86   /* End of  AO$PARSE                                                  */          00070000    9     7
+                87                                                                                    00210500         23
+                88   Parse Arg MailFrom, MailTo, MailSubject, MailData                                00210608         24
+                89                                                                                    00210900         25
+                90   Call SYSVGET 'AOSYSID', 'AOTASK'                                                 00211408         26
+                91   AOM.SNPP.Socket.HostName = AOSYSID                                               00211501         27
+                92   AOM.SNPP.Socket.DomainName = 's390.vie.aua.com'                                  00211601         28
+                93   RC = SHARVGET("SYSTEM","AOM.PhoneBook.PoolName")                                 00211708         29
+                94   PoolName = AOM.PhoneBook.PoolName                                                00211806         30
+                95   RC = SHARVGET("SYSTEM","AOM.SNPP.")                                              00212008         31
+                96   RC = SHARVGET(PoolName,"AOM.Group.")                                             00212108         32
+                97   RC = SHARVGET(PoolName,"AOM.User.")                                              00212208         33
+                98                                                                                    00212300         34
+                99   If MailFrom = "" Then Do                                                         00212408         35
+   1   1       100      MailFrom = AOTASK"@" !! ,                                                     00212500         36
+   1   1       101                 AOM.SNPP.Socket.HostName'.'AOM.SNPP.Socket.DomainName              00212601         37
+   1           102      End                                                                           00212708         38
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103                                                                                    00212800         39
+               104   DLM = 'FF'x                                                                      00212900         40
+               105                                                                                    00213000         41
+               106   If MailData <> "Queue" Then Do                                                   00213108         42
+   1   1       107      Do i = 1 to queued()                                                          00213208         43
+   1   2       108         Pull                                                                       00213308         44
+   1   1       109         End                                                                        00213408         45
+   1   1       110      Do Until MailData == ""                                                       00213508         46
+   1   2       111         Parse Var MailData Line (DLM) MailData                                     00213608         47
+   1   2       112         Queue Line                                                                 00213708         48
+   1   1       113         End                                                                        00213808         49
+   1           114      End                                                                           00213908         50
+               115                                                                                    00214000         51
+               116   MailTo = VerifyEmailDestination(MailTo)                                          00214500         52
+               117                                                                                    00219000         53
+               118   RC = StartConnection(AOM.SNPP.IPAddress, AOM.SNPP.Port)                          00221008         54
+               119   RC = RecvMessage("220")                                                          00224108         55
+               120                                                                                    00224205         56
+               121   RC = SendMessage("LOGIN "AOSYSID".VIE.AUA.COM")                                  00225008         57
+               122   RC = RecvMessage("250 500")                                                      00226008         58
+               123   RC = SendMessage("Call "MailFrom)                                                00227008         59
+               124   RC = RecvMessage("250 500")                                                      00227108         60
+               125                                                                                    00227205         61
+               126   Do i = 1 to words(MailTo)                                                        00227708         62
+       1       127      RC = SendMessage("PAGE "word(MailTo,i))                                       00227808         63
+       1       128      RC = RecvMessage("250")                                                       00227908         64
+               129      End                                                                           00228108         65
+               130   RC = SendMessage("SUBJECT" MailSubject)                                          00228908         66
+               131   RC = RecvMessage("250 500")                                                      00229008         67
+               132   RC = SendMessage("DATA")                                                         00229108         68
+               133   RC = RecvMessage("354")                                                          00229208         69
+               134                                                                                    00229305         70
+               135   Do i = 1 to queued()                                                             00229408         71
+       1       136      Parse Pull line.i                                                             00229508         72
+       1       137      RC = SendMessage(line.i)                                                      00229608         73
+               138      End                                                                           00229708         74
+               139                                                                                    00229805         75
+               140   RC = SendMessage(x2c(0d25)".")                                                   00229908         76
+               141   RC = RecvMessage("250")                                                          00230008         77
+               142   RC = SendMessage("SEND")                                                         00230108         78
+               143   RC = RecvMessage("250")                                                          00230208         79
+               144   RC = SendMessage("QUIT")                                                         00230308         80
+               145   RC = RecvMessage("221")                                                          00230408         81
+               146   RC = StopConnection()                                                            00230508         82
+               147   Return                                                                           00230608         83
+               148                                                                                    00230705         84
+               149                                                                                    00231000         85
+               150   StartConnection:                                                                 00240000         86
+               151                                                                                    00250000         87
+               152      Parse Arg ConnectHostName, ConnectPort                                        00260008         88
+               153                                                                                    00270000         89
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               154      Parse Value Socket('Version'),                                                00280008         90
+               155             With API_RC,                                                           00290008         91
+               156                  AOM.SNPP.Socket.Version                                           00300008         92
+               157                                                                                    00310000         93
+               158      Parse Value Socket('Initialize',,                                             00320008         94
+               159                         'AOMSNPP'),                                                00330001         95
+               160             With API_RC,                                                           00340008         96
+               161                  API_Data                                                          00350000         97
+               162                                                                                    00360000         98
+               163      If API_RC = 0 Then Do                                                         00370008         99
+   1   1       164         Parse Value API_Data,                                                      00380008        100
+   1   1       165                With AOM.SNPP.Socket.SubTaskId,                                     00390008        101
+   1   1       166                     AOM.SNPP.Socket.MaxDesc,                                       00400001        102
+   1   1       167                     AOM.SNPP.Socket.Service                                        00410001        103
+   1           168         End                                                                        00420008        104
+               169      Else Do                                                                       00430008        105
+   1   1       170         Parse Value API_Data,                                                      00440008        106
+   1   1       171                With Error.Name,                                                    00450008        107
+   1   1       172                     Error.Socket,                                                  00460008        108
+   1   1       173                     Error.Description                                              00470008        109
+   1   1       174         Say Src.Exec  ": Socket(Initialize) failed,"                               00480008        110
+   1   1       175         Say Src.Exec  ":         Error Number" API_RC                              00490008        111
+   1   1       176         Say Src.Exec  ":         Message Name" Error.Name                          00500008        112
+   1   1       177         Say Src.Exec  ":         Socket Type " Error.Socket                        00510008        113
+   1   1       178         Say Src.Exec  ":         Description " Error.Description                   00520008        114
+   1   1       179         Exit API_RC                                                                00530008        115
+   1           180         End                                                                        00540008        116
+               181                                                                                    00550000        117
+               182      Parse Value Socket('GetHostId'),                                              00560008        118
+               183             With API_RC,                                                           00570008        119
+               184                  AOM.SNPP.Socket.Host                                              00580001        120
+               185                                                                                    00590000        121
+               186      Parse Value Socket('GetHostName'),                                            00600008        122
+               187             With API_RC,                                                           00610008        123
+               188                  AOM.SNPP.Socket.HostName                                          00620001        124
+               189                                                                                    00630000        125
+               190      Parse Value Socket('GetDomainName'),                                          00640008        126
+               191             With API_RC,                                                           00650008        127
+               192                  AOM.SNPP.Socket.DomainName                                        00660001        128
+               193                                                                                    00670000        129
+               194      Parse Value Socket('Socket',,                                                 00680008        130
+               195                         'AF_INET',,                                                00690000        131
+               196                         'SOCK_STREAM'),                                            00700000        132
+               197             With API_RC,                                                           00710008        133
+               198                  API_Data                                                          00720000        134
+               199      If API_RC = 0 Then Do                                                         00730008        135
+   1   1       200         Parse Value API_Data,                                                      00740008        136
+   1   1       201                With AOM.SNPP.Socket.SocketId                                       00750008        137
+   1           202         End                                                                        00760008        138
+               203      Else Do                                                                       00770008        139
+   1   1       204         Parse Value API_Data,                                                      00780008        140
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       205                With Error.Name,                                                    00790008        141
+   1   1       206                     Error.Socket,                                                  00800008        142
+   1   1       207                     Error.Description                                              00810008        143
+   1   1       208         Say Src.Exec  ": Socket(Socket) failed,"                                   00820008        144
+   1   1       209         Say Src.Exec  ":         Error Number" API_RC                              00830008        145
+   1   1       210         Say Src.Exec  ":         Message Name" Error.Name                          00840008        146
+   1   1       211         Say Src.Exec  ":         Socket Type " Error.Socket                        00850008        147
+   1   1       212         Say Src.Exec  ":         Description " Error.Description                   00860008        148
+   1   1       213         Exit API_RC                                                                00870008        149
+   1           214         End                                                                        00880008        150
+               215                                                                                    00890000        151
+               216      Parse Value Socket('SetSockOpt',,                                             00900008        152
+               217                          AOM.SNPP.Socket.SocketId,,                                00910001        153
+               218                         'SOL_SOCKET',,                                             00920000        154
+               219                         'SO_ASCII',,                                               00930000        155
+               220                         'On'),                                                     00940000        156
+               221             With API_RC,                                                           00950008        157
+               222                  API_Data                                                          00960000        158
+               223      If API_RC > 0 Then Do                                                         00970008        159
+   1   1       224         Parse Value API_Data,                                                      00980008        160
+   1   1       225                With Error.Name,                                                    00990008        161
+   1   1       226                     Error.Socket,                                                  01000008        162
+   1   1       227                     Error.Description                                              01010008        163
+   1   1       228         Say Src.Exec  ": Socket(SetSockOpt) failed,"                               01020008        164
+   1   1       229         Say Src.Exec  ":         Error Number" API_RC                              01030008        165
+   1   1       230         Say Src.Exec  ":         Message Name" Error.Name                          01040008        166
+   1   1       231         Say Src.Exec  ":         Socket Type " Error.Socket                        01050008        167
+   1   1       232         Say Src.Exec  ":         Description " Error.Description                   01060008        168
+   1   1       233         Exit API_RC                                                                01070008        169
+   1           234         End                                                                        01080008        170
+               235                                                                                    01090000        171
+               236   /* Parse Value Socket('SetSockOpt',,                                             01100008        172
+               237                          AOM.SNPP.Socket.SocketId,,                                01110001        173
+               238                         'SOL_SOCKET',,                                             01120000        174
+               239                         'SO_DEBUG',,                                               01130000        175
+               240                         'On'),                                                     01140000        176
+               241             With API_RC,                                                           01150008        177
+               242                  API_Data */                                                       01160000        178
+               243                                                                                    01170000        179
+               244      If verify(ConnectHostName, '0123456789.') > 0 Then Do                         01170108        180
+   1   1       245         Parse Value Socket('Resolve',,                                             01171008        181
+   1   1       246                             ConnectHostName),                                      01171102        182
+   1   1       247                With API_RC,                                                        01172008        183
+   1   1       248                     API_Data                                                       01173002        184
+   1   1       249         If API_RC > 0 Then Do                                                      01173108        185
+   2   2       250            Parse Value API_Data,                                                   01173208        186
+   2   2       251                   With Error.Name,                                                 01173308        187
+   2   2       252                        Error.Description                                           01173508        188
+   2   2       253            Say Src.Exec  ": Socket(Resolve) failed,"                               01173608        189
+   2   2       254            Say Src.Exec  ":         Error Number" API_RC                           01173708        190
+   2   2       255            Say Src.Exec  ":         Message Name" Error.Name                       01173808        191
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   2       256            Say Src.Exec  ":         Description " Error.Description                01174008        192
+   2   1       257            End                                                                     01174608        193
+   1   1       258         Else Parse Value API_Data,                                                 01174708        194
+   2   1       259                     With ResolvedIpAddress,                                        01174808        195
+   2   1       260                          ResolvedHostName                                          01174902        196
+   1           261         End                                                                        01175008        197
+               262      Else ResolvedIpAddress = ConnectHostName                                      01175108        198
+               263                                                                                    01176000        199
+               264      Parse Value Socket('Connect',,                                                01180008        200
+               265                          AOM.SNPP.Socket.SocketId,,                                01190001        201
+               266                         'AF_INET',                                                 01200000        202
+               267                          ConnectPort,                                              01210000        203
+               268                          ResolvedIpAddress),                                       01220000        204
+               269             With API_RC,                                                           01230008        205
+               270                  API_Data                                                          01240000        206
+               271      If API_RC > 0 Then Do                                                         01250008        207
+   1   1       272         Parse Value API_Data,                                                      01260008        208
+   1   1       273                With Error.Name,                                                    01270008        209
+   1   1       274                     Error.Description                                              01290008        210
+   1   1       275         Say Src.Exec  ": Socket(Connect) failed,"                                  01300008        211
+   1   1       276         Say Src.Exec  ":         Error Number" API_RC                              01310008        212
+   1   1       277         Say Src.Exec  ":         Message Name" Error.Name                          01320008        213
+   1   1       278         Say Src.Exec  ":         Description " Error.Description                   01340008        214
+   1   1       279         Exit API_RC                                                                01350008        215
+   1           280         End                                                                        01360008        216
+               281                                                                                    01370000        217
+               282      RC = SHARVPUT("SYSTEM","AOM.SNPP.SOCKET.","CKPT")                             01380008        218
+               283                                                                                    01390000        219
+               284      Return 0                                                                      01400008        220
+               285                                                                                    01410000        221
+               286                                                                                    01420000        222
+               287   SendMessage:                                                                     01430000        223
+               288                                                                                    01440000        224
+               289      Parse Arg Message                                                             01450008        225
+               290      Message = strip(Message,'T') !! x2c(0D25)                                     01460008        226
+               291                                                                                    01470000        227
+               292      Parse Value Socket('Send',,                                                   01480008        228
+               293                          AOM.SNPP.Socket.SocketId,,                                01490001        229
+               294                          Message),                                                 01500000        230
+               295             With API_RC,                                                           01510008        231
+               296                  API_Data                                                          01520000        232
+               297                                                                                    01530000        233
+               298      If AOM.SNPP.Trace = "Y" Then,                                                 01531008        234
+   1           299         Say Src.Exec left(API_RC,2)'>' Message                                     01540008        235
+               300                                                                                    01550000        236
+               301      If API_RC > 0 Then Do                                                         01560008        237
+   1   1       302         Parse Value API_Data,                                                      01570008        238
+   1   1       303                With Error.Name,                                                    01580008        239
+   1   1       304                     Error.Socket,                                                  01590008        240
+   1   1       305                     Error.Description                                              01600008        241
+   1   1       306         Say Src.Exec  ": Socket(Send) failed,"                                     01610008        242
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       307         Say Src.Exec  ":         Error Number" API_RC                              01620008        243
+   1   1       308         Say Src.Exec  ":         Message Name" Error.Name                          01630008        244
+   1   1       309         Say Src.Exec  ":         Socket Type " Error.Socket                        01640008        245
+   1   1       310         Say Src.Exec  ":         Description " Error.Description                   01650008        246
+   1   1       311         Exit API_RC                                                                01660008        247
+   1           312         End                                                                        01670008        248
+               313                                                                                    01680000        249
+               314      Return 0                                                                      01690008        250
+               315                                                                                    01700000        251
+               316                                                                                    01710000        252
+               317   RecvMessage:                                                                     01720000        253
+               318                                                                                    01730000        254
+               319      Parse Arg ResponseCode                                                        01740008        255
+               320                                                                                    01741000        256
+               321      Parse Value Socket('Recv',,                                                   01742008        257
+               322                          AOM.SNPP.Socket.SocketId),                                01750001        258
+               323             With API_RC,                                                           01760008        259
+               324                  API_Data                                                          01770000        260
+               325                                                                                    01780000        261
+               326      If API_RC > 0 Then Do                                                         01790008        262
+   1   1       327         Parse Value API_Data,                                                      01800008        263
+   1   1       328                With Error.Name,                                                    01810008        264
+   1   1       329                     Error.Socket,                                                  01820008        265
+   1   1       330                     Error.Description                                              01830008        266
+   1   1       331                                                                                    01840000        267
+   1   1       332         Say Src.Exec  ": Socket(Recv) failed,"                                     01870008        268
+   1   1       333         Say Src.Exec  ":         Error Number" API_RC                              01880008        269
+   1   1       334         Say Src.Exec  ":         Message Name" Error.Name                          01890008        270
+   1   1       335         Say Src.Exec  ":         Socket Type " Error.Socket                        01900008        271
+   1   1       336         Say Src.Exec  ":         Description " Error.Description                   01910008        272
+   1   1       337         Exit API_RC                                                                01920008        273
+   1           338         End                                                                        01930008        274
+               339                                                                                    01940000        275
+               340      Parse Value API_Data,                                                         01950008        276
+               341             With Data.Length,                                                      01960008        277
+               342                  Data.Code,                                                        01970000        278
+               343                  Data.Text                                                         01971000        279
+               344                                                                                    01971100        280
+               345      If AOM.SNPP.Trace = "Y" Then,                                                 01972008        281
+   1           346         Say Src.Exec left(API_RC,2)'<' Data.Text                                   01980008        282
+               347                                                                                    01990000        283
+               348      If wordpos(Data.Code, ResponseCode) = 0 Then Do                               01990108        284
+   1   1       349         Say Src.Exec  ": Unexpected Response Code " Data.Code                      01990208        285
+   1   1       350         Say Src.Exec  ":    >" Message                                             01990308        286
+   1   1       351         Say Src.Exec  ":    <" Data.Text                                           01990408        287
+   1   1       352         RC = StopConnection()                                                      01990508        288
+   1   1       353         Exit                                                                       01990608        289
+   1           354         End                                                                        01990708        290
+               355                                                                                    01991000        291
+               356      Return 0                                                                      02000008        292
+               357                                                                                    02010000        293
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               358                                                                                    02020000        294
+               359   StopConnection:                                                                  02030000        295
+               360                                                                                    02040000        296
+               361      Parse Value Socket('Close',,                                                  02050008        297
+               362                          AOM.SNPP.Socket.SocketId),                                02060001        298
+               363             With API_RC,                                                           02070008        299
+               364                  API_Data                                                          02080000        300
+               365      If API_RC > 0 Then Do                                                         02090008        301
+   1   1       366         Parse Value API_Data,                                                      02100008        302
+   1   1       367                With Error.Name,                                                    02110008        303
+   1   1       368                     Error.Socket,                                                  02120008        304
+   1   1       369                     Error.Description                                              02130008        305
+   1   1       370         Say Src.Exec  ": Socket(Close) failed,"                                    02140008        306
+   1   1       371         Say Src.Exec  ":         Error Number" API_RC                              02150008        307
+   1   1       372         Say Src.Exec  ":         Message Name" Error.Name                          02160008        308
+   1   1       373         Say Src.Exec  ":         Socket Type " Error.Socket                        02170008        309
+   1   1       374         Say Src.Exec  ":         Description " Error.Description                   02180008        310
+   1           375         End                                                                        02190008        311
+               376                                                                                    02200000        312
+               377      Parse Value Socket('Terminate',,                                              02210008        313
+               378                          AOM.SNPP.Socket.SubTaskId),                               02220001        314
+               379             With API_RC,                                                           02230008        315
+               380                  API_Data                                                          02240000        316
+               381      If API_RC > 0 Then Do                                                         02250008        317
+   1   1       382         Parse Value API_Data,                                                      02260008        318
+   1   1       383                With Error.Name,                                                    02270008        319
+   1   1       384                     Error.Socket,                                                  02280008        320
+   1   1       385                     Error.Description                                              02290008        321
+   1   1       386         Say Src.Exec  ": Socket(Terminate) failed,"                                02300008        322
+   1   1       387         Say Src.Exec  ":         Error Number" API_RC                              02310008        323
+   1   1       388         Say Src.Exec  ":         Message Name" Error.Name                          02320008        324
+   1   1       389         Say Src.Exec  ":         Socket Type " Error.Socket                        02330008        325
+   1   1       390         Say Src.Exec  ":         Description " Error.Description                   02340008        326
+   1   1       391         Exit API_RC                                                                02341008        327
+   1           392         End                                                                        02350008        328
+               393                                                                                    02360000        329
+               394      Return 0                                                                      02370008        330
+               395                                                                                    02380000        331
+               396                                                                                    02380100        332
+               397   VerifyEmailDestination: Procedure Expose AOM.                                    02381008        333
+               398                                                                                    02382000        334
+               399      Parse Arg NameList                                                            02383008        335
+               400                                                                                    02383100        336
+               401      w = words(NameList)                                                           02383208        337
+               402      If w = 0 Then Return ''                                                       02383308        338
+               403   /* If w > 1 Then */Do                                                            02383408        339
+       1       404         NameList = space(NameList,,',')                                            02384008        340
+       1       405         NameList = ChangeAll(NameList, ',(', '(')                                  02385000        341
+       1       406         NameList = ChangeAll(NameList, '),', ') ')                                 02386000        342
+       1       407         NameList = ChangeAll(NameList, ',,', ',')                                  02387100        343
+       1       408                                                                                    02387200        344
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1       409         cp = 1                                                                     02387300        345
+       1       410         Do forever                                                                 02387408        346
+       2       411            bb = pos('(', substr(NameList,cp))                                      02387508        347
+       2       412            If bb = 0 Then Do                                                       02387608        348
+   1   3       413               Namelist = substr(Namelist,1,cp-1) !! ,                              02387708        349
+   1   3       414                          translate(substr(NameList,cp),' ',',')                    02387808        350
+   1   3       415               Leave                                                                02387908        351
+   1   2       416               End                                                                  02388008        352
+       2       417            eb = pos(')', substr(NameList,bb))                                      02388108        353
+       2       418            sc = pos(',', substr(NameList,cp))                                      02388208        354
+       2       419            Select                                                                  02388308        355
+       2   1   420               When sc = 0 Then Leave                                               02388408        356
+       2   1   421               When sc < bb Then Do                                                 02388608        357
+       3   2   422                  Namelist = overlay(' ', Namelist, cp+sc-1)                        02388708        358
+       2   2   423                  End                                                               02388808        359
+       2   1   424               When sc+cp-1 > bb+eb Then Do                                         02388908        360
+       3   2   425                  Namelist = overlay(' ', Namelist, cp+sc-1)                        02389008        361
+       3   2   426                  cp = cp+sc                                                        02389100        362
+       2   2   427                  End                                                               02389208        363
+       2   1   428               Otherwise                                                            02389308        364
+       2   2   429               cp = bb+eb                                                           02389400        365
+       2       430               End                                                                  02389508        366
+       2       431            If cp >= length(Namelist) Then Leave                                    02389608        367
+       1       432            End                                                                     02389708        368
+               433         End                                                                        02389808        369
+               434                                                                                    02389900        370
+               435      namel = ''                                                                    02390000        371
+               436      Do Until length(NameList) = 0                                                 02390108        372
+       1       437         Parse Var NameList p1 NameList                                             02390208        373
+       1       438         If pos('@', p1) > 0 Then Do                                                02390308        374
+   1   2       439            namel = namel p1                                                        02390400        375
+   1   1       440            End                                                                     02390508        376
+       1       441         Else Do                                                                    02390608        377
+   1   2       442            Parse Var p1 p1o '(' p1p ')' .                                          02390708        378
+   1   2       443            If p1o = '' Then p1o = 'eMail'                                          02390808        379
+   1   2       444            If p1p = '' Then Do                                                     02390908        380
+   2   3       445               p1p = p1o                                                            02391000        381
+   2   3       446               p1o = 'eMail'                                                        02391100        382
+   2   2       447               End                                                                  02391208        383
+   1   2       448                                                                                    02391308        384
+   1   2       449            p1o = translate(p1o)                                                    02391408        385
+   1   2       450            If p1o = 'EMAIL' Then p1o = 'eMailAddr'                                 02391508        386
+   1   2       451                                                                                    02391608        387
+   1   2       452            p1p = translate(p1p, ' ', ',')                                          02391708        388
+   1   2       453            Do i = 1 to words(p1p)                                                  02391808        389
+   1   3       454               iGrp = Searchlist("AOM.Group.", "Name", word(p1p,i))                 02391908        390
+   1   3       455               If iGrp > 0 Then Do                                                  02392008        391
+   2   4       456                  UserList = ExpandGroup(iGrp, '')                                  02392108        392
+   2   4       457                  Do i = 1 to words(UserList)                                       02392208        393
+   2   5       458                     iUsr = word(Userlist,i)                                        02392308        394
+   2   5       459                     If symbol("AOM.User."iUsr"."p1o) = "Var" Then Do               02392608        395
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   6       460                        n = value("AOM.User."iUsr"."p1o)                            02392708        396
+   3   6       461                        namel = namel n                                             02392800        397
+   3   5       462                        End                                                         02392908        398
+   2   5       463                     Else Do                                                        02393008        399
+   3   6       464                        Say "++" Src.Exec ":",                                      02393108        400
+   3   6       465                            "Requested Service" p1o,                                02393208        401
+   3   6       466                            "is not available for User" AOM.User.iUsr.Name          02393300        402
+   3   5       467                        End                                                         02393408        403
+   2   4       468                     End                                                            02393508        404
+   2   3       469                  End                                                               02393608        405
+   1   3       470               Else Do                                                              02393708        406
+   2   4       471                  iUsr = SearchList("AOM.User.", "NickName", word(p1p,i))           02393808        407
+   2   4       472                  If iUsr > 0 Then Do                                               02393908        408
+   3   5       473                     If symbol("AOM.User."iUsr"."p1o) = "Var" Then Do               02394008        409
+   4   6       474                        n = value("AOM.User."iUsr"."p1o)                            02394108        410
+   4   6       475                        namel = namel n                                             02394200        411
+   4   5       476                        End                                                         02394308        412
+   3   5       477                     Else Do                                                        02394408        413
+   4   6       478                        Say "++" Src.Exec ":",                                      02394508        414
+   4   6       479                            "Requested Service" p1o,                                02394608        415
+   4   6       480                            "is not available for User" AOM.User.iUsr.Name          02394700        416
+   4   5       481                        End                                                         02394808        417
+   3   4       482                     End                                                            02394908        418
+   2   3       483                  End                                                               02395008        419
+   1   2       484               End                                                                  02395108        420
+   1   1       485            End                                                                     02395208        421
+               486         End                                                                        02395308        422
+               487                                                                                    02395400        423
+               488   /* Now delete all duplicates from the list */                                    02395500        424
+               489                                                                                    02395600        425
+               490      Do i = 1 by 1                                                                 02395708        426
+       1       491         w = word(namel,i)                                                          02395808        427
+       1       492         Do forever                                                                 02395908        428
+       2       493            j = wordpos(w, subword(namel,i+1))                                      02396008        429
+       2       494            If j = 0 Then Leave                                                     02396108        430
+       2       495                     Else namel = delword(namel,i+j,1)                              02396208        431
+       1       496            End                                                                     02396308        432
+       1       497         If i = words(namel) Then Leave                                             02396408        433
+               498         End                                                                        02396508        434
+               499                                                                                    02396600        435
+               500      Namelist = space(namel)                                                       02396708        436
+               501      Return NameList                                                               02396808        437
+               502                                                                                    02396900        438
+               503                                                                                    02397000        439
+               504   ChangeAll: Procedure                                                             02397108        440
+               505                                                                                    02397200        441
+               506      Parse Arg String, From, To                                                    02397308        442
+               507      Do forever                                                                    02397408        443
+       1       508         i = pos(From,String)                                                       02397508        444
+       1       509         If i = 0 Then Leave                                                        02397608        445
+       1       510         String = substr(String,1,i-1) !! ,                                         02397708        446
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   12
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1       511                  To !! substr(String,i+length(From))                               02397808        447
+               512         End                                                                        02397908        448
+               513      Return String                                                                 02398008        449
+               514                                                                                    02398100        450
+               515                                                                                    02398200        451
+               516   SearchList: Procedure Expose AOM.                                                02398308        452
+               517                                                                                    02398400        453
+               518      Parse Arg List, Key, String                                                   02398508        454
+               519      Do i = 1 to value(List"0")                                                    02398608        455
+       1       520         If translate(value(List""i"."Key)) = translate(String) Then Do             02398708        456
+   1   2       521            Return i                                                                02398808        457
+   1   1       522            End                                                                     02398908        458
+               523         End                                                                        02399008        459
+               524      Return 0                                                                      02399108        460
+               525                                                                                    02399200        461
+               526                                                                                    02399300        462
+               527   ExpandGroup: Procedure Expose AOM.                                               02399408        463
+               528                                                                                    02399508        464
+               529      Parse Arg g UserList                                                          02399608        465
+               530                                                                                    02399708        466
+               531      Do m = 1 To AOM.Group.g.Member.0                                              02399808        467
+       1       532         mToken = AOM.Group.g.Member.m.Token                                        02399908        468
+       1       533         Type = left(mToken,1)                                                      02400008        469
+       1       534         Select                                                                     02400108        470
+       1   1   535            When Type = 'U' Then Do                                                 02400208        471
+       2   2   536               If AOM.Group.g.CheckOnDuty = '1' Then Do                             02400308        472
+   1   3   2   537                  If AOM.Group.g.Member.m.Status = 'OnDuty' Then                    02400408        473
+   2   3   2   538                  UserList = space(Userlist AOM.User.mToken)                        02400508        474
+   1   2   2   539                  End                                                               02400608        475
+       2   2   540               Else UserList = space(Userlist AOM.User.mToken)                      02400708        476
+       1   2   541               End                                                                  02400808        477
+       1   1   542            When Type = 'G' Then Do                                                 02400908        478
+       2   2   543               UserList = space(Userlist ExpandGroup(AOM.Group.mToken,,             02401008        479
+       2   2   544                                                     Userlist))                     02401108        480
+       1   2   545               End                                                                  02401208        481
+       1   1   546            Otherwise                                                               02401308        482
+       1       547            End                                                                     02401408        483
+               548         End                                                                        02401508        484
+               549                                                                                    02401608        485
+               550      Return UserList                                                               02401708        486
+               551                                                                                    02401808        487
+               552                                                                                    02401908        488
+               553   GmTime: Procedure                                                                02402008        489
+               554                                                                                    02402100        490
+               555      DD = mvsvar('SYMDEF','DAY')                                                   02402208        491
+               556      MM = mvsvar('SYMDEF','MON')                                                   02402308        492
+               557      YYYY = mvsvar('SYMDEF','YR4')                                                 02402408        493
+               558      T = mvsvar('SYMDEF','HHMMSS')                                                 02402508        494
+               559                                                                                    02402600        495
+               560      MON = word('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec', MM)             02402708        496
+               561      HHMMSS = substr(t,1,2)':'substr(t,3,2)':'substr(t,5,2)                        02402808        497
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   13
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               562      GMT = DD MON YYYY'  'HHMMSS 'GMT'                                             02402900        498
+               563      Return GMT                                                                    02403008        499
+               564                                                                                    02403100        500
+               565                                                                                    02403200        501
+               566   /*%INCLUDE AO$ERROR */                                                           02404000        502
+               567   /*         AO$ERROR - Exception handling routine. */                             00010008   11     1
+               568   /*                                                                               00020007   11     2
+               569      This is the default Error Routine for all user writen EXECS                   00030007   11     3
+               570   */                                                                               00040007   11     4
+               571   /* ------------------------------------------------------------------ */         00050007   11     5
+               572   HandleException:                                                                 00060007   11     6
+               573                                                                                    00070014   11     7
+               574     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   11     8
+               575     $Current.$TraceOpt = trace('O')                                                00080024   11     9
+               576     Parse source . $Mode $ModN .                                                   00090024   11    10
+               577     $ModN = "++ "$ModN":"                                                          00100024   11    11
+               578                                                                                    00110007   11    12
+               579     Drop $Type $Description $Location $Source                                      00120025   11    13
+               580     $Condition.           = ""                                                     00130024   11    14
+               581     $Condition.$Type      = condition("c")                                         00140024   11    15
+               582     $Condition.$Description = condition("d")                                       00150024   11    16
+               583     $Condition.$State     = condition("s")                                         00160024   11    17
+               584     $Condition.$Location  = SIGL                                                   00170024   11    18
+               585     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   11    19
+               586     FF = 'ff'x                                                                     00190016   11    20
+               587                                                                                    00200007   11    21
+               588     pad = 16   /* Pad size */                                                      00210007   11    22
+               589     pc  = "."  /* Pad character */                                                 00220007   11    23
+               590                                                                                    00230007   11    24
+               591     Do i = 4 To 5                                                                  00230226   11    25
+       1       592        $Line = sourceline(i)                                                       00230326   11    26
+       1       593        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   11    27
+   1   2       594           $Version = subword($Line,3,3)                                            00230526   11    28
+   1   2       595           Leave                                                                    00230726   11    29
+   1   1       596           End                                                                      00230826   11    30
+               597        End                                                                         00230926   11    31
+               598                                                                                    00231026   11    32
+               599     Say $ModN left("Version",pad,pc) $Version                                      00231426   11    33
+               600     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   11    34
+               601     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   11    35
+               602     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   11    36
+               603     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   11    37
+               604     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   11    38
+               605     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   11    39
+               606     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   11    40
+               607                                                                                    00300016   11    41
+               608     Select                                                                         00310007   11    42
+           1   609        When $Condition.$Type = "ERROR",                                            00320024   11    43
+           1   610           ! $Condition.$Type = "FAILURE",                                          00330024   11    44
+           1   611        Then Do                                                                     00340024   11    45
+       1   2   612           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   11    46
+1===> Source Listing                             AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   14
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1   2   613           Say $ModN left("Return Code",pad,pc) RC                                  00360024   11    47
+           2   614           End                                                                      00370014   11    48
+           2   615                                                                                    00380014   11    49
+           1   616        When $Condition.$Type = "HALT",                                             00390024   11    50
+           1   617        Then Do                                                                     00400024   11    51
+       1   2   618           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   11    52
+           2   619           End                                                                      00420014   11    53
+           2   620                                                                                    00430014   11    54
+           1   621        When $Condition.$Type = "SYNTAX",                                           00440024   11    55
+           1   622        Then Do                                                                     00450024   11    56
+       1   2   623           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   11    57
+       1   2   624           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   11    58
+           2   625           End                                                                      00480014   11    59
+           2   626                                                                                    00490014   11    60
+           1   627        When $Condition.$Type = "NOVALUE",                                          00500024   11    61
+           1   628        Then Do                                                                     00510024   11    62
+       1   2   629           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   11    63
+           2   630           End                                                                      00530014   11    64
+           2   631                                                                                    00540014   11    65
+           1   632        Otherwise Do                                                                00550024   11    66
+       1   2   633           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   11    67
+       1   2   634                                                                                    00570014   11    68
+       1   2   635           If symbol("RC") = "VAR",                                                 00580014   11    69
+       1   2   636           Then Do                                                                  00590024   11    70
+   1   2   2   637              Say $ModN left("Return Code",pad,pc) RC                               00600024   11    71
+   1   1   2   638              End                                                                   00610016   11    72
+           2   639           End                                                                      00620014   11    73
+               640        End /* select */                                                            00630014   11    74
+               641                                                                                    00640007   11    75
+               642     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   11    76
+               643     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   11    77
+               644     Return 16                                                                      00670014   11    78
+               645                                                                                    00680014   11    79
+               646   /* End of  AO$ERROR                                                */            00690011   11    80
+               647                                                                                    02410000        503
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   15
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ CHANGEALL                      LABEL     405(f) 406(f) 407(f) 504(d)
+ CONDITION                      BUILT-IN  581(f) 582(f) 583(f)
+ COPIES                         BUILT-IN   62(f)
+ DATE                           BUILT-IN  574(f)
+ DELWORD                        BUILT-IN  495(f)
+ ERRORTEXT                      BUILT-IN  624(f)
+ EXPANDGROUP                    LABEL     456(f) 527(d) 543(f)
+ GMTIME                         LABEL     553(d)
+ HANDLEEXCEPTION                LABEL      24(S)  28(S)  32(S)  36(S) 572(d)
+ LEFT                           BUILT-IN   51(f)  59(f)  60(f)  67(f)  84(f) 299(f) 346(f) 533(f) 599(f) 600(f) 601(f)
+                                          602(f) 603(f) 604(f) 605(f) 606(f) 612(f) 613(f) 618(f) 623(f) 624(f) 629(f)
+                                          633(f) 637(f)
+ LENGTH                         BUILT-IN  431(f) 436(f) 511(f)
+ MVSVAR                         SYSTM RTN 555(f) 556(f) 557(f) 558(f)
+ OVERLAY                        BUILT-IN   66(f) 422(f) 425(f)
+ POS                            BUILT-IN   65(f) 411(f) 417(f) 418(f) 438(f) 508(f) 593(f)
+ QUEUED                         BUILT-IN  107(f) 135(f)
+ RECVMESSAGE                    LABEL     119(f) 122(f) 124(f) 128(f) 131(f) 133(f) 141(f) 143(f) 145(f) 317(d)
+ SEARCHLIST                     LABEL     454(f) 471(f) 516(d)
+ SENDMESSAGE                    LABEL     121(f) 123(f) 127(f) 130(f) 132(f) 137(f) 140(f) 142(f) 144(f) 287(d)
+ SHARVGET                       EXT RTN    56(f)  57(f)  93(f)  95(f)  96(f)  97(f)
+ SHARVPUT                       EXT RTN   282(f)
+ SOCKET                         SYSTM RTN 154(f) 158(f) 182(f) 186(f) 190(f) 194(f) 216(f) 245(f) 264(f) 292(f) 321(f)
+                                          361(f) 377(f)
+ SOURCELINE                     BUILT-IN   64(f) 585(f) 592(f)
+ SPACE                          BUILT-IN  404(f) 500(f) 538(f) 540(f) 543(f)
+ STARTCONNECTION                LABEL     118(f) 150(d)
+ STOPCONNECTION                 LABEL     146(f) 352(f) 359(d)
+ STRIP                          BUILT-IN   51(f)  84(f) 290(f) 585(f)
+ SUBSTR                         BUILT-IN  411(f) 413(f) 414(f) 417(f) 418(f) 510(f) 511(f) 561(f) 561(f) 561(f)
+ SUBWORD                        BUILT-IN   66(f) 493(f) 594(f)
+ SYMBOL                         BUILT-IN   58(f) 459(f) 473(f) 635(f)
+ SYSVGET                        EXT RTN    90(c)
+ TIME                           BUILT-IN  574(f)
+ TRACE                          BUILT-IN   73(f) 575(f) 642(f)
+ TRANSLATE                      BUILT-IN   59(f)  60(f) 414(f) 449(f) 452(f) 520(f) 520(f) 574(f)
+ VALUE                          BUILT-IN   59(f) 460(f) 474(f) 519(f) 520(f)
+ VERIFY                         BUILT-IN  244(f)
+ VERIFYEMAILDESTINATION         LABEL     116(f) 397(d)
+ WORD                           BUILT-IN  127(f) 454(f) 458(f) 471(f) 491(f) 560(f)
+ WORDPOS                        BUILT-IN  348(f) 493(f)
+ WORDS                          BUILT-IN  126(f) 401(f) 453(f) 457(f) 497(f)
+ X2C                            BUILT-IN  140(f) 290(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    99    110    402    435    443    444    456    520    580   
+ ' '                            LIT STR    66     66    414    422    425    452   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   16
+ Item                           Attribute Line References
+  
+ '  '                           LIT STR   562    574   
+ '.'                            LIT STR   101    140    459    460    473    474    520    589   
+ '.TraceOpt'                    LIT STR    57     58     59   
+ '.VIE.AUA.COM'                 LIT STR   121   
+ '<'                            LIT STR   346   
+ '('                            LIT STR   405    411    442   
+ '++'                           LIT STR   464    478   
+ '++ '                          LIT STR   577   
+ ')'                            LIT STR   417    442   
+ ') '                           LIT STR   406   
+ '),'                           LIT STR   406   
+ '-'                            LIT STR    62   
+ '---- Start of'                LIT STR    71   
+ '/*%Copyright'                 LIT STR    65    593   
+ ','                            LIT STR   404    407    414    418    452    624   
+ ',('                           LIT STR   405   
+ ',,'                           LIT STR   407   
+ '>'                            LIT STR   299   
+ ':'                            LIT STR   464    478    561    561    577   
+ ':         Description '       LIT STR   178    212    232    256    278    310    336    374    390   
+ ':         Error Number'       LIT STR   175    209    229    254    276    307    333    371    387   
+ ':         Message Name'       LIT STR   176    210    230    255    277    308    334    372    388   
+ ':         Socket Type '       LIT STR   177    211    231    309    335    373    389   
+ ':    <'                       LIT STR   351   
+ ':    >'                       LIT STR   350   
+ ': Socket(Close) failed,'      LIT STR   370   
+ ': Socket(Connect) failed,'    LIT STR   275   
+ ': Socket(Initialize) failed,' LIT STR   174   
+ ': Socket(Recv) failed,'       LIT STR   332   
+ ': Socket(Resolve) failed,'    LIT STR   253   
+ ': Socket(Send) failed,'       LIT STR   306   
+ ': Socket(SetSockOpt) failed,' LIT STR   228   
+ ': Socket(Socket) failed,'     LIT STR   208   
+ ': Socket(Terminate) failed,'  LIT STR   386   
+ ': Unexpected Response Code '  LIT STR   349   
+ 'õ'                            LIT STR    51     84   
+ 'c'                            LIT STR   581   
+ 'd'                            LIT STR   582   
+ 'eMail'                        LIT STR   443    446   
+ 'eMailAddr'                    LIT STR   450   
+ 'is not available for User'    LIT STR   466    480   
+ 's'                            LIT STR   583   
+ 's390.vie.aua.com'             LIT STR    92   
+ 't'                            LIT STR   585   
+ '@'                            LIT STR   100    438   
+ 'AF_INET'                      LIT STR   195    266   
+ 'AFHOST'                       LIT STR    54   
+ 'AOM.Exec.'                    LIT STR    57     58     59   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    56   
+ 'AOM.Group.'                   LIT STR    96    454   
+ 'AOM.PhoneBook.PoolName'       LIT STR    93   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   17
+ Item                           Attribute Line References
+  
+ 'AOM.SNPP.'                    LIT STR    95   
+ 'AOM.SNPP.SOCKET.'             LIT STR   282   
+ 'AOM.User.'                    LIT STR    97    459    460    471    473    474   
+ 'AOMSNPP'                      LIT STR   159   
+ 'AOSYSID'                      LIT STR    90   
+ 'AOTASK'                       LIT STR    90   
+ 'Call '                        LIT STR   123   
+ 'Check method'                 LIT STR   601   
+ 'Close'                        LIT STR   361   
+ 'Connect'                      LIT STR   264   
+ 'CKPT'                         LIT STR   282   
+ 'Description'                  LIT STR   633   
+ 'DATA'                         LIT STR   132   
+ 'DAY'                          LIT STR   555   
+ 'Error text'                   LIT STR   623   
+ 'Exception condition detected. LIT STR   601   
+ '                              
+ 'Exception state'              LIT STR   603   
+ 'Exception type'               LIT STR   602   
+ 'EMAIL'                        LIT STR   450   
+ 'ERROR'                        LIT STR   609    643   
+ 'Failed cmd'                   LIT STR   612   
+ 'FAILURE'                      LIT STR   610   
+ 'FUNCTION'                     LIT STR   643   
+ 'G'                            LIT STR   542   
+ 'GetDomainName'                LIT STR   190   
+ 'GetHostId'                    LIT STR   182   
+ 'GetHostName'                  LIT STR   186   
+ 'GMT'                          LIT STR   562   
+ 'Halt reqst'                   LIT STR   618   
+ 'HALT'                         LIT STR   616   
+ 'HHMMSS'                       LIT STR   558   
+ 'Initialize'                   LIT STR   158   
+ 'Invocation Mode'              LIT STR   600   
+ 'Jan Feb Mar Apr May Jun Jul A LIT STR   560   
+ ug Sep Oct Nov Dec'            
+ 'L'                            LIT STR   574   
+ 'LOGIN '                       LIT STR   121   
+ 'MON'                          LIT STR   556   
+ 'Name'                         LIT STR   454   
+ 'NickName'                     LIT STR   471   
+ 'NOVALUE'                      LIT STR   627   
+ 'O'                            LIT STR    61    575   
+ 'Off'                          LIT STR    55   
+ 'On'                           LIT STR   220   
+ 'OnDuty'                       LIT STR   537   
+ 'PAGE '                        LIT STR   127   
+ 'Queue'                        LIT STR   106   
+ 'QUIT'                         LIT STR   144   
+ 'Recv'                         LIT STR   321   
+ 'Requested Service'            LIT STR   465    479   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   18
+ Item                           Attribute Line References
+  
+ 'Resolve'                      LIT STR   245   
+ 'Return Code'                  LIT STR   613    637   
+ 'RC'                           LIT STR   635   
+ 'REXX error'                   LIT STR   624   
+ 'S'                            LIT STR   574   
+ 'Send'                         LIT STR   292   
+ 'SetSockOpt'                   LIT STR   216   
+ 'Socket'                       LIT STR   194   
+ 'Source'                       LIT STR   606   
+ 'Source line #'                LIT STR   605   
+ 'SEND'                         LIT STR   142   
+ 'SO_ASCII'                     LIT STR   219   
+ 'SOCK_STREAM'                  LIT STR   196   
+ 'SOL_SOCKET'                   LIT STR   218   
+ 'SUBJECT'                      LIT STR   130   
+ 'SYMDEF'                       LIT STR   555    556    557    558   
+ 'SYNTAX'                       LIT STR   621   
+ 'SYSTEM'                       LIT STR    56     57     93     95    282   
+ 'T'                            LIT STR   290   
+ 'Terminate'                    LIT STR   377   
+ 'Time of Error'                LIT STR   604   
+ 'U'                            LIT STR   535   
+ 'Var'                          LIT STR   459    473   
+ 'Variable'                     LIT STR   629   
+ 'Version'                      LIT STR    65    154    593    599   
+ 'VAR'                          LIT STR    58    635   
+ 'Y'                            LIT STR   298    345   
+ 'YR4'                          LIT STR   557   
+ 0                              NUMBER     65    163    199    223    244    249    271    284    301    314    326   
+                                          348    356    365    381    394    402    412    420    436    438    455   
+                                          472    494    509    524    531    593   
+ '0'                            LIT STR   519   
+ 0D25                           CONST SYM 140    290   
+ '0123456789.'                  LIT STR   244   
+ 1                              NUMBER     59     60     63    107    126    135    409    413    413    422    424   
+                                          425    453    457    490    490    493    495    510    510    519    531   
+                                          533    561   
+ '1'                            LIT STR   536   
+ '1234.56.78'                   LIT STR   574   
+ '12345678'                     LIT STR   574   
+ 16                             NUMBER     66    588    644   
+ 2                              NUMBER     66    299    346    561    561    561   
+ '220'                          LIT STR   119   
+ '221'                          LIT STR   145   
+ '250'                          LIT STR   128    141    143   
+ '250 500'                      LIT STR   122    124    131   
+ 3                              NUMBER    561    594    594   
+ '354'                          LIT STR   133   
+ 4                              NUMBER     66    591   
+ 5                              NUMBER     63    561    591   
+ 67                             NUMBER     62     67   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   19
+ Item                           Attribute Line References
+  
+ 8                              NUMBER     51     84   
+ 'FF'X                          HEX STR   104    586   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  579(d) 582    612    618    623    629    633   
+ $LINE                          SIMP VAR   64(s)  65     66    592(s) 593    594   
+ $LOCATION                      SIMPV+++  579(d) 584    605   
+ $MODE                          SIMP VAR  576(s) 600    643   
+ $MODN                          SIMP VAR  576(s) 577(s) 577    599    600    601    602    603    604    605    606   
+                                          612    613    618    623    624    629    633    637   
+ $SOURCE                        SIMPV+++  579(d) 585    606   
+ $STATE                         SIMPV+++  583    603   
+ $TIME                          SIMP VAR  574(s) 604   
+ $TR                            SIMP VAR   59(s)  60(s)  61     73   
+ $TRACEOPT                      SIMPV+++  575    642    642   
+ $TYPE                          SIMPV+++  579(d) 581    602    609    610    616    621    627   
+ $VERSION                       SIMP VAR   62(s)  66(s)  66     67(s)  67     71    594(s) 599   
+ AOSYSID                        SIMPV+++   91    121   
+ AOTASK                         SIMPV+++  100   
+ API_DATA                       SIMP VAR  161(s) 164    170    198(s) 200    204    222(s) 224    248(s) 250    258   
+                                          270(s) 272    296(s) 302    324(s) 327    340    364(s) 366    380(s) 382   
+ API_RC                         SIMP VAR  155(s) 160(s) 163    175    179    183(s) 187(s) 191(s) 197(s) 199    209   
+                                          213    221(s) 223    229    233    247(s) 249    254    269(s) 271    276   
+                                          279    295(s) 299    301    307    311    323(s) 326    333    337    346   
+                                          363(s) 365    371    379(s) 381    387    391   
+ ASIDNAME                       SIMPV+++   47     80   
+ BB                             SIMP VAR  411(s) 412    417    421    424    429   
+ CHECKONDUTY                    SIMPV+++  536   
+ CMD                            SIMPV+++   46     79   
+ CODE                           SIMPV+++  342    348    349   
+ CONNECTHOSTNAME                SIMP VAR  152(s) 244    246    262   
+ CONNECTPORT                    SIMP VAR  152(s) 267   
+ CP                             SIMP VAR  409(s) 411    413    414    418    422    424    425    426(s) 426    429(s)
+                                          431   
+ DD                             SIMP VAR   46     79    555(s) 562   
+ DESCRIPTION                    SIMPV+++  173    178    207    212    227    232    252    256    274    278    305   
+                                          310    330    336    369    374    385    390   
+ DLM                            SIMP VAR  104(s) 111   
+ DOMAINNAME                     SIMPV+++   92    101    192   
+ DSN                            SIMPV+++   46     79   
+ EB                             SIMP VAR  417(s) 424    429   
+ ENV                            SIMPV+++   45     78   
+ EXEC                           SIMPV+++   45     48     55     57     58     59     60     71     78     81    174   
+                                          175    176    177    178    208    209    210    211    212    228    229   
+                                          230    231    232    253    254    255    256    275    276    277    278   
+                                          299    306    307    308    309    310    332    333    334    335    336   
+                                          346    349    350    351    370    371    372    373    374    386    387   
+                                          388    389    390    464    478   
+ FF                             SIMP VAR  586(s)
+ FROM                           SIMP VAR  506(s) 508    511   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   20
+ Item                           Attribute Line References
+  
+ G                              SIMP VAR  529(s) 531    532    536    537   
+ GLOBALEXEC                     SIMPV+++   55     60   
+ GMT                            SIMP VAR  562(s) 563   
+ GROUP                          SIMPV+++  531    532    536    537    543   
+ HHMMSS                         SIMP VAR  561(s) 562   
+ HOST                           SIMPV+++  184   
+ HOSTCMD                        SIMPV+++   46     54     79   
+ HOSTNAME                       SIMPV+++   91    101    188   
+ I                              SIMP VAR   63(s)  64    107(s) 126(s) 127    135(s) 136    137    453(s) 454    457(s)
+                                          458    471    490(s) 491    493    495    497    508(s) 509    510    511   
+                                          519(s) 520    521    591(s) 592   
+ IGRP                           SIMP VAR  454(s) 455    456   
+ IPADDRESS                      SIMPV+++  118   
+ IUSR                           SIMP VAR  458(s) 459    460    466    471(s) 472    473    474    480   
+ J                              SIMP VAR  493(s) 494    495   
+ KEY                            SIMP VAR  518(s) 520   
+ LENGTH                         SIMPV+++  341   
+ LINE                           SIMP VAR  111(s) 112   
+ LIST                           SIMP VAR  518(s) 519    520   
+ M                              SIMP VAR  531(s) 532    537   
+ MAILDATA                       SIMP VAR   88(s) 106    110    111    111(s)
+ MAILFROM                       SIMP VAR   88(s)  99    100(s) 123   
+ MAILSUBJECT                    SIMP VAR   88(s) 130   
+ MAILTO                         SIMP VAR   88(s) 116(s) 116    126    127   
+ MAXDESC                        SIMPV+++  166   
+ MEMBER                         SIMPV+++  531    532    537   
+ MESSAGE                        SIMP VAR  289(s) 290(s) 290    294    299    350   
+ MM                             SIMP VAR  556(s) 560   
+ MODE                           SIMPV+++   45     78   
+ MON                            SIMP VAR  560(s) 562   
+ MTOKEN                         SIMP VAR  532(s) 533    538    540    543   
+ N                              SIMP VAR  460(s) 461    474(s) 475   
+ NAME                           SIMPV+++  171    176    205    210    225    230    251    255    273    277    303   
+                                          308    328    334    367    372    383    388    466    480   
+ NAMEL                          SIMP VAR  435(s) 439(s) 439    461(s) 461    475(s) 475    491    493    495(s) 495   
+                                          497    500   
+ NAMELIST                       SIMP VAR  399(s) 401    404(s) 404    405(s) 405    406(s) 406    407(s) 407    411   
+                                          413(s) 413    414    417    418    422(s) 422    425(s) 425    431    436   
+                                          437    437(s) 500(s) 501   
+ PAD                            SIMP VAR  588(s) 599    600    601    602    603    604    605    606    612    613   
+                                          618    623    624    629    633    637   
+ PC                             SIMP VAR  589(s) 599    600    601    602    603    604    605    606    612    613   
+                                          618    623    624    629    633    637   
+ PHONEBOOK                      SIMPV+++   94   
+ POOLNAME                       SIMP VAR   94(s)  94     96     97   
+ PORT                           SIMPV+++  118   
+ P1                             SIMP VAR  437(s) 438    439    442   
+ P1O                            SIMP VAR  442(s) 443    443(s) 445    446(s) 449(s) 449    450    450(s) 459    460   
+                                          465    473    474    479   
+ P1P                            SIMP VAR  442(s) 444    445(s) 452(s) 452    453    454    471   
+ RC                             SIMP VAR   56(s)  57(s)  73(s)  93(s)  95(s)  96(s)  97(s) 118(s) 119(s) 121(s) 122(s)
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   21
+ Item                           Attribute Line References
+  
+                                          123(s) 124(s) 127(s) 128(s) 130(s) 131(s) 132(s) 133(s) 137(s) 140(s) 141(s)
+                                          142(s) 143(s) 144(s) 145(s) 146(s) 282(s) 352(s) 613    624    624    637   
+ RESOLVEDHOSTNAME               SIMP VAR  260(s)
+ RESOLVEDIPADDRESS              SIMP VAR  259(s) 262(s) 268   
+ RESOURCE                       SIMPV+++   48     51     81     84   
+ RESPONSECODE                   SIMP VAR  319(s) 348   
+ SC                             SIMP VAR  418(s) 420    421    422    424    425    426   
+ SERVICE                        SIMPV+++  167   
+ SIGL                           SIMP VAR  584    585   
+ SNPP                           SIMPV+++   91     92    101    101    118    118    156    165    166    167    184   
+                                          188    192    201    217    265    293    298    322    345    362    378   
+ SOCKET                         SIMPV+++   91     92    101    101    156    165    166    167    172    177    184   
+                                          188    192    201    206    211    217    226    231    265    293    304   
+                                          309    322    329    335    362    368    373    378    384    389   
+ SOCKETID                       SIMPV+++  201    217    265    293    322    362   
+ STATUS                         SIMPV+++  537   
+ STRING                         SIMP VAR  506(s) 508    510(s) 510    511    513    518(s) 520   
+ SUBTASKID                      SIMPV+++  165    378   
+ T                              SIMP VAR  558(s) 561    561    561   
+ TEXT                           SIMPV+++  343    346    351   
+ TO                             SIMP VAR  506(s) 511   
+ TOKEN                          SIMPV+++   47     80    532   
+ TRACE                          SIMPV+++  298    345   
+ TRACEOPT                       SIMPV+++   55     60   
+ TRAPID                         SIMPV+++   51     84   
+ TYPE                           SIMP VAR  533(s) 535    542   
+ USER                           SIMPV+++  466    480    538    540   
+ USERLIST                       SIMP VAR  456(s) 457    458    529(s) 538(s) 538    540(s) 540    543(s) 543    544   
+                                          550   
+ VERSION                        SIMPV+++  156   
+ W                              SIMP VAR  401(s) 402    491(s) 493   
+ YYYY                           SIMP VAR  557(s) 562   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      580(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  582(s) 612    618    623    629    633   
+   $CONDITION.$LOCATION         COMP VAR  584(s) 605   
+   $CONDITION.$SOURCE           COMP VAR  585(s) 606   
+   $CONDITION.$STATE            COMP VAR  583(s) 603   
+   $CONDITION.$TYPE             COMP VAR  581(s) 602    609    610    616    621    627   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  575(s) 642(s) 642   
+ AOM.                           STEM      397(e) 516(e) 527(e)
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   55(s)  60   
+   AOM.GROUP.G.CHECKONDUTY      COMP VAR  536   
+   AOM.GROUP.G.MEMBER.M.STATUS  COMP VAR  537   
+   AOM.GROUP.G.MEMBER.M.TOKEN   COMP VAR  532   
+   AOM.GROUP.G.MEMBER.0         COMP VAR  531   
+   AOM.GROUP.MTOKEN             COMP VAR  543   
+   AOM.PHONEBOOK.POOLNAME       COMP VAR   94   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   22
+ Item                           Attribute Line References
+  
+   AOM.SNPP.IPADDRESS           COMP VAR  118   
+   AOM.SNPP.PORT                COMP VAR  118   
+   AOM.SNPP.SOCKET.DOMAINNAME   COMP VAR   92(s) 101    192(s)
+   AOM.SNPP.SOCKET.HOST         COMP VAR  184(s)
+   AOM.SNPP.SOCKET.HOSTNAME     COMP VAR   91(s) 101    188(s)
+   AOM.SNPP.SOCKET.MAXDESC      COMP VAR  166(s)
+   AOM.SNPP.SOCKET.SERVICE      COMP VAR  167(s)
+   AOM.SNPP.SOCKET.SOCKETID     COMP VAR  201(s) 217    265    293    322    362   
+   AOM.SNPP.SOCKET.SUBTASKID    COMP VAR  165(s) 378   
+   AOM.SNPP.SOCKET.VERSION      COMP VAR  156(s)
+   AOM.SNPP.TRACE               COMP VAR  298    345   
+   AOM.USER.IUSR.NAME           COMP VAR  466    480   
+   AOM.USER.MTOKEN              COMP VAR  538    540   
+ DATA.                          STEM     
+   DATA.CODE                    COMP VAR  342(s) 348    349   
+   DATA.LENGTH                  COMP VAR  341(s)
+   DATA.TEXT                    COMP VAR  343(s) 346    351   
+ ERROR.                         STEM     
+   ERROR.DESCRIPTION            COMP VAR  173(s) 178    207(s) 212    227(s) 232    252(s) 256    274(s) 278    305(s)
+                                          310    330(s) 336    369(s) 374    385(s) 390   
+   ERROR.NAME                   COMP VAR  171(s) 176    205(s) 210    225(s) 230    251(s) 255    273(s) 277    303(s)
+                                          308    328(s) 334    367(s) 372    383(s) 388   
+   ERROR.SOCKET                 COMP VAR  172(s) 177    206(s) 211    226(s) 231    304(s) 309    329(s) 335    368(s)
+                                          373    384(s) 389   
+ LINE.                          STEM     
+   LINE.I                       COMP VAR  136(s) 137   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   47(s)  80(s)
+   SRC.CMD                      COMP VAR   46(s)  79(s)
+   SRC.DD                       COMP VAR   46(s)  79(s)
+   SRC.DSN                      COMP VAR   46(s)  79(s)
+   SRC.ENV                      COMP VAR   45(s)  78(s)
+   SRC.EXEC                     COMP VAR   45(s)  48     57     58     59     71     78(s)  81    174    175    176   
+                                          177    178    208    209    210    211    212    228    229    230    231   
+                                          232    253    254    255    256    275    276    277    278    299    306   
+                                          307    308    309    310    332    333    334    335    336    346    349   
+                                          350    351    370    371    372    373    374    386    387    388    389   
+                                          390    464    478   
+   SRC.HOSTCMD                  COMP VAR   46(s)  54     79(s)
+   SRC.MODE                     COMP VAR   45(s)  78(s)
+   SRC.RESOURCE                 COMP VAR   48(s)  51     81(s)  84   
+   SRC.TOKEN                    COMP VAR   47(s)  80(s)
+   SRC.TRAPID                   COMP VAR   51(s)  84(s)
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        56      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        57      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+                90   Call SYSVGET 'AOSYSID', 'AOTASK'                                                 00211408         26
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   23
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                          !
+                93   RC = SHARVGET("SYSTEM","AOM.PhoneBook.PoolName")                                 00211708         29
+                          !
+                95   RC = SHARVGET("SYSTEM","AOM.SNPP.")                                              00212008         31
+                          !
+                96   RC = SHARVGET(PoolName,"AOM.Group.")                                             00212108         32
+                          !
+                97   RC = SHARVGET(PoolName,"AOM.User.")                                              00212208         33
+                          !
+               116   MailTo = VerifyEmailDestination(MailTo)                                          00214500         52
+                              !
+               118   RC = StartConnection(AOM.SNPP.IPAddress, AOM.SNPP.Port)                          00221008         54
+                          !
+               119   RC = RecvMessage("220")                                                          00224108         55
+                          !
+               121   RC = SendMessage("LOGIN "AOSYSID".VIE.AUA.COM")                                  00225008         57
+                          !
+               122   RC = RecvMessage("250 500")                                                      00226008         58
+                          !
+               123   RC = SendMessage("Call "MailFrom)                                                00227008         59
+                          !
+               124   RC = RecvMessage("250 500")                                                      00227108         60
+                          !
+       1       127      RC = SendMessage("PAGE "word(MailTo,i))                                       00227808         63
+                             !
+       1       128      RC = RecvMessage("250")                                                       00227908         64
+                             !
+               130   RC = SendMessage("SUBJECT" MailSubject)                                          00228908         66
+                          !
+               131   RC = RecvMessage("250 500")                                                      00229008         67
+                          !
+               132   RC = SendMessage("DATA")                                                         00229108         68
+                          !
+               133   RC = RecvMessage("354")                                                          00229208         69
+                          !
+       1       137      RC = SendMessage(line.i)                                                      00229608         73
+                             !
+               140   RC = SendMessage(x2c(0d25)".")                                                   00229908         76
+                          !
+               141   RC = RecvMessage("250")                                                          00230008         77
+                          !
+               142   RC = SendMessage("SEND")                                                         00230108         78
+                          !
+               143   RC = RecvMessage("250")                                                          00230208         79
+                          !
+               144   RC = SendMessage("QUIT")                                                         00230308         80
+                          !
+               145   RC = RecvMessage("221")                                                          00230408         81
+                          !
+               146   RC = StopConnection()                                                            00230508         82
+                          !
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   24
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               150   StartConnection:                                                                 00240000         86
+                     !
+               154      Parse Value Socket('Version'),                                                00280008         90
+                                    !
+               158      Parse Value Socket('Initialize',,                                             00320008         94
+                                    !
+               182      Parse Value Socket('GetHostId'),                                              00560008        118
+                                    !
+               186      Parse Value Socket('GetHostName'),                                            00600008        122
+                                    !
+               190      Parse Value Socket('GetDomainName'),                                          00640008        126
+                                    !
+               194      Parse Value Socket('Socket',,                                                 00680008        130
+                                    !
+               216      Parse Value Socket('SetSockOpt',,                                             00900008        152
+                                    !
+   1   1       245         Parse Value Socket('Resolve',,                                             01171008        181
+                                       !
+               264      Parse Value Socket('Connect',,                                                01180008        200
+                                    !
+               282      RC = SHARVPUT("SYSTEM","AOM.SNPP.SOCKET.","CKPT")                             01380008        218
+                             !
+               287   SendMessage:                                                                     01430000        223
+                     !
+               292      Parse Value Socket('Send',,                                                   01480008        228
+                                    !
+               317   RecvMessage:                                                                     01720000        253
+                     !
+               321      Parse Value Socket('Recv',,                                                   01742008        257
+                                    !
+   1   1       352         RC = StopConnection()                                                      01990508        288
+                                !
+               359   StopConnection:                                                                  02030000        295
+                     !
+               361      Parse Value Socket('Close',,                                                  02050008        297
+                                    !
+               377      Parse Value Socket('Terminate',,                                              02210008        313
+                                    !
+               397   VerifyEmailDestination: Procedure Expose AOM.                                    02381008        333
+                     !
+       1       405         NameList = ChangeAll(NameList, ',(', '(')                                  02385000        341
+                                      !
+       1       406         NameList = ChangeAll(NameList, '),', ') ')                                 02386000        342
+                                      !
+       1       407         NameList = ChangeAll(NameList, ',,', ',')                                  02387100        343
+                                      !
+   1   3       454               iGrp = Searchlist("AOM.Group.", "Name", word(p1p,i))                 02391908        390
+                                        !
+   2   4       456                  UserList = ExpandGroup(iGrp, '')                                  02392108        392
+                                               !
+   2   4       471                  iUsr = SearchList("AOM.User.", "NickName", word(p1p,i))           02393808        407
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   25
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                           !
+               504   ChangeAll: Procedure                                                             02397108        440
+                     !
+               516   SearchList: Procedure Expose AOM.                                                02398308        452
+                     !
+               527   ExpandGroup: Procedure Expose AOM.                                               02399408        463
+                     !
+       2   2   543               UserList = space(Userlist ExpandGroup(AOM.Group.mToken,,             02401008        479
+                                                           !
+               555      DD = mvsvar('SYMDEF','DAY')                                                   02402208        491
+                             !
+               556      MM = mvsvar('SYMDEF','MON')                                                   02402308        492
+                             !
+               557      YYYY = mvsvar('SYMDEF','YR4')                                                 02402408        493
+                               !
+               558      T = mvsvar('SYMDEF','HHMMSS')                                                 02402508        494
+                            !
+               572   HandleException:                                                                 00060007   11     6
+                     !
+1===> Compilation Statistics                     AOM.LIB.EXEC(AOM$SNPP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:43       Date: 2008-03-11                    Page:   26
+                                                                                                                         
+  
+ REXX Lines  647
+  
+ Size of compiled program in bytes  54760
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  10:57:44

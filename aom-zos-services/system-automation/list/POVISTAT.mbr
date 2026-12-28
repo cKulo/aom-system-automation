@@ -1,0 +1,252 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(POVISTAT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:16       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(POVISTAT))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(POVISTAT))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(POVISTAT))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(POVISTAT))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(POVISTAT))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(POVISTAT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:16       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003000          3
+                 4   /*                                                                               00004000          4
+                 5                                                                                    00005000          5
+                 6      POVISTAT:                                                                     00006000          6
+                 7                                                                                    00006100          7
+                 8      Query status of VTAM application                                              00006200          8
+                 9                                                                                    00006300          9
+                10      Input:                                                                        00006400         10
+                11        arg1      Session Identifier                                                00006500         11
+                12                                                                                    00006900         12
+                13      Output:                                                                       00007000         13
+                14        Status of application                                                       00008000         14
+                15                  ACTIVE                                                            00008100         15
+                16                  INACTIVE                                                          00008200         16
+                17                  UNKNOWN SESSION                                                   00008300         17
+                18                  UNDEFINED                                                         00008400         18
+                19                  STOPPED                                                           00008500         19
+                20                  QUIESCED                                                          00008600         20
+                21                  STATUS UNKNOWN                                                    00008700         21
+                22                                                                                    00009000         22
+                23   */                                                                               00010000         23
+                24                                                                                    00010100         24
+                25   /*%INCLUDE AO$TRACE */                                                           00010200         25
+                26   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    1     1
+                27                         "Exec."execname".TraceOpt"                     */          00020000    1     2
+                28                                                                                    00030000    1     3
+                29   /*%INCLUDE AO$PARSE */                                                           00040000    1     4
+                30   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    2     1
+                31   parse source Src.Env Src.Mode Src.Exec,                                          00020000    2     2
+                32                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    2     3
+                33                Src.Asidname Src.Token                                              00040000    2     4
+                34   Src.Resource = Src.Exec                                                          00050002    2     5
+                35   /*%INCLUDE AO$TRPID */                                                           00051008    2     6
+                36   /*         AO$TRPID - Assign unique Trapid                           */          00010000    3     1
+                37   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    3     2
+                38   /* End of  AO$TRPID                                                  */          00070000    3     3
+                39   /* End of  AO$PARSE                                                  */          00070000    2     7
+                40   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    1     5
+   1   1        41      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    1     6
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+   1   1        44      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    1     9
+   1   1        45      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    1    10
+   1   1        46      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    1    11
+   1   1        47      If $TR >< 'O' Then Do                                                         00170112    1    12
+   2   2        48         $Version = copies('-',67)                                                  00170217    1    13
+   2   2        49         Do i = 1 To 5                                                              00170312    1    14
+   2   3        50            $Line = sourceline(i)                                                   00170512    1    15
+   2   3        51            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    1    16
+1===> Source Listing                             AOM.LIB.EXEC(POVISTAT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:16       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   4        52               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    1    17
+   3   4        53               $Version = left($Version, 67)                                        00170817    1    18
+   3   4        54               Leave                                                                00170915    1    19
+   3   3        55               End                                                                  00171015    1    20
+   2   2        56            End                                                                     00171115    1    21
+   2   2        57         Say '---- Start of' Src.Exec $Version                                      00171215    1    22
+   2   1        58         End                                                                        00171315    1    23
+   1   1        59      RC = trace($TR)                                                               00171415    1    24
+   1            60      End                                                                           00172006    1    25
+                61   /* End of  AO$TRACE                                                */            00180006    1    26
+                62                                                                                    00010300         26
+                63                                                                                    00010400         27
+                64   Parse Arg SessionId                                                              00010500         28
+                65                                                                                    00010600         29
+                66   Call 'SYSVGET'('AOPOVITG')                                                       00019000         30
+                67   AOPOVITG"STATUS" SessionId                                                       00020000         31
+                68   Call 'GLBVGET'('LINE1')                                                          00030000         32
+                69   '... 'AOPOVITG'STATUS end ...'                                                   00040001         33
+                70                                                                                    00050000         34
+                71   Return LINE1                                                                     00060000         35
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVISTAT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:16       Date: 2008-03-11                    Page:    4
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ COPIES                         BUILT-IN  48(f)
+ GLBVGET                        EXT RTN   68(c)
+ LEFT                           BUILT-IN  37(f) 45(f) 46(f) 53(f)
+ OVERLAY                        BUILT-IN  52(f)
+ POS                            BUILT-IN  51(f)
+ SHARVGET                       EXT RTN   42(f) 43(f)
+ SOURCELINE                     BUILT-IN  50(f)
+ STRIP                          BUILT-IN  37(f)
+ SUBWORD                        BUILT-IN  52(f)
+ SYMBOL                         BUILT-IN  44(f)
+ SYSVGET                        EXT RTN   66(c)
+ TRACE                          BUILT-IN  59(f)
+ TRANSLATE                      BUILT-IN  45(f) 46(f)
+ VALUE                          BUILT-IN  45(f)
+  
+ ----- Constants -----
+  
+ ' '                            LIT STR   52    52   
+ '... '                         LIT STR   69   
+ '.TraceOpt'                    LIT STR   43    44    45   
+ '-'                            LIT STR   48   
+ '---- Start of'                LIT STR   57   
+ '/*%Copyright'                 LIT STR   51   
+ 'õ'                            LIT STR   37   
+ 'AFHOST'                       LIT STR   40   
+ 'AOM.Exec.'                    LIT STR   43    44    45   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR   42   
+ 'AOPOVITG'                     LIT STR   66   
+ 'LINE1'                        LIT STR   68   
+ 'O'                            LIT STR   47   
+ 'Off'                          LIT STR   41   
+ 'STATUS'                       LIT STR   67   
+ 'STATUS end ...'               LIT STR   69   
+ 'SYSTEM'                       LIT STR   42    43   
+ 'Version'                      LIT STR   51   
+ 'VAR'                          LIT STR   44   
+ 0                              NUMBER    51   
+ 1                              NUMBER    45    46    49   
+ 16                             NUMBER    52   
+ 2                              NUMBER    52   
+ 4                              NUMBER    52   
+ 5                              NUMBER    49   
+ 67                             NUMBER    48    53   
+ 8                              NUMBER    37   
+  
+ ----- Simple Variables -----
+  
+ $LINE                          SIMP VAR  50(s) 51    52   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVISTAT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:16       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+ $TR                            SIMP VAR  45(s) 46(s) 47    59   
+ $VERSION                       SIMP VAR  48(s) 52(s) 52    53(s) 53    57   
+ AOPOVITG                       SIMPV+++  67    69   
+ ASIDNAME                       SIMPV+++  33   
+ CMD                            SIMPV+++  32   
+ DD                             SIMPV+++  32   
+ DSN                            SIMPV+++  32   
+ ENV                            SIMPV+++  31   
+ EXEC                           SIMPV+++  31    34    41    43    44    45    46    57   
+ GLOBALEXEC                     SIMPV+++  41    46   
+ HOSTCMD                        SIMPV+++  32    40   
+ I                              SIMP VAR  49(s) 50   
+ LINE1                          SIMPV+++  71   
+ MODE                           SIMPV+++  31   
+ RC                             SIMP VAR  42(s) 43(s) 59(s)
+ RESOURCE                       SIMPV+++  34    37   
+ SESSIONID                      SIMP VAR  64(s) 67   
+ TOKEN                          SIMPV+++  33   
+ TRACEOPT                       SIMPV+++  41    46   
+ TRAPID                         SIMPV+++  37   
+  
+ ----- Stems and Compound Variables -----
+  
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR  41(s) 46   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR  33(s)
+   SRC.CMD                      COMP VAR  32(s)
+   SRC.DD                       COMP VAR  32(s)
+   SRC.DSN                      COMP VAR  32(s)
+   SRC.ENV                      COMP VAR  31(s)
+   SRC.EXEC                     COMP VAR  31(s) 34    43    44    45    57   
+   SRC.HOSTCMD                  COMP VAR  32(s) 40   
+   SRC.MODE                     COMP VAR  31(s)
+   SRC.RESOURCE                 COMP VAR  34(s) 37   
+   SRC.TOKEN                    COMP VAR  33(s)
+   SRC.TRAPID                   COMP VAR  37(s)
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                67   AOPOVITG"STATUS" SessionId                                                       00020000         31
+                69   '... 'AOPOVITG'STATUS end ...'                                                   00040001         33
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+                             !
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+                             !
+                66   Call 'SYSVGET'('AOPOVITG')                                                       00019000         30
+1===> Cross Reference Listing                    AOM.LIB.EXEC(POVISTAT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:16       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                          !
+                67   AOPOVITG"STATUS" SessionId                                                       00020000         31
+                     !
+                68   Call 'GLBVGET'('LINE1')                                                          00030000         32
+                          !
+                69   '... 'AOPOVITG'STATUS end ...'                                                   00040001         33
+                     !
+1===> Compilation Statistics                     AOM.LIB.EXEC(POVISTAT)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:16       Date: 2008-03-11                    Page:    7
+                                                                                                                         
+  
+ REXX Lines  71
+  
+ Size of compiled program in bytes  8648
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:08:16

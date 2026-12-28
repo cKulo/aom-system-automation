@@ -1,0 +1,86 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+*/
+
+Parse Source . Src.Mode Src.Exec .
+If Src.Mode = 'COMMAND' ! Src.Mode = 'SUBROUTINE' Then Do
+   SysName = translate(arg(1))
+   VarName = translate(arg(2))
+   End
+Else Parse Upper Arg SysName, VarName, .
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE'
+
+
+If AOTTYPE = 'COM' Then Do
+   NL = '15'x
+   RC = SHARVGET('SYSTEM',VarName)
+   Data = NL !! RC !! NL
+
+   RC = afshow("SHOW RSVS("VarName")" "POOL(SYSTEM) NODATA")
+   If RC = 0 Then Do
+      VarName = ''
+      Do i = 1 To AFSHOW.0
+         Parse Var AFSHOW.i msgid msg
+         If msgid = 'šAOP0767' Then Do
+            If substr(msg,1,6) = 'NAME =' Then Do
+               If VarName >< '' Then Do
+                  Data = Data !! VarName  !! NL,
+                              !! GetVarValue(VarName) !! NL
+                  End
+               Varname = strip(substr(msg,7))
+               End
+            Else Do
+               VarName = VarName !! strip(msg)
+               End
+            End
+         End
+      If VarName >< '' Then Do
+         Data = Data !! VarName  !! NL,
+                     !! GetVarValue(VarName) !! NL
+         End
+      End
+
+   RC = COMSDRCV(, Data, 'DATARPLY')
+   Return
+   End
+
+
+If AOSYSID = SysName Then Do
+   RV = ''
+   End
+Else Do
+   RC = LNKCHECK(SysName)
+   If RC = 0 Then Do
+      CMD = "EX "Src.Exec "'"SysName VarName"'"
+      RC = COMSDRCV(SysName, CMD, 'EXEC', 8192)
+      If RC > 4 Then RV = ''
+                Else RV = COMDATA.1
+      End
+   Else RV = ''
+   End
+If Src.Mode = "FUNCTION" Then Return RV
+If length(RV) > 1 Then Do
+   Parse Var RV dlm 2 RetCode (dlm) RV
+   Do Until length(RV) = 0
+      Parse Var RV VarName (dlm) VarValue (dlm) RV
+      Say VarName' = 'VarValue
+      End
+   End
+Return 0
+
+
+GetVarValue: Procedure
+
+   Parse Arg VarName
+
+   RC = SHARVGET('SYSTEM', VarName)
+   If RC = 0 Then VarValue = value(VarName)
+             Else VarValue = '++ SHARVGET RC='RC
+
+   Return VarValue
+
+

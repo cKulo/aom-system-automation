@@ -1,0 +1,1103 @@
+/* Rexx */
+/*%Copyright Copyright (c) 2000.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.59  2009.03.25   15:26:00.627760 */
+
+H.PAGE = 0
+H.LINE = 1
+H.LINES = 108
+H.NEWREPORT = 0
+TOC.0 = 0
+TOC.$L = 0
+MBR. = 0
+
+parse upper arg Profile . '(' option
+
+SOURCE = "N"
+
+Do i = 1 to words(option)
+   word = word(option,i)
+   Select
+      When abbrev('SOURCE', word, 1 ) Then SOURCE = 'Y'
+      When abbrev('NOSOURCE', word, 3 ) Then SOURCE = 'N'
+      Otherwise
+      Say 'Invalid Option, found' word
+      Return 8
+      End
+   End
+
+If sysvar('SYSISPF') = 'NOT ACTIVE' then do
+   "PDF CMD(%"sysvar('SYSICMD') Profile")"
+   Exit 0
+   End
+
+Globals = 'Profile SOURCE'
+
+"ISPEXEC LMINIT DATAID(XID) DDNAME(AOMEXECS) ENQ(SHR)"
+"ISPEXEC LMOPEN DATAID(&XID) OPTION(INPUT)"
+
+Call LoadIspfTables Profile
+
+Call ListTitle
+
+Call ListSystems
+
+Call ListResourcePredecessor
+Call ListResourcePredSucc
+Call ListResourceDefinition
+
+If SOURCE = "Y" Then Do
+   Call ListExec '$$*',,
+   'Automated Operations, Startup parameter member'
+   Call ListExec 'AOM$*',,
+   'Automated Operations, Init and Housekeeping'
+   Call ListExec 'AUTO*',,
+   'Automated Operations, Automation Execs'
+   Call ListExec 'AO$*',,
+   'Automated Operations, REXX include members'
+   Call ListExec 'MCF$*',,
+   'Automated Operations, Message Control Facility'
+   Call ListExec 'RX*',,
+   'Automated Operations, REXX external functions'
+   Call ListExec 'POVI*',,
+   'Automated Operations, POVI external functions'
+   Call ListExec 'XOC$*',,
+   'Automated Operations, Exceptions from OMEGAMON/CICS'
+   Call ListExec 'XOM$*',,
+   'Automated Operations, Exceptions from OMEGAMON/MVS'
+   Call ListExec '*',,
+   'Automated Operations, Miscellaneous Execs'
+   End
+
+Call PrintTableOfContents
+Call PrintTrailer
+
+"EXECIO 0 DISKW SYSPRINT (FINIS"
+
+"ISPEXEC LMCLOSE DATAID(&XID)"
+"ISPEXEC LMFREE DATAID(&XID)"
+
+return
+
+
+ListTitle: Procedure expose (Globals) SY. LID H. TOC.
+
+   Title = 'System Automation, Managed Resources for Profile' Profile
+   H.NEWREPORT = 1
+   H.0 = 1
+   H.1 = '1'
+   H.1 = overlay(Title, H.1, 2)
+
+   Call TOC 1, Title
+   Call PUT('')
+
+   Return
+
+
+ListSystems: Procedure expose (Globals) SY. LID H. TOC.
+
+   H.NEWREPORT = 1
+   H.0 = 4
+   H.1 = '1'
+   H.1 = overlay('Managed Systems', H.1, 2)
+   H.2 = '-'
+   H.2 = overlay('System Id', H.2, 3)
+   H.2 = overlay('Description', H.2, 15)
+   H.2 = overlay('SMF Id', H.2, 50)
+   H.2 = overlay('SubSystem', H.2, 94)
+   H.2 = overlay('RCF Command', H.2, 107)
+   H.3 = ' 'copies('_',131)
+   H.4 = '0'
+
+   Call TOC 1, 'Managed Systems'
+   m = 0
+   Do i = 1 to SY.0
+      m = m + 1
+      M.m = ''
+      M.m = overlay(SY.i.SID, M.m, 3)
+      M.m = overlay(SY.i.SDESC, M.m, 15)
+      M.m = overlay(SY.i.SSMF, M.m, 50)
+      M.m = overlay(SY.i.SUBSYS, M.m, 94)
+      M.m = overlay(SY.i.SRCF, M.m, 107)
+      End
+
+   Do i = 1 to m
+      Call Put(M.i)
+      End
+
+   return
+
+
+ListResourcePredecessor: Procedure expose (Globals) RS. LID H. TOC.
+
+   H.NEWREPORT = 1
+   H.0 = 5
+   H.1 = '1'
+   H.1 = overlay('Resource Successor List for Profile' Profile, H.1, 2)
+   H.2 = '-'
+   H.2 = overlay('Predecessor', H.2, 88)
+   H.2 = overlay('Check', H.2, 102)
+   H.2 = overlay('Notify', H.2, 112)
+   H.3 = ''
+   H.3 = overlay('Resource Name', H.3, 3)
+   H.3 = overlay('Group Name', H.3, 32)
+   H.3 = overlay('Description', H.3, 46)
+   H.3 = overlay('Wait Time', H.3, 88)
+   H.3 = overlay('Exit', H.3, 102)
+   H.3 = overlay('Exit', H.3, 112)
+   H.3 = overlay('System', H.3, 123)
+   H.4 = ' 'copies('_',131)
+   H.5 = '0'
+
+   Call TOC 1, 'Resource Successor List'
+   o = 3
+   m = 0
+   Do i = 1 to RS.0
+      If RS.i.PR.0 = 0 then do
+         RS.i.Status = 1
+         m = m + 1
+         M.m = ''
+         M.m = overlay(RS.i.RNAME, M.m, o)
+         M.m = overlay(RS.i.GROUP, M.m, 32)
+         M.m = overlay(RS.i.DESC, M.m, 46)
+         M.m = overlay(RS.i.PREDWT, M.m, 88)
+         M.m = overlay(RS.i.CEXIT, M.m, 102)
+         M.m = overlay(RS.i.NEXIT, M.m, 112)
+         M.m = overlay(RS.i.SYSID, M.m, 123)
+
+         Call ListSuccessor i o
+         End
+      End
+
+   Do i = 1 to m
+      Call Put(M.i)
+      End
+
+   call ResetStatus
+   return
+
+
+ListSuccessor: Procedure expose (Globals) RS. m M.
+
+   parse arg rs o
+
+   Do i = 1 to RS.rs.SU.0
+      s = RS.rs.SU.i
+      if Rs.s.Status = 0 then do
+         if CheckPredecessor(s) then do
+            m = m + 1
+            M.m = ''
+            M.m = overlay(copies('.',o-2), M.m, 3)
+            M.m = overlay(RS.s.RNAME, M.m, o+1)
+            M.m = overlay(RS.s.GROUP, M.m, 32)
+            M.m = overlay(RS.s.DESC, M.m, 46)
+            M.m = overlay(RS.s.PREDWT, M.m, 88)
+            M.m = overlay(RS.s.CEXIT, M.m, 102)
+            M.m = overlay(RS.s.NEXIT, M.m, 112)
+            M.m = overlay(RS.s.SYSID, M.m, 123)
+            RS.s.Status = 1
+            call ListSuccessor s o+1
+            End
+         End
+      End
+
+   Return
+
+
+ListResourcePredSucc: Procedure expose (Globals) RS. LID H. TOC.
+
+   H.NEWREPORT = 1
+   H.0 = 5
+   H.1 = '1'
+   H.1 = overlay('Resource Successor/Predecessor List for Profile',
+                  Profile, H.1, 2)
+   H.2 = '-'
+   H.2 = overlay('Predecessor', H.2, 38)
+   H.3 = ''
+   H.3 = overlay('Resource Name', H.3, 3)
+   H.3 = overlay('Predecessor', H.3, 24)
+   H.3 = overlay('Wait Time', H.3, 38)
+   H.3 = overlay('Group Name', H.3, 52)
+   H.3 = overlay('Description', H.3, 66)
+   H.4 = ' 'copies('_',131)
+   H.5 = '0'
+
+   Call TOC 1, 'Resource Successor/Predecessor List'
+   o = 3
+   m = 0
+   Do i = 1 to RS.0
+      If RS.i.PR.0 = 0 then do
+         RS.i.Status = 1
+         m = m + 1
+         M.m = ''
+         M.m = overlay(RS.i.RNAME, M.m, o)
+         M.m = overlay(RS.i.PREDWT, M.m, 38)
+         M.m = overlay(RS.i.GROUP, M.m, 52)
+         M.m = overlay(RS.i.DESC, M.m, 66)
+
+         Call ListSuccPred i o
+         End
+      End
+
+   Do i = 1 to m
+      Call Put(M.i)
+      End
+
+   call ResetStatus
+   return
+
+
+ListSuccPred: Procedure expose (Globals) RS. m M.
+
+   parse arg rs o
+
+   Do i = 1 to RS.rs.SU.0
+      s = RS.rs.SU.i
+      if Rs.s.Status = 0 then do
+         if CheckPredecessor(s) then do
+            m = m + 1
+            M.m = ''
+            M.m = overlay(copies('.',o-2), M.m, 3)
+            M.m = overlay(RS.s.RNAME, M.m, o+1)
+            M.m = overlay(RS.s.PREDWT, M.m, 38)
+            M.m = overlay(RS.s.GROUP, M.m, 52)
+            M.m = overlay(RS.s.DESC, M.m, 66)
+            RS.s.Status = 1
+            call ListPredecessor s o rs
+            call ListSuccPred s o+1
+            End
+         End
+      End
+
+   Return
+
+
+ListPredecessor: Procedure expose (Globals) RS. m M.
+
+   parse arg rs o omit
+
+   Do i = 1 to RS.rs.PR.0
+      p = RS.rs.PR.i
+    /*if p = omit then return*/
+      m = m + 1
+      M.m = ''
+      M.m = overlay(copies('.',o-2), M.m, 3)
+    /*M.m = overlay(copies('+',24-o-2), M.m, o)*/
+      M.m = overlay(RS.p.RNAME, M.m, 24)
+      End
+
+   Return
+
+
+CheckPredecessor: Procedure expose (Globals) RS.
+
+   parse arg rs
+
+   Do i = 1 to RS.rs.PR.0
+      p = RS.rs.PR.i
+      if RS.p.Status = 0 then return 0
+      End
+   return 1
+
+
+ResetStatus: Procedure expose (Globals) RS.
+
+   do i = 1 to RS.0
+      RS.i.Status = 0
+      end
+
+   return
+
+
+ListResourceDefinition: Procedure expose (Globals) RS. H. XID TOC. MBR.
+
+   H.NEWREPORT = 1
+   H.0 = 3
+   H.1 = '1'
+   H.1 = overlay('Resource Definitions for Profile' Profile, H.1, 87)
+   H.2 = '-'copies('_',131)
+   H.3 = '0'
+
+   Call TOC 1, 'Resource Definitions'
+   Do rs = 1 to RS.0
+      Call FormatRS rs
+
+      Do p = 1 to max(RS.rs.PR.0, RS.rs.SU.0)
+         call FormatPRSU rs p
+         End
+
+      Do r = 1 to RS.rs.RE.0
+         call FormatRE rs r
+         End
+
+/*    Do a = 1 to RS.rs.AC.0
+         call FormatAC rs a
+         Do m = 1 to RS.rs.AM.0
+            if RS.rs.AC.a.ACTION = RS.rs.AM.m.ACTION,
+             & RS.rs.AC.a.APARM = RS.rs.AM.m.APARM then,
+               call FormatAM rs m
+            End
+         End */
+
+      RS.EXECNAME = ''
+      Do a = 1 to RS.rs.AC.0
+         call FormatAC rs a
+         Do m = 1 to RS.rs.AC.a.AM.0
+            call FormatAM rs a m
+            End
+         End
+
+      Do r = 1 to RS.rs.SC.0
+         call FormatSC rs s
+         End
+
+
+      If RS.EXECNAME <> '' Then Do
+         M. = ''
+         M.0 = 3
+         M.1 = '-'copies('_',131)
+         M.2 = '0'
+         M.2 = overlay('Automation EXEC', M.2, 6)
+         M.2 = overlay(RS.EXECNAME, M.2, 24 )
+         M.3 = '-'
+
+         Do i = 1 to M.0
+            Call Put(M.i)
+            End
+
+         eName = strip(RS.EXECNAME)
+         If MBR.eName <> 0 Then Do
+            M. = ''
+            M.0 = 2
+            M.1 = '- '
+            M.2 = '0  see Resource Definition' MBR.eName
+            Do i = 1 to M.0
+               Call Put(M.i)
+               End
+            End
+         Else Do
+            MBR.eName = RS.rs.RNAME
+            Call FormatExec RS.EXECNAME
+            End
+         End
+      End
+   Return
+
+
+ListExec: Procedure expose (Globals) RS. XID H. TOC. MBR.
+
+   parse arg Pattern, Title
+
+   H.NEWREPORT = 1
+   H.0 = 4
+   H.1 = '1'
+   H.1 = overlay(Title, H.1, 2)
+   H.2 = ' '
+   H.3 = '0'copies('_',131)
+   H.4 = '0'
+
+   M. = ''
+   M.0 = 3
+   M.1 = '- '
+   M.2 = '0'
+   M.3 = '-'
+
+   Call TOC 1, Title
+   ExecName = ''
+   "ISPEXEC LMMLIST DATAID(&XID)",
+                   "OPTION(LIST)",
+                   "MEMBER(EXECNAME)",
+                   "PATTERN("Pattern")"
+
+   If RC = 0 Then Do Until RC > 4
+      eName = strip(ExecName)
+      If Pattern >< '*',
+       ! (Pattern = '*' & MBR.eName = 0) Then Do
+         MBR.eName = 1
+         H.2 = overlay(left(ExecName,8), H.2, 6)
+         M.2 = overlay(left(ExecName,8), M.2, 6 )
+         Do i = 1 to M.0
+            Call Put(M.i)
+            End
+         M.1 = '-'copies('_',131)
+         Call TOC 2, ExecName
+         H.2 = overlay("(continued)", H.2, 16)
+         Call FormatExec ExecName
+         End
+      "ISPEXEC LMMLIST DATAID(&XID)",
+                      "OPTION(LIST)",
+                      "MEMBER(EXECNAME)"
+      End
+
+   "ISPEXEC LMMLIST DATAID(&XID)",
+                   "OPTION(FREE)"
+
+   Return
+
+
+FormatRS: Procedure expose (Globals) RS. LID H. TOC.
+
+   parse arg rs
+
+   RSRNAME  = RS.rs.RNAME
+   RSACTS   = RS.rs.ACTS
+   RSALACT  = RS.rs.ALACT
+   RSALACTP = RS.rs.ALACTP
+   RSALWAYS = RS.rs.ALWAYS
+   RSCAL    = RS.rs.CAL
+   RSCEXIT  = RS.rs.CEXIT
+   RSCLASS  = RS.rs.CLASS
+   RSDESC   = RS.rs.DESC
+   RSGROUP  = RS.rs.GROUP
+   RSMESS   = RS.rs.MESS
+   RSNEXIT  = RS.rs.NEXIT
+   RSNGROUP = RS.rs.NGROUP
+   RSPREDS  = RS.rs.PREDS
+   RSPREDWT = RS.rs.PREDWT
+   RSRCVR   = RS.rs.RCVR
+   RSRETLIM = RS.rs.RETLIM
+   RSRETPRD = RS.rs.RETPRD
+   RSSCHED  = RS.rs.SCHED
+   RSSTPWRN = RS.rs.STPWRN
+   RSSYSID  = RS.rs.SYSID
+   RSTASK   = RS.rs.TASK
+   RSTYPE   = RS.rs.TYPE
+   RSVER    = RS.rs.VER
+
+   Call TOC 2, RSRNAME
+   H.1 = overlay(left(RSRNAME,12), H.1, 2)
+
+   M. = ''
+   M.0 = 7
+   M.1 = '1'
+   M.1 = overlay(RSRNAME, M.1, 2 )
+   M.1 = overlay('Description:' RSDESC, M.1, 16)
+   M.1 = overlay('Profile:' Profile, M.1, 104)
+   M.2 = overlay('  System Id:' RSSYSID, M.2, 16)
+   M.3 = overlay('  Task Name:' RSTASK, M.3, 16)
+   M.4 = overlay(' Group Name:' RSGROUP, M.4, 16)
+   M.5 = overlay(' Class Name:' RSCLASS, M.5, 16)
+   M.6 = overlay(' Predecessor Wait Time:' RSPREDWT, M.6, 16)
+   M.7 = overlay('          Warning Time:' RSSTPWRN, M.7, 16)
+
+   M.2 = overlay(' Calendar:' RSCAL, M.2, 38)
+
+   M.4 = overlay('   Check Exit:' RSCEXIT, M.4, 60)
+   M.5 = overlay('  Notify Exit:' RSNEXIT,  M.5, 60)
+   M.6 = overlay(' Notify Group:' RSNGROUP, M.6, 60)
+
+   M.3 = overlay('        Always Active:' RSALWAYS, M.3, 90)
+   M.4 = overlay('      Always Activity:' RSALACT,  M.4, 90)
+   M.5 = overlay('   Activity Qualifier:' RSALACTP, M.5, 90)
+   M.6 = overlay(' Recovery Retry Limit:' RSRETLIM, M.6, 90)
+   M.7 = overlay('        Within Period:' RSRETPRD, M.7, 90)
+
+   Do i = 1 to M.0
+      Call Put(M.i)
+      End
+   Return
+
+
+FormatAC: Procedure expose (Globals) RS. LID H. TOC.
+
+   parse arg rs a
+
+   ACACTION = RS.rs.AC.a.ACTION
+   ACAPARM  = RS.rs.AC.a.APARM
+   ACACTCMD = RS.rs.AC.a.ACTCMD
+   ACFAIL   = RS.rs.AC.a.FAIL
+   ACSUCCSS = RS.rs.AC.a.SUCCSS
+   ACTIME   = RS.rs.AC.a.TIME
+   ACTRIES  = RS.rs.AC.a.TRIES
+
+   If a = 1 Then Do
+      If word(ACACTCMD,1) = 'EX',
+       ! word(ACACTCMD,1) = 'EXEC' Then RS.EXECNAME = word(ACACTCMD,2)
+      End
+
+   M. = ''
+   M.0 = 5
+
+   If a = 1 then do
+      m = 1
+      M.1 = '0'
+      M.1 = overlay('Activities', M.1, 6)
+      M.1 = overlay(copies('_',132),M.1, 17)
+      End
+   Else m = 2
+
+
+   M.2 = '0'
+   M.2 = overlay(ACACTION, M.2, 9)
+   M.2 = overlay(ACAPARM, M.2, 15)
+   M.2 = overlay(' Timeout:' ACTIME, M.2, 70)
+   M.2 = overlay(' Retries:' ACTRIES, M.2, 85)
+   M.3 = overlay('          Process:' ACACTCMD, M.3, 12)
+   M.4 = overlay('  Success Process:' ACSUCCSS, M.4, 12)
+   M.5 = overlay('  Failure Process:' ACFAIL, M.5, 12)
+
+   Do i = m to M.0
+      Call Put(M.i)
+      End
+   Return
+
+
+FormatAM: Procedure expose (Globals) RS. LID H. TOC.
+
+   parse arg rs a i
+
+   a = RS.rs.AC.a.AM.i
+
+   AMACTION = RS.rs.AM.a.ACTION
+   AMAPARM  = RS.rs.AM.a.APARM
+   AMTEXT   = RS.rs.AM.a.TEXT
+   AMJOBNM  = RS.rs.AM.a.JOBNM
+   AMSYSID  = RS.rs.AM.a.SYSID
+   AMFLAG   = RS.rs.AM.a.FLAG
+
+   M. = ''
+   M.0 = 2
+
+   If i = 1 then do
+      m = 1
+      M.1 = '0'
+      M.1 = overlay('Activity Messages',M.1, 14)
+      M.1 = overlay(copies('_',132),M.1, 32)
+      M.1 = overlay(' Jobname ', M.1, 98)
+      M.1 = overlay(' Sysid ', M.1, 109)
+      M.1 = overlay(' Flag ', M.1, 118)
+      M.2 = overlay('0', M.2, 1)
+      End
+   Else m = 2
+
+
+   M.2 = overlay(AMTEXT, M.2, 17)
+   M.2 = overlay(AMJOBNM, M.2, 99)
+   M.2 = overlay(AMSYSID, M.2, 110)
+   M.2 = overlay(AMFLAG, M.2, 119)
+
+   Do i = m to M.0
+      Call Put(M.i)
+      End
+   Return
+
+
+FormatSC: Procedure expose (Globals) RS. LID H. TOC.
+
+   parse arg rs s
+
+   SCDATEFR = RS.rs.SC.s.DATEFR
+   SCDAYFR  = RS.rs.SC.s.DAYFR
+   SCTIMEFR = RS.rs.SC.s.TIMEFR
+   SCACTFRM = RS.rs.SC.s.ACTFRM
+   SCACTFRP = RS.rs.SC.s.ACTFRP
+   SCLATEFR = RS.rs.SC.s.LATEFR
+   SCDATETO = RS.rs.SC.s.DATETO
+   SCDAYTO  = RS.rs.SC.s.DAYTO
+   SCTIMETO = RS.rs.SC.s.TIMETO
+   SCACTTO  = RS.rs.SC.s.ACTTO
+   SCACTTOP = RS.rs.SC.s.ACTTOP
+   SCLATETO = RS.rs.SC.s.LATETO
+   SCDAYTOR = RS.rs.SC.s.DAYTOR
+   SCCALNAM = RS.rs.SC.s.CALNAM
+
+   M. = ''
+   M.0 = 2
+
+   If s = 0 then do
+      m = 1
+      M.1 = '0'
+      M.1 = overlay('Schedule Information',M.1, 6)
+      M.1 = overlay(copies('_',132),M.1, 27)
+      M.1 = overlay(' Order ', M.1, 42)
+      M.1 = overlay(' DayType/Date ', M.1, 51)
+      M.1 = overlay(' Time ', M.1, 68)
+      M.1 = overlay(' Late Time ', M.1, 80)
+      M.1 = overlay(' Activity ', M.1, 95)
+      M.1 = overlay(' Qualifier ', M.1, 104)
+      M.2 = overlay('0', M.2, 1)
+      End
+   Else m = 2
+
+
+   M.2 = overlay(SCDAYTOR, M.2, 43)
+   M.2 = overlay(strip(SCDAYFR SCDATEFR), M.2, 52)
+   M.2 = overlay(SCTIMEFR, M.2, 69)
+   M.2 = overlay(SCLATEFR, M.2, 81)
+   M.2 = overlay(SCACTFRM, M.2, 96)
+   M.2 = overlay(SCACTFRP, M.2, 105)
+
+   Do i = 1 to M.0
+      Call Put(M.i)
+      End
+   Return
+
+FormatRE: Procedure expose (Globals) RS. LID H. TOC.
+
+   parse arg rs r
+
+   REACTION = RS.rs.RE.r.ACTION
+   REPARM   = RS.rs.RE.r.APARM
+   RETEXT   = RS.rs.RE.r.TEXT
+   REJOBNM  = RS.rs.RE.r.JOBNM
+   RESYSID  = RS.rs.RE.r.SYSID
+
+   M. = ''
+   M.0 = 2
+
+   If r = 1 then do
+      m = 1
+      M.1 = '0'
+      M.1 = overlay('Recovery Messages', M.1, 6)
+      M.1 = overlay(copies('_',132),M.1, 24)
+      M.1 = overlay(' Jobname ', M.1, 105)
+      M.1 = overlay(' Sysid ', M.1, 116)
+      M.2 = overlay('0', M.2, 1)
+      End
+   Else m = 2
+
+   M.2 = overlay(REACTION, M.2, 9)
+   M.2 = overlay(REPARM, M.2, 15)
+   M.2 = overlay(RETEXT, M.2, 36)
+   M.2 = overlay(REJOBNM, M.2, 106)
+   M.2 = overlay(RESYSID, M.2, 117)
+
+   Do i = m to M.0
+      Call Put(M.i)
+      End
+   Return
+
+FormatPR: Procedure expose (Globals) RS. LID H. TOC.
+
+   parse arg rs p
+
+   i = RS.rs.PR.p
+   PRPNAME = RS.i.RNAME
+   PRSUCC  = RS.rs.PR.p.SUCC
+
+   M. = ''
+   M.0 = 2
+
+   If p = 1 then do
+      m = 1
+      M.1 = '0'
+      M.1 = overlay('Predecessors', M.1, 6)
+      M.1 = overlay(copies('_',12),M.1, 19)
+      M.2 = overlay('0', M.2, 1)
+      End
+   Else m = 2
+
+
+   M.2 = overlay(PRPNAME, M.2, 9)
+   M.2 = overlay(PRSUCC, M.2, 19)
+
+   Do i = m to M.0
+      Call Put(M.i)
+      End
+   Return
+
+
+FormatPRSU: Procedure expose (Globals) RS. LID H. TOC.
+
+   Parse arg rs p
+
+   M. = ''
+   M.0 = 2
+
+   If p = 1 then do
+      m = 1
+      M.1 = '0'
+      If Rs.rs.PR.0 > 0 then do
+         M.1 = overlay('Predecessors', M.1, 6)
+         M.1 = overlay(copies('_',12),M.1, 19)
+         End
+      If Rs.rs.SU.0 > 0 then do
+         M.1 = overlay('Successors', M.1, 50)
+         M.1 = overlay(copies('_',12),M.1, 61)
+         End
+      M.2 = overlay('0', M.2, 1)
+      End
+   Else m = 2
+
+   If p <= Rs.rs.PR.0 then do
+      i = RS.rs.PR.p
+      PRPNAME = RS.i.RNAME
+      PRSUCC  = RS.rs.PR.p.SUCC
+      PRSMFID = RS.rs.PR.p.SMFID
+      M.2 = overlay(PRPNAME, M.2, 9)
+      M.2 = overlay(PRSMFID, M.2, 19)
+      M.2 = overlay(PRSUCC, M.2, 29)
+      End
+
+   If p <= Rs.rs.SU.0 then do
+      i = RS.rs.SU.p
+      PRSNAME = RS.i.RNAME
+      M.2 = overlay(PRSNAME, M.2, 53)
+      End
+
+   Do i = m to M.0
+      Call Put(M.i)
+      End
+   Return
+
+
+FormatExec: Procedure expose (Globals) RS. LID XID H. TOC.
+
+   If SOURCE = "N" Then Return
+
+   Parse arg ExecName
+
+   "ISPEXEC LMMFIND DATAID(&XID)",
+                   "MEMBER("ExecName")"
+   If RC = 0 Then Do Until (RC > 0)
+      "ISPEXEC LMGET DATAID(&XID)",
+                    "MODE(INVAR)",
+                    "DATALOC(EXECLINE)",
+                    "DATALEN(EXECLEN)",
+                    "MAXLEN(123)"
+      IF RC = 0 Then Call Put(copies(' ',15) !! EXECLINE)
+      End
+
+   Return
+
+
+LoadIspfTables: Procedure expose (Globals) RS. SY.
+
+   parse upper arg Profile .
+
+   TABSY = 'KAOKXSYT'
+   TABRS = Profile !! 'RS'
+   TABAC = Profile !! 'AC'
+   TABAM = Profile !! 'AM'
+   TABRE = Profile !! 'RE'
+   TABPR = Profile !! 'PR'
+   TABEV = Profile !! 'EV'
+   TABDO = Profile !! 'DO'
+   TABSC = Profile !! 'SC'
+
+
+   "ISPEXEC TBOPEN "TABSY" NOWRITE"
+   "ISPEXEC TBTOP "TABSY
+   "ISPEXEC TBSKIP "TABSY
+   sy = 0
+   If RC = 0 Then Do Until RC > 0
+      sy = sy + 1
+      SY.sy.SID    = SYSID
+      SY.sy.SDESC  = SYSDESC
+      SY.sy.SSMF   = SYSSMF
+      SY.sy.SUBSYS = SYSUBSYS
+      SY.sy.SRCF   = SYSRCF
+      SY.sy.SVER   = SYSVER
+      "ISPEXEC TBSKIP "TABSY
+      End
+   SY.0 = sy
+   DROP SYSID
+   "ISPEXEC TBEND "TABSY
+
+   "ISPEXEC TBOPEN "TABRS" NOWRITE"
+   "ISPEXEC TBTOP "TABRS
+   "ISPEXEC TBSKIP "TABRS
+   rs = 0
+   If rc = 0 then do until rc > 0
+      rs = rs + 1
+      RS.rsrname.Index = rs
+      RS.rs.Status = 0
+      RS.rs.SU.0 = 0     /* Successor */
+      RS.rs.RE.0 = 0
+      RS.rs.AC.0 = 0
+      RS.rs.AM.0 = 0
+      RS.rs.PR.0 = 0
+      RS.rs.EV.0 = 0
+      RS.rs.DO.0 = 0
+      RS.rs.SC.0 = 0
+      RS.rs.RNAME  = RSRNAME
+      RS.rs.ACTS   = RSACTS
+      RS.rs.ALACT  = RSALACT
+      RS.rs.ALACTP = RSALACTP
+      RS.rs.ALWAYS = RSALWAYS
+      RS.rs.CAL    = RSCAL
+      RS.rs.CEXIT  = RSCEXIT
+      RS.rs.CLASS  = RSCLASS
+      RS.rs.DESC   = RSDESC
+      RS.rs.GROUP  = RSGROUP
+      RS.rs.MESS   = RSMESS
+      RS.rs.NEXIT  = RSNEXIT
+      RS.rs.NGROUP = RSNGROUP
+      RS.rs.PREDS  = RSPREDS
+      RS.rs.PREDWT = RSPREDWT
+      RS.rs.RCVR   = RSRCVR
+      RS.rs.RETLIM = RSRETLIM
+      RS.rs.RETPRD = RSRETPRD
+      RS.rs.SCHED  = RSSCHED
+      RS.rs.STPWRN = RSSTPWRN
+      RS.rs.SYSID  = RSSYSID
+      RS.rs.TASK   = RSTASK
+      RS.rs.TYPE   = RSTYPE
+      RS.rs.VER    = RSVER
+      "ISPEXEC TBSKIP "TABRS
+      End
+   RS.0 = rs
+   "ISPEXEC TBEND "TABRS
+
+   "ISPEXEC TBOPEN "TABRE" NOWRITE"
+   "ISPEXEC TBTOP "TABRE
+   "ISPEXEC TBSKIP "TABRE
+   If rc = 0 then do until rc > 0
+      if symbol('RS.'rename'.Index') = 'VAR' then do
+         rs = RS.rename.Index
+
+         RS.rs.RE.0 = RS.rs.RE.0 + 1
+         i = RS.rs.RE.0
+
+         RS.rs.RE.i.TASK   = RETASK
+         RS.rs.RE.i.TEXT   = RETEXT
+         RS.rs.RE.i.JOBNM  = REJOBNM
+         RS.rs.RE.i.SYSID  = RESYSID
+         RS.rs.RE.i.ACTION = REACTION
+         RS.rs.RE.i.APARM  = REPARM
+         End
+      "ISPEXEC TBSKIP "TABRE
+      End
+   "ISPEXEC TBEND "TABRE
+
+   "ISPEXEC TBOPEN "TABAC" NOWRITE"
+   "ISPEXEC TBTOP "TABAC
+   "ISPEXEC TBSKIP "TABAC
+   If rc = 0 then do until rc > 0
+      if symbol('RS.'acrname'.Index') = 'VAR' then do
+         rs = RS.acrname.Index
+
+         RS.rs.AC.0 = RS.rs.AC.0 + 1
+         i = RS.rs.AC.0
+
+         RS.rs.AC.i.ACTION = ACACTION
+         RS.rs.AC.i.APARM  = ACAPARM
+         RS.rs.AC.i.ACTCMD = ACACTCMD
+         RS.rs.AC.i.FAIL   = ACFAIL
+         RS.rs.AC.i.SUCCSS = ACSUCCSS
+         RS.rs.AC.i.TIME   = ACTIME
+         RS.rs.AC.i.TRIES  = ACTRIES
+         RS.rs.AC.i.AM.0 = 0
+         End
+      "ISPEXEC TBSKIP "TABAC
+      End
+   "ISPEXEC TBEND "TABAC
+
+   "ISPEXEC TBOPEN "TABAM" NOWRITE"
+   "ISPEXEC TBTOP "TABAM
+   "ISPEXEC TBSKIP "TABAM
+   If rc = 0 then do until rc > 0
+      rs = RS.amrname.Index
+
+      RS.rs.AM.0 = RS.rs.AM.0 + 1
+      i = RS.rs.AM.0
+
+      RS.rs.AM.i.ACTION = AMACTION
+      RS.rs.AM.i.APARM  = AMAPARM
+      RS.rs.AM.i.TEXT   = AMTEXT
+      RS.rs.AM.i.JOBNM  = AMJOBNM
+      RS.rs.AM.i.SYSID  = AMSYSID
+      RS.rs.AM.i.FLAG   = AMFLAG
+
+      Do a = 1 to RS.rs.AC.0
+         If RS.rs.AC.a.ACTION = RS.rs.AM.i.ACTION,
+          & RS.rs.AC.a.APARM = RS.rs.AM.i.APARM then do
+            RS.rs.AC.a.AM.0 = RS.rs.AC.a.AM.0 + 1
+            j = RS.rs.AC.a.AM.0
+            RS.rs.AC.a.AM.j = i
+            Leave
+            End
+         End
+
+   "ISPEXEC TBSKIP "TABAM
+      End
+   "ISPEXEC TBEND "TABAM
+
+   Do i = 1 to RS.rs.AC.0
+
+      End
+
+   "ISPEXEC TBOPEN "TABPR" NOWRITE"
+   "ISPEXEC TBTOP "TABPR
+   "ISPEXEC TBSKIP "TABPR
+   If rc = 0 then do until rc > 0
+      if symbol('RS.'prrname'.Index') = 'VAR',
+       & symbol('RS.'prpname'.Index') = 'VAR' then do
+         rs = RS.prrname.Index
+         RS.rs.PR.0 = RS.rs.PR.0 + 1
+         p = RS.rs.PR.0
+         RS.rs.PR.p = RS.prpname.Index
+         RS.rs.PR.p.SUCC = PRSUCC
+         RS.rs.PR.p.SMFID = PRSMFID
+
+         rs = RS.prpname.Index
+         RS.rs.SU.0 = RS.rs.SU.0 + 1
+         s = RS.rs.SU.0
+         RS.rs.SU.s = RS.prrname.Index
+         End
+
+      "ISPEXEC TBSKIP "TABPR
+      End
+   "ISPEXEC TBEND "TABPR
+
+   "ISPEXEC TBOPEN "TABSC" NOWRITE"
+   "ISPEXEC TBTOP "TABSC
+   "ISPEXEC TBSKIP "TABSC
+   If rc = 0 then do until rc > 0
+      if symbol('RS.'scrname'.Index') = 'VAR' then do
+         rs = RS.scrname.Index
+
+         RS.rs.SC.0 = RS.rs.SC.0 + 1
+         i = RS.rs.SC.0
+
+         RS.rs.SC.i.DATEFR = SCDATEFR
+         RS.rs.SC.i.DAYFR  = SCDAYFR
+         RS.rs.SC.i.TIMEFR = SCTIMEFR
+         RS.rs.SC.i.ACTFRM = SCACTFRM
+         RS.rs.SC.i.ACTFRP = SCACTFRP
+         RS.rs.SC.i.LATEFR = SCLATEFR
+         RS.rs.SC.i.DATETO = SCDATETO
+         RS.rs.SC.i.DAYTO  = SCDAYTO
+         RS.rs.SC.i.TIMETO = SCTIMETO
+         RS.rs.SC.i.ACTTO  = SCACTTO
+         RS.rs.SC.i.ACTTOP = SCACTTOP
+         RS.rs.SC.i.LATETO = SCLATETO
+         RS.rs.SC.i.DAYTOR = SCDAYTOR
+         RS.rs.SC.i.CALNAM = SCCALNAM
+         End
+      "ISPEXEC TBSKIP "TABSC
+      End
+   "ISPEXEC TBEND "TABSC
+
+   Return
+
+
+TOC: Procedure expose (Globals) TOC. H.
+
+   parse arg level, text
+
+   i = TOC.0 + 1
+   TOC.i.$Level = level
+   TOC.i.$Text = text
+   TOC.i.$Page = '?'
+   TOC.0 = i
+
+   Return
+
+
+PrintTableOfContents: Procedure expose (Globals) TOC. H.
+
+   H.NEWREPORT = 1
+   H.0 = 5
+   H.1 = '1'
+   H.1 = overlay('Contents', H.1, 2)
+   H.2 = '-'
+   H.3 = ' '
+   H.4 = ' 'copies('_',131)
+   H.5 = '0'
+
+   Do i = 1 to TOC.0
+      if TOC.i.$Level = 1 Then T = '-'copies('.  ',42)
+                          Else T = ' 'copies('.  ',42)
+      T = overlay(left(' ',3+5*TOC.i.$Level) TOC.i.$Text, T, 2)
+      T = overlay(right(TOC.i.$Page,3), T, 128)
+      call Put T
+      end
+
+   Return
+
+
+Put: Procedure expose (Globals) LID H. TOC.
+
+   parse arg Text, Flag
+
+   If arg() = 1 Then Flag = 0
+                Else Flag = 1
+
+   ASA = left(Text,1)
+   Select
+      When ASA = ' ' Then l = 1
+      When ASA = '0' Then l = 2
+      When ASA = '-' Then l = 3
+      When ASA = '+' Then l = 0
+      When ASA = '1' Then l = 1
+      Otherwise
+      l = 1
+      Text = ' 'TEXT
+      End
+
+   If Flag = 0 Then Do
+      If H.NEWREPORT = 1,
+       ! ASA = '1',
+       ! H.LINE+l > H.LINES Then Do
+         Text = overlay(' ', Text, 1)
+         Call PrintTrailer
+         Call PrintHeader
+         H.NEWREPORT = 0
+         End
+      Else H.LINE = H.LINE + l
+
+      Do i = TOC.$L To TOC.0
+         If TOC.i.$Page = '?' Then TOC.i.$Page = H.PAGE
+         End
+      TOC.$L = TOC.0
+      End
+
+   LINE1 = left(Text,132)
+   "EXECIO 1 DISKW SYSPRINT (STEM LINE"
+   Return
+
+
+PrintHeader: Procedure expose (Globals) LID H. TOC.
+
+   H.PAGE = H.PAGE + 1
+   H.LINE = 1
+
+   If H.NEWREPORT = 1 Then Do
+      If H.PAGE//2 = 0 Then Do
+         H.PAGE = H.PAGE + 1
+         call Put '1 ', "Header"
+         End
+      End
+   Do i = 1 to H.0
+      call Put H.i, "Header"
+      end
+
+   Return
+
+
+PrintTrailer: Procedure expose (Globals) LID H. TOC..
+
+   If H.PAGE = 0 ! H.LINE = 0 Then Return
+
+   T.0 = 5
+   T.1 = '0'copies('_',131)
+   T.2 = ' '
+   T.2 = overlay('designed by Christian Kulovits', T.2, 3)
+   T.2 = overlay('Page:'right(H.PAGE,5), T.2, 122)
+   T.3 = ' '
+   T.3 = overlay('Austrian Airlines ITSOC', T.3, 15)
+   T.4 = ' '
+   T.4 = overlay('ITSOC - IT System Engineering and Production', T.4,15)
+   T.5 = '-'
+   T.5 = overlay('System Automation, Managed Resources for',
+                 'Profile' Profile, T.5,15)
+
+   If H.LINE < H.LINES Then Do
+      ASA = '-'
+      Do trunc((H.LINES - H.LINE)/3)
+         Call Put ASA' ', "Trailer"
+         End
+
+      ASA = ' '
+      Do (H.LINES - H.LINE)//3
+         Call Put ASA' ', "Trailer"
+         End
+      End
+
+   Do i = 1 to T.0
+      call Put T.i, "Trailer"
+      end
+
+   H.LINE = 0
+   Return

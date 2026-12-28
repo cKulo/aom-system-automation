@@ -1,0 +1,708 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.46  2008.11.04   10:14:31.484524 */
+/*
+<help>
+
+CICS
+
+Introduction
+
+   CICS (Customer Information Control System) is a general-purpose
+   data-communication software system that provides:
+
+   +  Control of concurrently running applications serving
+      many online users.
+   +  The functions required by your application programs
+      for communicating with remote and local terminals and
+      subsystems.
+   +  Control of files and databases, with the various IBM data
+      access methods and database products that are available (the
+      CICS General Information contains a list of IBM programs
+      that you can use with CICS)
+   +  The ability to communicate with other CICS systems and
+      database systems, either in the same computer or in
+      connected computer systems.
+
+Activities and Qualifiers
+
+   AOM EX CICS 'activity qualifier cicsid'
+
+   Required Parameter:
+
+      activity     requested activity
+      qualifier    enter a dot(.) if no qualifier is needed
+      cicsid       CICS Id (e.g. T2, or CICST2, or TCICS2)
+
+   START
+   START    [ COLD | BACKOUT | SUCCESS | FAILURE ]
+   CHECK
+   F        .
+   STOP
+   STOP     [ IMMEDIATE | CANCEL | SUCCESS | FAILURE ]
+
+
+ mfg Kulovits/ITSOC
+
+</help>
+
+D XCF,GROUP,DFHIR000,ALL
+IXC333I  08.30.39  DISPLAY XCF 454
+   INFORMATION FOR GROUP DFHIR000
+   MEMBER NAME:        SYSTEM:     JOB ID:    STATUS:
+   CICSE5              SY1         ECICS5     ACTIVE
+   CICSE9              SY1         ECICS9     ACTIVE
+   CICSP1              SY2         PCICS1     ACTIVE
+   CICSP10             SY2         PCICS10    ACTIVE
+   CICSP11             SY2         PCICS11    ACTIVE
+   CICSP2              SY2         PCICS2     ACTIVE
+   CICSP3              SY2         PCICS3     ACTIVE
+   CICSP4              SY2         PCICS4     ACTIVE
+   CICSP5              SY2         PCICS5     ACTIVE
+   CICSP9              SY2         PCICS9     ACTIVE
+   CICST1              SY1         TCICS1     ACTIVE
+   CICST10             SY1         TCICS10    ACTIVE
+   CICST2              SY1         TCICS2     ACTIVE
+   CICST3              SY1         TCICS3     ACTIVE
+   CICST5              SY1         TCICS5     ACTIVE
+   CICST9              SY1         TCICS9     ACTIVE
+
+TODO:
+
+  õ73 DFHSI1538D CICST4 Install GRPLIST Errors. Is startup to be
+                 continued - Enter GO or CANCEL.
+     +DFHSI1572 CICST4 Unable to OPEN VTAM ACB - RC=00000008, ACB
+      Code=56.
+
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 arg4
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+If arg3 = '' Then Do
+   Queue '++' Src.Exec 'Missing CICS System Name'
+   Return
+   End
+
+/*
+   Remove the string "CICS" from the supplied CICS APPLID
+   e.g.     TCICS2 --> T2
+            CICST2 --> T2
+*/
+Src.Resource = arg3
+
+i = pos('CICS',arg3)
+If i > 0 Then CICSId = delstr(arg3,i,4)
+         Else CICSId = arg3
+
+RC = SHARVGET("SYSTEM",value("AOM.CICS."CICSId"."))
+
+ModifyId = jobstep(AOM.CICS.CICSId.JobName)
+ApplId = jobstep(AOM.CICS.CICSId.ApplId)
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+If aottype = 'WTO' Then Do
+
+   /* Wait max 30 seconds for exclusive REXX Exec enqueue */
+   RC = enqueue('AFOPER',Src.Exec!!CICSId,'STEP','EXCL','WAIT',30)
+   If RC = 100 Then Do
+      Queue '++' Src.Exec 'Enqueue timout expired, exec terminating'
+      Exit
+      End
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   If left(msgid,1) = '+' Then msgid = substr(msgid,2)
+   Select
+/*    When msgid = 'DFH....' Then Call */
+      When msgid = 'DFHSI1536D' Then Call NotifyDefinitionError
+      When msgid = 'DFHSI1580D' Then Call PLTProgramAbended
+      When msgid = 'DFHSI1572'  Then Call ActivateAppl
+      When msgid = 'DFHSI1579D' Then Call ProgramNotFound
+      When msgid = 'DFHTM1781'  Then Call SetVtam 'IMMCLOSE'
+      When msgid = 'DFHZC2352'  Then Call StopAPPC62
+      When msgid = 'OC0806:'    Then Call MonitorNotActive
+      Otherwise
+      End
+   End
+
+If aottype = 'CMD',
+ ! aottype = 'TOD' Then Do
+
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START',
+         ! activity = 'START COLD' Then Do
+         "TRAP DEL("Src.TrapId!!CICSId"*)"
+         AOM.CICS.CICSId.AOSYSID.Status = 'STARTING'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+/*
+   õ31 DFHSI1536D CICST4 GRPLIST AUATERM  does not exist.
+       Enter alternative name, GO or CANCEL.
+*/
+         "TRAP ADD("Src.TrapId!!CICSId"DFHSI1536D)",
+          "WTO('## DFHSI1536D *')",
+          "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+          "JOBTYPE("AOM.CICS.CICSId.JobType")",
+          "JOBNAME("AOM.CICS.CICSId.JobName")",
+          "LOG",
+          "ENABLE"
+
+/*
+   õ32 DFHSI1579D CICST4 Module DFHSIPLT - PLT program LPD9120
+       not found. Reply GO or CANCEL.
+*/
+         "TRAP ADD("Src.TrapId!!CICSId"DFHSI1579D)",
+          "WTO('## DFHSI1579D *')",
+          "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+          "JOBTYPE("AOM.CICS.CICSId.JobType")",
+          "JOBNAME("AOM.CICS.CICSId.JobName")",
+          "LOG",
+          "ENABLE"
+
+/*
+   õ36 DFHSI1580D CICST5 PLT program D20B00 has abended, code HTTP.
+   Reply GO or CANCEL.
+*/
+         "TRAP ADD("Src.TrapId!!CICSId"DFHSI1580D)",
+          "WTO('## DFHSI1580D *')",
+          "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+          "JOBTYPE("AOM.CICS.CICSId.JobType")",
+          "JOBNAME("AOM.CICS.CICSId.JobName")",
+          "LOG",
+          "ENABLE"
+
+/*
+   +DFHSI1592 CICST4 CICS applid not (yet) active to VTAM.
+   +DFHSI1572 CICST4 Unable to OPEN VTAM ACB - RC=00000008, ACB Code=5A.
+*/
+         "TRAP ADD("Src.TrapId!!CICSId"DFHSI1572)",
+          "WTO('+DFHSI1572 *')",
+          "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+          "JOBTYPE("AOM.CICS.CICSId.JobType")",
+          "JOBNAME("AOM.CICS.CICSId.JobName")",
+          "LOG",
+          "ENABLE"
+
+/*
+   õ33 OC0806: XMCR OCCIREQ SPECIFIED IN STARTUP JCL BUT
+       RKC2XM00 NOT ACTIVE. REPLY ABEND, IGNORE OR RETRY
+*/
+         "TRAP ADD("Src.TrapId!!CICSId"OC0806)",
+          "WTO('## OC0806: *')",
+          "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+          "JOBTYPE("AOM.CICS.CICSId.JobType")",
+          "JOBNAME("AOM.CICS.CICSId.JobName")",
+          "LOG",
+          "ENABLE"
+
+/*
+õ95 DFHJC4583 CICST4   SYSTEM LOG SECONDARY DATA SET (DFHJ01B) READY TO
+BE COPIED. REPLY 'Y01B' WHEN COPIED.
+
+õ96 DFHJC4583 CICST4   SYSTEM LOG EMERGENCY DATA SET (DFHJ01X) READY TO
+BE COPIED. REPLY 'Y01X' WHEN COPIED.
+
++DFHSI1519I CICST4 The interregion communication session was
+successfully started.
+*/
+         If activity = 'START COLD' Then Start = 'COLD'
+                                    Else Start = 'AUTO'
+         "OPER 'S "AOM.CICS.CICSId.JobName",START="START"'"
+         End
+
+      When activity = 'START BACKOUT' Then Do
+         RC = SHARVGET("SYSTEM","AOM.CICS."CICSId".")
+         If AOM.CICS.CICSId.AOSYSID.Status = 'STOPPING' Then Do
+            "WAIT WTO('+DFHFC5742I * File backout complete.*',",
+                     "'+DFHFC0101I * File Control init* has ended.*',",
+                     "'+DFHSI1517 * Control is being given to CICS.')",
+                 "JOBNAME("AOM.CICS.CICSId.JobName")",
+                 "JOBTYPE("AOM.CICS.CICSId.JobType")",
+                 "SECONDS(300)",
+                 "AFTER('OPER ''S "AOM.CICS.CICSId.JobName"''')"
+            RC=GLBVGET('AOCASE')
+            Select
+               When AOCASE = 11 Then Do
+                  Msg = 'CICS System' CICSId ' START BACKOUT timed out'
+                  RC = aom$sms('ONCALL-MVS' Msg)
+                  End
+               Otherwise Do
+                  "TRAP ADD("Src.TrapId!!CICSId"DFHTM1781)",
+                   "WTO('+DFHTM1781*')",
+                   "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+                   "JOBTYPE("AOM.CICS.CICSId.JobType")",
+                   "JOBNAME("AOM.CICS.CICSId.JobName")",
+                   "LOG",
+                   "ENABLE"
+
+                  RC = REDIRECT("line.", "*")
+                  "OPER 'F "ModifyId",CEMT PERFORM SHUTDOWN' RESP"
+                  Do j = 1 to line.0 by 1
+                     Queue line.j
+                     End
+                  End
+               End
+            End
+         Else Do
+            Queue '++ CICS System' CICSId ' START BACKOUT ignored !!'
+            End
+         End
+
+      When activity = 'START SUCCESS' Then Do
+         "TRAP DEL("Src.TrapId!!CICSId"*)"
+         AOM.CICS.CICSId.AOSYSID.Status = 'STARTED'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+         End
+
+      When activity = 'START FAILURE' Then Do
+         AOM.CICS.CICSId.AOSYSID.Status = 'FAILED'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+         End
+
+      When activity = 'F' Then Do
+         "OPER 'F "ModifyId","arg4"' RESP"
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId!!CICSId"*)"
+         AOM.CICS.CICSId.AOSYSID.Status = 'STOPPING'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+
+/*
+   +DFHTM1781 CICST4 CICS shutdown cannot complete because some
+              non-system user tasks have not terminated.
+         "TRAP ADD("Src.TrapId!!CICSId"DFHTM1781)",
+          "WTO('+DFHTM1781*')",
+          "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+          "JOBTYPE("AOM.CICS.CICSId.JobType")",
+          "JOBNAME("AOM.CICS.CICSId.JobName")",
+          "LOG",
+          "ENABLE"
+*/
+/*
++DFHZC2352 CICST5
+ 05/09/14 00:07:17 CICST5 UC00 BTEUC00 Intersystem parallel connection
+ still active after TC shutdown threshold expired. ((1) Module
+ DFHZSHU).
+*/
+         "TRAP ADD("Src.TrapId!!CICSId"DFHZC2352)",
+          "WTO('+DFHZC2352 *')",
+          "ACTION('EX "Src.Exec" ''. . "CICSId"''')",
+          "JOBTYPE("AOM.CICS.CICSId.JobType")",
+          "JOBNAME("AOM.CICS.CICSId.JobName")",
+          "LOG",
+          "ENABLE"
+
+         RC = REDIRECT("line.", "*")
+         "OPER 'F "ModifyId",CEMT PERFORM SHUTDOWN' RESP"
+/*       "OPER 'F "ModifyId",CEMT PERFORM SHUTDOWN' RESP"
+         Do j = 1 to line.0 by 1
+            Queue line.j
+            End*/
+         End
+
+      When activity = 'STOP IMMEDIATE' Then Do
+         "TRAP DEL("Src.TrapId!!CICSId"*)"
+         AOM.CICS.CICSId.AOSYSID.Status = 'STOPPING'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+
+         "OPER 'F "ModifyId",CEMT I TAS' RESP"
+         "OPER 'F "ModifyId",CEMT PERFORM SHUTDOWN IMMEDIATE' RESP"
+         End
+
+      When activity = 'STOP CANCEL' Then Do
+         "TRAP DEL("Src.TrapId!!CICSId"*)"
+         AOM.CICS.CICSId.AOSYSID.Status = 'STOPPING'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+
+         "OPER 'C "jobstep(ModifyId)"'"
+         End
+
+      When activity = 'STOP SUCCESS' Then Do
+         "TRAP DEL("Src.TrapId!!CICSId"*)"
+         AOM.CICS.CICSId.AOSYSID.Status = 'STOPPED'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+         End
+
+      When activity = 'STOP FAILURE' Then Do
+         AOM.CICS.CICSId.AOSYSID.Status = 'FAILED'
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+         End
+
+      When activity = 'CHECK' Then Do
+         AOM.CICS.CICSId.AOSYSID.Status = word('STOPPED STARTED',,
+            active(AOM.CICS.CICSId.JobName)+1)
+         RC = SHARVPUT("SYSTEM","AOM.CICS."CICSId".")
+         Queue 'CICS System' CICSId 'is' AOM.CICS.CICSId.AOSYSID.Status
+         End
+
+      Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+NotifyDefinitionError: Procedure Expose AOREPID CICSId
+
+   Call RingTheBell CICSId': RDO Definition Error'
+   Call ZREPLY AOREPID, 'GO', 15
+   Return
+
+
+ProgramNotFound: Procedure Expose AOREPID CICSId
+
+   Call RingTheBell CICSId': PLT Program not found'
+   Call ZREPLY AOREPID, 'GO', 15
+   Return
+
+
+PLTProgramAbended: Procedure Expose AOREPID CICSId
+/*
+   õ51 DFHSI1580D CICST5 PLT program D20B00 has abended, code 9050.
+   Reply GO or CANCEL.
+*/
+
+   Call RingTheBell CICSId': PLT Program abended'
+   Call ZREPLY AOREPID, 'GO', 15
+   Return
+
+
+MonitorNotActive: Procedure Expose AOREPID CICSId
+
+   Call RingTheBell CICSId': Omegamon/CICS not active'
+   Call ZREPLY AOREPID, 'IGNORE', 15
+   Return
+
+
+ActivateAppl: Procedure Expose AOTEXT CICSId ModifyId
+
+/*
+   +DFHSI1572 CICST4 Unable to OPEN VTAM ACB - RC=00000008, ACB Code=5A.
+   +DFHSI1572 CICST4 Unable to OPEN VTAM ACB - RC=00000008, ACB Code=56.
+*/
+   Parse var AOTEXT . "ACB Code=" acbc "." .
+
+   If acbc = '5A' Then Do
+      "WAIT WTO('IST093I CICS"CICSid" ACTIVE*',",
+               "'IST061I VARY ACT FOR CICS"CICSid" FAILED*')",
+           "AFTER('OPER ''V NET,ACT,ID=CICS"CICSId"''')",
+           "SECONDS(60)"
+
+      RC = GLBVGET('AOCASE', 'AOWTTEXT')
+      Queue AOWTTEXT
+
+      If AOCASE = 2 Then Do
+
+         "WAIT WTO('IST093I APPL"CICSid" ACTIVE*',",
+                  "'IST061I VARY ACT FOR APPL"CICSid" FAILED*')",
+              "AFTER('OPER ''V NET,ACT,ID=APPL"CICSId"''')",
+              "SECONDS(60)"
+
+         RC = GLBVGET('AOCASE', 'AOWTTEXT')
+         Queue AOWTTEXT
+
+         If AOCASE > 1 Then Return
+         End
+
+      Call SetVtam 'OPEN'
+      End
+   Else Do
+      Call RingTheBell CICSId AOTEXT
+      End
+   Return
+
+
+StopAPPC62: Procedure Expose AOTEXT CICSId
+
+/*
+   +DFHZC2352 CICST5 05/09/14 00:07:17 CICST5 UC00 BTEUC00 Intersystem
+    parallel connection still active after TC shutdown threshold
+    expired.  ((1) Module DFHZSHU).
+*/
+   Parse var AOTEXT . . . . . . NodeId .
+
+   "OPER 'V NET,TERM,SLU="NodeId",PLU="ApplId"'"
+
+   Return
+
+
+SetVtam: Procedure Expose AOREPID CICSId ModifyId
+
+   Parse arg Mode
+   "OPER 'F "ModifyId",CEMT SET VTAM "Mode"' RESP"
+   Return
+
+
+RingTheBell: Procedure
+
+   Parse Arg Subject
+
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID'
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Queue AOTEXT
+   mlwto = GLBVGET('AOTXT#')
+   If mlwto = 1 Then Do i = 2 to AOTXT#
+      ret = GLBVGET('AOTXT'i)
+      Queue value('AOTXT'i)
+      End
+   Queue ' '
+
+   Call aom$smtp '',,
+                 'eMail(ONCALL-MVS)',,
+                 'eMail(KUL)',,
+                 '',,
+                  Subject,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

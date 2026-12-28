@@ -1,0 +1,112 @@
+/* Rexx
+/*%Copyright Copyright (c)  2004.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.04  2004.08.12   11:43:45.451255 */
+
+  Sample Invocation:
+
+      TIOT = RxTIOT()
+      If length(TIOT) > 0 Then Do
+         Parse Var TIOT NL 2 TIOT
+         Do i = 1 By 1 Until length(TIOT) = 0
+            Parse Var TIOT dlm 2 TIOT.i.DdName,
+                          (dlm)  TIOT.i.DsName,
+                          (dlm)  TIOT.i.VolSer (NL) TIOT
+            End
+         End
+
+*/
+
+Parse Source . Mode .
+If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do
+   /* Parse Upper Arg DDNAME DSNAME StackOption */
+   DDNAME = translate(arg(1))
+   DSNAME = translate(arg(2))
+   StackOption = translate(arg(3))
+   End
+Else Parse Upper Arg DDNAME, DSNAME, StackOption
+
+Select
+   When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'
+   When StackOption = 'FIFO' Then Nop
+   When StackOption = 'LIFO' Then Nop
+   When StackOption = 'NONE' Then Nop
+   When StackOption = 'FUNCTION' Then Nop
+   Otherwise
+   StackOption = 'NONE'
+   End
+
+
+
+Parse Var DDNAME DDNAME '*' .
+lDDNAME = length(DDNAME)
+If DSNAME = '*' Then lDSNAME = 0
+                Else lDSNAME = length(DSNAME)
+
+NL = '15'x
+FuncResp = NL
+
+Numeric digits 10                         /* allow for fullword addr */
+TCB      = c2d(storage(21C,4))
+TIOT     = c2d(storage(d2x(TCB+12),4))         /* ADDR TIOT          */
+
+TIOCNJOB = storage(d2x(TIOT+0),8)
+TIOCPSTN = storage(d2x(TIOT+8),8)
+TIOCJSTN = storage(d2x(TIOT+16),8)
+
+If StackOption = 'NONE' Then Do
+   Say '      Job-Name:' TIOCNJOB
+   Say 'Proc-Step-Name:' TIOCPSTN
+   Say ' Job-Step-Name:' TIOCJSTN
+   Say 'DD-Name  DS-Name                                      Volser'
+   End
+
+TIOENTRY = TIOT
+TIOELNGH = 24
+Do forever
+   TIOENTRY = TIOENTRY + TIOELNGH
+   TIOELNGH = c2d(storage(d2x(TIOENTRY),1))
+   if TIOELNGH = 0 then leave
+   TIOESTTA = storage(d2x(TIOENTRY+1),1)
+   If bitand(TIOESTTA,'80'x) = '80'x Then Iterate
+   TIOEDDNM = storage(d2x(TIOENTRY+4),8)
+   JFCB     = c2d(storage(d2x(TIOENTRY+12),3))
+   TIOEJFCB = storage(d2x(TIOENTRY+12),3)
+   JFCB = RXSWAREQ(TIOEJFCB)
+   JFCBDSNM = storage(d2x(JFCB),44)
+   JFCBVOLS = storage(d2x(JFCB+118),30)
+
+   If TIOEDDNM ^= '' Then ccDDN = TIOEDDNM
+   DDN = TIOEDDNM
+   DSN = JFCBDSNM
+   VOL = JFCBVOLS
+
+   If lDSNAME > 0 Then Do
+      If DSNAME /= substr(DSN,1,lDSNAME) Then Iterate
+      End
+
+   If lDDNAME > 0 Then Do
+      If DDNAME /= substr(ccDDN,1,lDDNAME) Then Iterate
+      End
+
+   LINE  = '>'DDN'>'DSN'>'VOL
+
+   Select
+      When StackOption = 'FIFO' Then Do
+         Queue Line
+         End
+      When StackOption = 'LIFO' Then Do
+         Push Line
+         End
+      When StackOption = 'FUNCTION' Then Do
+         FuncResp = FuncResp !! Line !! NL
+         End
+      Otherwise
+      Say DDN DSN VOL
+      End
+
+   End
+
+If Mode = "FUNCTION" Then Return FuncResp
+
+Return 0

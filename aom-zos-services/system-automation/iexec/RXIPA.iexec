@@ -1,0 +1,352 @@
+/* Rexx
+/*%Copyright Copyright (c)  2004.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.4  2008.02.25   13:56:28.053951 */
+
+  Retrieve initialization information from the IPA
+
+  Sample Invocation:
+
+    + IPA = RxIPA()
+      If length(IPA) > 0 Then Do
+         Parse Var IPA NL 2 IPA
+         Do i = 1 By 1 Until length(IPA) = 0
+            Parse Var IPA dlm 2 IPA.i.ParmName,
+                           '='  IPA.i.ParmValue
+                          (dlm) IPA.i.ParmSource (NL) IPA
+            End
+         End
+
+    + SMF = RxIPA(SMF)
+
+Sample Output:
+
+EX RXIPA
+Initialization information from the IPA:
+IPLPARM    = 212601A1
+LOADDSN    = SYS0.IPLPARM
+HWNAME     = CPCA
+LPARNAME   = PRODA2
+VMUSERID   =
+LOAD       = 01
+ARCHLVL    = 2
+IEASYM     = (00,L)
+IODF       = ** HCD      ZOSA     00 Y
+NUCLEUS    = 1
+NUCLST     = 00,N
+PARMLIB    = SYS.OS.PARMLIB.ZOS170
+PARMLIB    = SYS.OS.PARMLIB
+PARMLIB    = SYS1.IBM.PARMLIB
+PARMLIB    = SYS.OS.UNICODE.IMAGES
+PARMLIB    = SYS1.PARMLIB
+SYSCAT     = MCAT01123CCATALOG.ICFM.VMCAT01          CATALOG
+SYSPARM    = (BX,L)
+SYSPLEX    = OSPLEX   X
+ALLOC      = 00                                      IEASYS00
+APG        = 07                                      IEASYS00
+CLOCK      = E2                                      IEASYS00
+CMB        = (UNITR,COMM,GRAPH,CHRDR)                IEASYS00
+CMD        = (B0)                                    IEASYS00
+CON        = 00                                      IEASYS00
+COUPLE     = XX                                      IEASYS00
+CSA        = (2200,120M)                             IEASYS00
+CSCBLOC    = ABOVE                                   Default
+DEVSUP     = 10                                      IEASYS00
+DIAG       = 01                                      IEASYSBX
+DUMP       = (DASD,20-22)                            IEASYSBX
+FIX        = 00                                      IEASYS00
+GRS        = STAR                                    IEASYS00
+GRSCNF     = 00                                      IEASYS00
+GRSRNL     = 00                                      IEASYS00
+IOS        = 00                                      IEASYS00
+IPS        = 00                                      Default
+LNK        = 00                                      Default
+LNKAUTH    = LNKLST                                  IEASYS00
+LOGCLS     = L                                       IEASYS00
+LOGLMT     = 999999                                  IEASYS00
+LOGREC     = SYS1.SY2.LOGREC                         IEASYS00
+LPA        = (00,01)                                 IEASYS00
+MAXCAD     = 64                                      IEASYS00
+MAXUSER    = 350                                     IEASYS00
+MLPA       = 00                                      IEASYS00
+MSTRJCL    = 00                                      IEASYS00
+NSYSLX     = 165                                     Default
+OMVS       = (00,XX)                                 IEASYSBX
+OPI        = YES                                     Default
+OPT        = 00                                      IEASYS00
+PAGE       = (PAGE.SY2.PLPA,PAGE.SY2.COMMON,         IEASYSBX
+              PAGE.SY2.VOS390B.LOCAL)
+PAGTOTL    = (20)                                    IEASYSBX
+PAK        = 00                                      IEASYS00
+PLEXCFG    = MULTISYSTEM                             IEASYS00
+PROD       = 00                                      IEASYS00
+PROG       = (A0,A1,A7,L0,LB,L1,LL,X0)               IEASYSBX
+RDE        = NO                                      Default
+REAL       = 0                                       IEASYS00
+RER        = NO                                      Default
+RSU        = 0                                       IEASYS00
+RSVNONR    = 50                                      IEASYS00
+RSVSTRT    = 50                                      IEASYS00
+SCH        = 00                                      IEASYS00
+SMF        = 00                                      IEASYS00
+SMS        = 00                                      IEASYS00
+SQA        = (8,9M)                                  IEASYS00
+SSN        = 00                                      IEASYS00
+SVC        = 00                                      IEASYS00
+SYSNAME    = SY2                                     IEASYSBX
+SYSP       = BX                                      Operator
+VAL        = 00                                      IEASYS00
+VIODSN     = SYS1.SY2.STGINDEX                       IEASYS00
+VRREGN     = 0                                       IEASYS00
+
+*/
+
+Parse Source . Mode .
+If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do
+   /* Parse Upper Arg Parm StackOption */
+   Parm = translate(arg(1))
+   StackOption = translate(arg(2))
+   End
+Else Parse Upper Arg Parm, StackOption
+
+Select
+   When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'
+   When StackOption = 'FIFO' Then Nop
+   When StackOption = 'LIFO' Then Nop
+   When StackOption = 'NONE' Then Nop
+   When StackOption = 'FUNCTION' Then Nop
+   Otherwise
+   StackOption = 'NONE'
+   End
+
+NL = '15'x
+FuncResp = NL
+
+Numeric digits 10                         /* allow for fullword addr */
+CVT      = c2d(storage(10,4))                /* point to CVT         */
+PRODNAME = storage(d2x(CVT - 40),7)          /* point to MVS Version */
+If substr(PRODNAME,3,1) > 3 Then
+  ECVT     = c2d(storage(d2x(CVT + 140),4))  /* point to CVTECVT     */
+FMIDNUM  = storage(d2x(CVT - 32),7)          /* point to fmid        */
+If substr(FMIDNUM,4,4) >= 6602 Then Do
+   ECVTIPA  = c2d(storage(d2x(ECVT + 392),4)) /* point to IPA         */
+   IPASCAT  = storage(d2x(ECVTIPA + 224),63)  /* SYSCAT  card image   */
+   End
+If substr(FMIDNUM,4,4) >  6609 Then ,
+  IPAARCHL = storage(d2x(ECVTIPA + 2143),1)  /* ARCHLVL (1 or 2)     */
+
+If StackOption = 'NONE' Then Do
+   Say 'Initialization information from the IPA:'
+   End
+
+If substr(FMIDNUM,4,4) >= 6602 Then Do
+   IPALPARM = storage(d2x(ECVTIPA + 16),8)   /* point to LOAD PARM   */
+   IPALPDSN = storage(d2x(ECVTIPA + 48),44)  /* load parm dsn name   */
+   IPAHWNAM = storage(d2x(ECVTIPA + 24),8)   /* point to HWNAME      */
+   IPALPNAM = storage(d2x(ECVTIPA + 32),8)   /* point to LPARNAME    */
+   IPAVMNAM = storage(d2x(ECVTIPA + 40),8)   /* point to VMUSERID    */
+   /**************************/
+   /* PARMS in LOADxx        */
+   /**************************/
+   IPANUCID = storage(d2x(ECVTIPA + 23),1)   /* NUCLEUS ID           */
+   IPAIODF  = storage(d2x(ECVTIPA + 96),63)  /* IODF    card image   */
+   IPASPARM = storage(d2x(ECVTIPA + 160),63) /* SYSPARM card image   */
+   /*IPASCAT= storage(d2x(ECVTIPA + 224),63)*//* SYSCAT  card image   */
+   IPASYM   = storage(d2x(ECVTIPA + 288),63) /* IEASYM  card image   */
+   IPAPLEX  = storage(d2x(ECVTIPA + 352),63) /* SYSPLEX card image   */
+   IPAPLNUM = storage(d2x(ECVTIPA + 2148),2) /* number of parmlibs   */
+   IPAPLNUM = c2x(IPAPLNUM)                  /* convert to EBCDIC    */
+
+   pOff = 0
+   Do p = 1 To IPAPLNUM
+      IPAPLIB.p = storage(d2x(ECVTIPA+416+pOff),63)/* PARMLIB cards   */
+      IPAPLFLG.p = storage(d2x(ECVTIPA+479+pOff),1) /* flag bits      */
+      If bitand(IPAPLFLG.p,'20'x) = '20'x Then ,  /* volser from cat? */
+         IPAPLIB.p = overlay('      ',IPAPLIB.p,46)/* no, clear it   */
+      pOff = pOff + 64
+      End
+
+   IPANLID  = storage(d2x(ECVTIPA + 2144),2) /* NUCLSTxx member used */
+   IPANUCW  = storage(d2x(ECVTIPA + 2146),1) /* load wait state char */
+   Call Stack 'IPLPARM', IPALPARM
+   Call Stack 'LOADDSN', strip(IPALPDSN)
+   Call Stack 'HWNAME', strip(IPAHWNAM)
+   Call Stack 'LPARNAME', strip(IPALPNAM)
+   Call Stack 'VMUSERID', strip(IPAVMNAM)
+   Call Stack 'LOAD', substr(IPALPARM,5,2)
+
+   If substr(FMIDNUM,4,4) >  6609 Then ,
+      Call Stack 'ARCHLVL', IPAARCHL
+   If IPASYM   <> '' Then Call Stack 'IEASYM', strip(IPASYM)
+   If IPAIODF  <> '' Then Call Stack 'IODF', strip(IPAIODF)
+   If IPANUCID <> '' Then Call Stack 'NUCLEUS', IPANUCID
+   If IPANLID  <> '' Then Call Stack 'NUCLST', IPANLID','IPANUCW
+   Do p = 1 to IPAPLNUM
+      Call Stack 'PARMLIB', strip(IPAPLIB.p)
+      End
+   If IPASCAT  <> '' Then Call Stack 'SYSCAT', strip(IPASCAT)
+   If IPASPARM <> '' Then Call Stack 'SYSPARM', strip(IPASPARM)
+   If IPAPLEX  <> '' Then Call Stack 'SYSPLEX', strip(IPAPLEX)
+
+   /**************************/
+   /* PARMS in IEASYSxx      */
+   /**************************/
+   Call BuildIPAPDEs             /* Build table for init parms       */
+
+   Do i = 1 to IPAPDE.0
+      Call ExtractSysparm IPAPDE.i    /* extract parms from the IPA */
+      End
+   End
+
+If Mode = "FUNCTION" Then Return FuncResp
+
+Return 0
+
+
+Stack:
+
+   Parse Arg ParmName, ParmValue, ParmSource
+
+   If Parm = '' Then Do
+      Select
+         When StackOption = 'FIFO' Then
+            Queue '>'ParmName'>'ParmValue'>'ParmSource
+         When StackOption = 'LIFO' Then
+            Push '>'ParmName'>'ParmValue'>'ParmSource
+         When StackOption = 'FUNCTION' Then
+            FuncResp = FuncResp !!,
+                       '>'ParmName'>'ParmValue'>'ParmSource !! NL
+         Otherwise
+         Line = left(ParmName,10) '=' ParmValue
+         Line = overlay(ParmSource, Line, 68)
+         Say Line
+         End
+      End
+
+   Else If Parm == ParmName Then Do
+      Select
+         When StackOption = 'FIFO' Then Queue ParmValue
+         When StackOption = 'LIFO' Then Push ParmValue
+         When StackOption = 'FUNCTION' Then FuncResp = ParmValue
+         Otherwise
+         Line = left(ParmName,10) '=' ParmValue
+         Line = overlay(ParmSource, Line, 68)
+         Say Line
+         End
+      End
+
+   Return
+
+
+ExtractSysparm:      /* Extract IEASYSxx values from the IPA         */
+
+   Arg ParmName
+
+   ParmName = strip(ParmName,T)              /* remove trailing blnks*/
+
+   IPAOFF = ((I-1) * 8)                      /* offset to next entry */
+   IPASTOR = d2x(ECVTIPA + 2152 + IPAOFF)    /* point to PDE addr    */
+   IPAPDE  = c2x(storage((IPASTOR),8))       /* point to PDE         */
+
+   If IPAPDE = 0 Then Return /* parm not specified and has no default */
+
+   IPAADDR = substr(IPAPDE,1,8)              /* PARM Address         */
+   IPALEN  = x2d(substr(IPAPDE,9,4))         /* PARM length          */
+   IPAPRM  = storage((IPAADDR),IPALEN)       /* PARM                 */
+   IPASRC  = substr(IPAPDE,13,4)             /* PARM Source          */
+
+   ParmValue = IPAPRM
+   If x2d(IPASRC) = 65535 Then ParmSource = 'Operator'
+   Else If x2d(IPASRC) = 0 Then ParmSource = 'Default'
+   Else ParmSource = 'IEASYS' !! x2c(IPASRC)
+
+   Call Stack ParmName, ParmValue, ParmSource
+
+   Return
+
+
+BuildIPAPDEs:        /* Build table for lookup for IPA values        */
+
+   i = 1
+   IPAPDE.i = 'ALLOC   ' ; i = i + 1
+   IPAPDE.i = 'APF     ' ; i = i + 1
+   IPAPDE.i = 'APG     ' ; i = i + 1
+   IPAPDE.i = 'BLDL    ' ; i = i + 1
+   IPAPDE.i = 'BLDLF   ' ; i = i + 1
+   IPAPDE.i = 'CLOCK   ' ; i = i + 1
+   IPAPDE.i = 'CLPA    ' ; i = i + 1
+   IPAPDE.i = 'CMB     ' ; i = i + 1
+   IPAPDE.i = 'CMD     ' ; i = i + 1
+   IPAPDE.i = 'CON     ' ; i = i + 1
+   IPAPDE.i = 'CONT    ' ; i = i + 1
+   IPAPDE.i = 'COUPLE  ' ; i = i + 1
+   IPAPDE.i = 'CPQE    ' ; i = i + 1
+   IPAPDE.i = 'CSA     ' ; i = i + 1
+   IPAPDE.i = 'CSCBLOC ' ; i = i + 1
+   IPAPDE.i = 'CVIO    ' ; i = i + 1
+   IPAPDE.i = 'DEVSUP  ' ; i = i + 1
+   IPAPDE.i = 'DIAG    ' ; i = i + 1
+   IPAPDE.i = 'DUMP    ' ; i = i + 1
+   IPAPDE.i = 'DUPLEX  ' ; i = i + 1
+   IPAPDE.i = 'Exit    ' ; i = i + 1
+   IPAPDE.i = 'FIX     ' ; i = i + 1
+   IPAPDE.i = 'GRS     ' ; i = i + 1
+   IPAPDE.i = 'GRSCNF  ' ; i = i + 1
+   IPAPDE.i = 'GRSRNL  ' ; i = i + 1
+   IPAPDE.i = 'ICS     ' ; i = i + 1
+   IPAPDE.i = 'IOS     ' ; i = i + 1
+   IPAPDE.i = 'IPS     ' ; i = i + 1
+   IPAPDE.i = 'LNK     ' ; i = i + 1
+   IPAPDE.i = 'LNKAUTH ' ; i = i + 1
+   IPAPDE.i = 'LOGCLS  ' ; i = i + 1
+   IPAPDE.i = 'LOGLMT  ' ; i = i + 1
+   IPAPDE.i = 'LOGREC  ' ; i = i + 1
+   IPAPDE.i = 'LPA     ' ; i = i + 1
+   IPAPDE.i = 'MAXCAD  ' ; i = i + 1
+   IPAPDE.i = 'MAXUSER ' ; i = i + 1
+   IPAPDE.i = 'MLPA    ' ; i = i + 1
+   IPAPDE.i = 'MSTRJCL ' ; i = i + 1
+   IPAPDE.i = 'NONVIO  ' ; i = i + 1
+   IPAPDE.i = 'NSYSLX  ' ; i = i + 1
+   IPAPDE.i = 'NUCMAP  ' ; i = i + 1
+   If substr(FMIDNUM,4,4) >= 6603 Then Do
+      IPAPDE.i = 'OMVS    ' ; i = i + 1
+      End
+   Else Do
+      IPAPDE.i = 'RESERVED' ; i = i + 1
+      End
+   IPAPDE.i = 'OPI     ' ; i = i + 1
+   IPAPDE.i = 'OPT     ' ; i = i + 1
+   IPAPDE.i = 'PAGE-OPR' ; i = i + 1
+   IPAPDE.i = 'PAGE    ' ; i = i + 1
+   IPAPDE.i = 'PAGNUM  ' ; i = i + 1
+   IPAPDE.i = 'PAGTOTL ' ; i = i + 1
+   IPAPDE.i = 'PAK     ' ; i = i + 1
+   IPAPDE.i = 'PLEXCFG ' ; i = i + 1
+   IPAPDE.i = 'PROD    ' ; i = i + 1
+   IPAPDE.i = 'PROG    ' ; i = i + 1
+   IPAPDE.i = 'PURGE   ' ; i = i + 1
+   IPAPDE.i = 'RDE     ' ; i = i + 1
+   IPAPDE.i = 'REAL    ' ; i = i + 1
+   IPAPDE.i = 'RER     ' ; i = i + 1
+   IPAPDE.i = 'RSU     ' ; i = i + 1
+   IPAPDE.i = 'RSVNONR ' ; i = i + 1
+   IPAPDE.i = 'RSVSTRT ' ; i = i + 1
+   IPAPDE.i = 'SCH     ' ; i = i + 1
+   IPAPDE.i = 'SMF     ' ; i = i + 1
+   IPAPDE.i = 'SMS     ' ; i = i + 1
+   IPAPDE.i = 'SQA     ' ; i = i + 1
+   IPAPDE.i = 'SSN     ' ; i = i + 1
+   IPAPDE.i = 'SVC     ' ; i = i + 1
+   IPAPDE.i = 'SWAP    ' ; i = i + 1
+   IPAPDE.i = 'SYSNAME ' ; i = i + 1
+   IPAPDE.i = 'SYSP    ' ; i = i + 1
+   IPAPDE.i = 'VAL     ' ; i = i + 1
+   IPAPDE.i = 'VIODSN  ' ; i = i + 1
+   IPAPDE.i = 'VRREGN  ' ; i = i + 1
+   If substr(FMIDNUM,4,4) >= 6604 Then Do
+      IPAPDE.i = 'RTLS    ' ; i = i + 1
+      End
+   IPAPDE.0 = i-1
+   Return
+

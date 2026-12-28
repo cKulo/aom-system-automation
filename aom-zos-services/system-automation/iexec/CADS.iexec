@@ -1,0 +1,1263 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.44  2008.09.16   13:44:35.047213 */
+/*
+<help>
+
+   CADS
+   designed for AO/Batch from System Automation, by Christian Kulovits
+
+   CA-Dispatch is a report distribution management system. It manages
+   report production and distribution from the moment the report is
+   planned to the time the printed report is dropped in the end user's
+   mailbox. CA-Dispatch takes the report management information you
+   enter into the database and uses it to control the report production
+   process.
+
+   arg3    Instance Id, eg I1, I2, ...
+
+   Available Activities
+
+     START
+     START   SUCCESS        setup automation and monitoring
+     START   VTAM           /99,99dcmt vary line VTMSYS01 disconnect
+     STOP
+     STOP    EXTRACT        MODE(CONSOLE/JOB/POVI)
+     STOP    ARCHIVE        MODE(CONSOLE/JOB/POVI)
+     RELEASE BUNDLE
+     SHOW    RETENTION
+     DELETE  RETENTION
+     CLEANUP RETENTION
+
+     mfg Kulovits/ITSOC
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 arg4 arg5
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+If arg3 = '.' Then arg3 = ''
+Suffix = arg3
+JobName = "CADS"Suffix
+Src.Resource = JobName
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+
+Select
+   When Suffix = 'I1' Then SPLx = 'SPLA'
+   When Suffix = 'I2' Then SPLx = 'SPLB'
+   Otherwise
+   SPLx = ''
+   End
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT', 'AOTIME'
+
+MAXCC = 0
+
+If AOTTYPE = 'WTO' Then Do
+
+   RC = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT')
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . AOTEXT
+   Parse Var AOTEXT msgid .
+   If length(msgid) <= 4 Then Do
+      Parse Var AOTEXT V AOTEXT
+      Parse Var AOTEXT msgid .
+      End
+
+   Select
+      When msgid = 'DC980086' Then Call StopIdleTaskPovi word(AOTEXT,3)
+      When msgid = 'DC980087' Then Call StopIdleTaskPovi 'EXTRACT'
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+
+   Parse Var arg4 arg4 'MODE(' ProcMode ')'
+   Select
+      When abbrev('JOB',ProcMode) Then ProcMode = 'Job'
+      When abbrev('POVI',ProcMode) Then ProcMode = 'Povi'
+      When abbrev('CONSOLE',ProcMode) Then ProcMode = 'Console'
+      Otherwise
+      ProcMode = 'Povi'
+      End
+
+   Select
+   /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         "OPER 'S "JobName"'"
+         End
+
+      When activity = 'START SUCCESS' Then Do
+         "OPER 'F "SPLx",START ALL,SAPI'"
+         "TRAP DEL("Src.TrapId"*)"
+/*
+    DC980086 ARCHIVE HAS BEEN IDLE FOR    5 MINUTES    r5.1
+    DC980086 Archive Has Been Idle For   45 Minutes    r11
+*/
+         "TRAP ADD("Src.TrapId"DC980086)",
+          "WTO('DS?? DC980086 *')",
+          "JOBNAME("JobName")",
+          "ACTION('EX "Src.Exec" ''. . "Suffix"''')",
+          "LOG",
+          "ENABLE"
+
+/*
+    DC980087 EXTRACT HAS BEEN IDLE FOR    5 MINUTES     r5.1
+    DC980087 Extract Has Been Idle For  145 Minutes     r11
+*/
+         "TRAP ADD("Src.TrapId"DC980087A)",
+          "WTO('DS?? DC980087 *')",
+          "JOBNAME("JobName")",
+          "ACTION('EX "Src.Exec" ''. . "Suffix"''')",
+          "LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"DC980087B)",
+          "WTO('DC980087 *')",
+          "JOBNAME("JobName")",
+          "ACTION('EX "Src.Exec" ''. . "Suffix"''')",
+          "LOG",
+          "ENABLE"
+
+         StartTime = '05:30:00'
+         EndTime = '16:00:00'
+         If zbetween(seconds(AOTIME),,
+                     seconds(StartTime),,
+                     seconds(EndTime)) > 0,
+            Then TrapStatus = 'ENABLE'
+            Else TrapStatus = 'DISABLE'
+
+         "TRAP ADD("Src.TrapId"RELEASEBUNDLE)",
+          "TOD("StartTime") INTERVAL(01:00:00)",
+          "ACTION('EX "Src.Exec" ''RELEASE BUNDLE "Suffix"''')",
+          "LOG",
+          TrapStatus
+
+         "TRAP ADD("Src.TrapId"RELEASEBUNDLEENA)",
+          "TOD("HHMMSS(seconds(StartTime)-15)") INTERVAL(24:00:00)",
+          "ACTION('TRAP ENABLE("Src.TrapId"RELEASEBUNDLE)')",
+          "LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"RELEASEBUNDLEDIS)",
+          "TOD("HHMMSS(seconds(EndTime)+15)") INTERVAL(24:00:00)",
+          "ACTION('TRAP DISABLE("Src.TrapId"RELEASEBUNDLE)')",
+          "LOG",
+          "ENABLE"
+         End
+
+      When activity = 'START VTAM' Then Do
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         "OPER 'F "SPLx",STOP ALL'"
+         ReplyId = repid(JobName)
+         If ReplyId <> '' Then "OPER 'R "ReplyId",99STOPCADS'"
+                          Else Call INFO "WTOR missing for STC" JobName
+         End
+
+      When activity = 'STOP ARCHIVE' Then Do
+         Interpret "Call StopIdleTask"ProcMode "'ARCHIVE'"
+         End
+
+      When activity = 'STOP EXTRACT' Then Do
+         Interpret "Call StopIdleTask"ProcMode "'EXTRACT'"
+         End
+
+      When activity = 'RELEASE BUNDLE' Then Do
+         Call ReleaseBundlePovi
+         End
+
+      When activity = 'DELETE RETENTION' Then Do
+         Call HandleRetention 'D', arg4, arg5
+         End
+
+      When activity = 'SHOW RETENTION' Then Do
+         Call HandleRetention 'S', arg4, arg5
+         End
+
+      When activity = 'CLEANUP RETENTION' Then Do
+         Call CleanupRetention
+         End
+
+      Otherwise
+   /*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+If Src.Mode = 'COMMAND' Then Do
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   End
+Return MAXCC
+
+
+StopIdleTaskConsole:
+
+   Parse Arg TaskId
+
+   RC = SHARVGET("SYSTEM",value("AOM.RACF."))
+
+   ReplyId = repid(JobName)
+   If ReplyId <> '' Then Do
+
+      "WAIT WTO('DS?? DC074100 V1 T0 ^?')",
+           "AFTER('OPER ''R "ReplyId",99HI",
+            AOM.RACF.Userid AOM.RACF.PAssword"''')",
+           "JOBNAME("JobName")",
+           "SECONDS(120)"
+
+      RC = GLBVGET('AOCASE')
+      If AOCASE = 1 Then Do
+         ReplyId = repid(JobName)
+         "WAIT WTO('DS?? DC074100 V1 T0 ^?')",
+              "AFTER('OPER ''R "ReplyId",99E "TaskId"''')",
+              "JOBNAME("JobName")",
+              "SECONDS(120)"
+
+         ReplyId = repid(JobName)
+         "WAIT WTO('DS?? DC074100 V1 T0 ^?')",
+              "AFTER('OPER ''R "ReplyId",99BYE''')",
+              "JOBNAME("JobName")",
+              "SECONDS(120)"
+         MAXCC = 0
+         End
+      End
+   Else Do
+      Queue 'No WTOR outstanding for STC' JobName
+      MAXCC = 8
+      End
+   Return
+
+
+StopIdleTaskJob:
+
+   Parse Arg TaskId
+
+   RC = SHARVGET("SYSTEM",value("AOM.RACF."))
+
+   RC = max(ENQUEUE('DDNAME','SYSIPT','STEP','EXCL','WAIT'),,
+            ENQUEUE('DDNAME','SYSLST','STEP','EXCL','WAIT'),,
+            ENQUEUE('DDNAME','CAICTL','STEP','EXCL','WAIT'))
+   If RC = 0 Then Do
+      Signal Off Error
+      "FREE FILE(SYSIPT)"
+      "ALLOC DDNAME(SYSIPT) DSN('&&SYSIPT')",
+            "NEW SPACE(1,1) TRACKS UNIT(VIO)",
+            "DSORG(PS) RECFM(F B) LRECL(80) BLKSIZE(240)"
+
+      Queue 'SET OPTIONS NOECHO'
+      Queue 'HI' AOM.RACF.Userid AOM.RACF.Password
+      Queue 'E' TaskId
+      Queue 'BYE'
+      Queue ''
+      Address MVS "EXECIO * DISKW SYSIPT (FINIS)"
+
+      "FREE FILE(SYSLST)"
+      "ALLOC DDNAME(SYSLST) DSN('&&SYSLST')",
+            "NEW SPACE(1,1) TRACKS UNIT(VIO)"
+
+      "FREE FILE(CAICTL)"
+      "ALLOC DDNAME(CAICTL) DSN('CAIM.DISP.SYSCTL') SHR"
+
+      "AFCALL UCFBAT"
+      MAXCC = RC
+
+      Address MVS "EXECIO * DISKR SYSLST (STEM Line. FINIS)"
+
+      Do l = 1 To Line.0
+         If pos(TaskId, Line.l) > 0 Then Do
+            Queue Line.l
+            Leave
+            End
+         End
+
+      FreeFiles:
+      "FREE DDNAME(SYSIPT)"
+      "FREE DDNAME(SYSLST)"
+      "FREE DDNAME(CAICTL)"
+
+      End
+   Else Do
+      Queue '++' Src.Exec ':  File Enqueue failed, RC='RC
+      MAXCC = 12
+      End
+   Return
+
+
+StopIdleTaskPovi:
+
+   Parse Arg TaskId
+
+   MAXCC = 0
+   Msg.0 = 0
+   PoviAppl = JobName
+   E = '('PoviAppl') '
+   Command = 'E' TaskId
+
+   RC = POVISEL(PoviAppl, PoviAppl)
+   If RC = 0 Then Do
+      Call qMsg E Command
+      Call POVITYPE 'HOME', Command
+      Call POVIKEY 'ENTER'
+
+      Pattern.1 = "DC900279 * Ended"
+      Pattern.2 = "DC900279 * is Not Active"
+/*    Pattern.3 = "SHUTDOWN OF *" TaskId "HAS BEEN COMPLETED"
+      Pattern.4 = TaskId "IS NOT ACTIVE COMMAND REJECTED"     r5.1*/
+      If POVIWAIT(1, 15, Pattern.1, Pattern.2) > 0 Then Do
+         Call qMsg POVILINE(,1)
+         MAXCC = 0
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E Command 'was not successful'
+         MAXCC = 8
+         End
+
+      Call POVITYPE 'HOME','BYE'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qBuffer
+      Call qMsg E 'POVI logon failed for applid' PoviAppl 'RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 0 Then Call WriteErrorMsg
+   Return
+
+
+ReleaseBundlePovi:
+
+   MAXCC = 0
+   Msg.0 = 0
+   PoviAppl = JobName
+   E = '('PoviAppl') '
+
+   RC = POVISEL(PoviAppl, PoviAppl)
+   If RC = 0 Then Do
+      Call POVITYPE 'HOME', 'CA'
+      Call POVIKEY 'ENTER'
+      Nested = 1
+
+      If pos('VRDMI000',POVILINE(,1)) > 0 Then Do
+         /* CA-Dispatch r5.1 Version Start */
+         If pos('CA-DISPATCH 5.1',POVILINE(,1)) > 0 Then Do
+            Call POVITYPE 'HOME', '8'
+            Call POVIKEY 'ENTER'
+            Nested = Nested + 1
+            If pos('VRDMI800',POVILINE(,1)) > 0 Then Do
+               Call POVITYPE 'HOME', 'X1'
+               Call POVIKEY 'ENTER'
+               Nested = Nested + 1
+               If pos('VRDMU820',POVILINE(,1)) > 0 Then Do
+                  done = 0
+                  b# = 0
+                  Bundles = ''
+                  Do While(done = 0)
+                     Do l = 7 to 23 While(done = 0)
+                        Call GLBVGET value('LINE'l)
+                        Parse Value value('LINE'l),
+                              With '==> _ ' Bundle .,
+                                   '==>' . '==> ' time
+                        If Bundle >< '' Then Do
+                           If strip(time) > 1 Then Do
+                              Call POVITYPE 'ROW' l 'COL' 6, 'R'
+                              If pos(Bundle,Bundles) = 0 Then Do
+                                 Bundles = Bundles Bundle
+                                 b# = b# + 1
+                                 End
+                              End
+                           End
+                        Else done = 1
+                        End
+                     If b# > 0 Then Call POVIKEY 'ENTER'
+                     If done = 0 Then Do
+                        "WAIT SECONDS(5)"
+                        Call POVIKEY 'ENTER'
+                        End
+                     End
+                  If b# > 0 Then Do
+                     Call qMsg E b# left('bundles',5+min(2,b#)),
+                                    'released'
+                     MAXCC = 0
+                     End
+                  Else Do
+                     Call qMsg E 'There are no active bundles to',
+                                 'release'
+                     MAXCC = 4
+                     End
+                  End
+               Else Do
+                  Call qBuffer
+                  Call qMsg E 'Panel VRDMU820 match failed'
+                  MAXCC = 8
+                  End
+               End
+            Else Do
+               Call qBuffer
+               Call qMsg E 'Panel VRDMI800 match failed'
+               MAXCC = 8
+               End
+            End
+         /* CA-Dispatch r5.1 Version End */
+
+         /* CA-Dispatch r11 Version Start */
+         If pos('Output Management r11',POVILINE(,1)) > 0 Then Do
+            Call POVITYPE 'HOME', '8'
+            Call POVIKEY 'ENTER'
+            Nested = Nested + 1
+            If pos('VOPMI000',POVILINE(,1)) > 0 Then Do /* r11 */
+               Call POVITYPE 'HOME', '3'
+               Call POVIKEY 'ENTER'
+               Nested = Nested + 1
+               End
+            If pos('VRDMI800',POVILINE(,1)) > 0 Then Do
+               Call POVITYPE 'HOME', '1'
+               Call POVIKEY 'ENTER'
+               Nested = Nested + 1
+               If pos('VRDMU820',POVILINE(,1)) > 0 Then Do
+                  done = 0
+                  b# = 0
+                  Bundles = ''
+                  Do While(done = 0)
+                     Do l = 8 to 22 While(done = 0)
+                        Call GLBVGET value('LINE'l)
+                        Parse Value value('LINE'l),
+                              With 9 Bundle 18 . 66 time
+                        If Bundle >< '' Then Do
+                           If strip(time) > 1 Then Do
+                              Call POVITYPE 'ROW' l 'COL' 6, 'R'
+                              If pos(Bundle,Bundles) = 0 Then Do
+                                 Bundles = Bundles Bundle
+                                 b# = b# + 1
+                                 End
+                              End
+                           End
+                        Else done = 1
+                        End
+                     If b# > 0 Then Call POVIKEY 'ENTER'
+                     If done = 0 Then Do
+                        "WAIT SECONDS(5)"
+                        Call POVIKEY 'ENTER'
+                        End
+                     End
+                  If b# > 0 Then Do
+                     Call qMsg E b# left('bundles',5+min(2,b#)),
+                                         'released'
+                     MAXCC = 0
+                     End
+                  Else Do
+                     Call qMsg E 'There are no active bundles to',
+                                 'release'
+                     MAXCC = 4
+                     End
+                  End
+               Else Do
+                  Call qBuffer
+                  Call qMsg E 'Panel VRDMU820 match failed'
+                  MAXCC = 8
+                  End
+               End
+            Else Do
+               Call qBuffer
+               Call qMsg E 'Panel VRDMI800 match failed'
+               MAXCC = 8
+               End
+            End
+         /* CA-Dispatch r11 Version End */
+
+         End
+
+      Else Do
+         Call qBuffer
+         Call qMsg E 'Panel VRDMI000 match failed'
+         MAXCC = 8
+         End
+
+      Do Nested
+         Call POVIKEY 'PF3'
+         End
+
+      Call POVITYPE 'HOME','BYE'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qBuffer
+      Call qMsg E 'POVI logon failed for applid' PoviAppl', RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 4 Then Call WriteErrorMsg
+   Return
+
+
+HandleRetention:
+
+   Parse Arg Option, sJobName, eJobName
+
+   If eJobName = '' Then eJobName = '99999999'
+   done = 0
+   sJobs = 0
+   dJobs = 0
+   eJobs = 0
+   gJobs = 0
+   dRetDays = 0
+   dRetGens = 0
+   MAXCC = 0
+   Msg.0 = 0
+   PoviAppl = JobName
+   E = '('PoviAppl') '
+
+   RC = POVISEL(PoviAppl, PoviAppl)
+   If RC = 0 Then Do
+      oLOG = log('ACTIVE')
+      If oLOG = 'ON' & $TR = 'O' Then Call log('OFF')
+
+      Call POVITYPE 'HOME', 'CA'
+      Call POVIKEY 'ENTER'
+      Nested = 1
+
+      If pos('VRDMI000',POVILINE(,1)) > 0 Then Do
+         Call POVITYPE 'HOME', '9'
+         Call POVIKEY 'ENTER'
+         If pos('VSGMI100',POVILINE(,1)) > 0 Then Do
+            Call POVITYPE 'HOME', '1'
+            Call POVIKEY 'ENTER'
+            If pos('VSGMU110',POVILINE(,1)) > 0 Then Do
+               Parse Value POVILINE(,8) With 40 lGenJob 41 .
+               Call POVIKEY 'PF3'
+               End
+            Call POVITYPE 'HOME', '9'
+            Call POVIKEY 'ENTER'
+            If pos('VSGMU190',POVILINE(,1)) > 0 Then Do
+               Parse Value POVILINE(,18) With 66 dRetDays 69 .
+               Parse Value POVILINE(,19) With 66 dRetGens 69 .
+               dRetDays = strip(dRetDays)
+               dRetGens = strip(dRetGens)
+               Call POVIKEY 'PF3'
+               End
+            Call POVIKEY 'PF3'
+            End
+         Call qMsg E 'Ca-Dispatch Default Values:'
+         t = 'Generic Jobname Length                          (1-8) ==>'
+         Call qMsg E t'   'lGenJob
+         t = 'Number Of Days To Hold MSGCLASS Online        (0-999) ==>'
+         Call qMsg E t right(dRetDays,3)
+         t = 'Number Of Generations To Hold MSGCLASS Online (0-999) ==>'
+         Call qMsg E t right(dRetGens,3)
+         Call qMsg E 'Jobname Range ==>' sJobName '-' eJobName
+         End
+
+      If pos('VRDMI000',POVILINE(,1)) > 0 Then Do
+         Call POVITYPE 'HOME', 'B'
+         Call POVIKEY 'ENTER'
+         Nested = Nested + 1
+         If pos('VOVMI000',POVILINE(,1)) > 0 Then Do
+            Call POVITYPE 'HOME', '2'
+            Call POVIKEY 'ENTER'
+            Nested = Nested + 1
+            If pos('VOVMI200',POVILINE(,1)) > 0 Then Do
+               If sJobName >< '' Then Do
+                  Call POVITYPE 'ROW' 5 'COL' 26, sJobName
+                  Call POVIKEY 'ENTER'
+                  End
+               cJobName = ''
+               l1 = 9
+               Do While(done = 0)
+                  Do l = l1 to 23 While(done = 0)
+                     Parse Value POVILINE(,l),
+                           With 10 JobName 18 .
+                     JobName = strip(JobName)
+                     GenJob = left(JobName,lGenJob)
+                     If JobName = '' !,
+                        Jobname > eJobName Then Do
+                        done = 1
+                        Leave
+                        End
+                     If JobName >< cJobName Then Do
+                        cJobName = JobName
+                        sJobs = sJobs + 1
+  Parse Value POVILINE(,l) With . /* for debugging only */
+                        Call POVITYPE 'ROW' l 'COL' 6, 'X'
+                        Call POVIKEY 'ENTER'
+                        Select
+                           When Option = 'S' Then Do
+                              If ScanRet() = 0 Then Do
+                                 dJobs = dJobs + 1
+                                 Call qMsg E left(cJobName,8),
+                                             "Days("jRetDays")",
+                                             "Gens("jRetGens")"
+                                 End
+                              Else Do
+                                 If GetGenJob() = 0 Then Do
+                                    gJobs = gJobs + 1
+                                    Call qMsg E left(cJobName,8),
+                                                "Days("jRetDays")",
+                                                "Gens("jRetGens")",
+                                   "Generic Job Name ("tJobName")"
+                                    End
+                                 Else Do
+                                    /* Default Retention is used */
+                                    End
+                                 End
+                              End
+                           When Option = 'D' Then Do
+                              Call DelRet
+                              End
+                           Otherwise
+                           End
+                        l1 = 10
+                        Leave
+                        End
+                     Else Do
+                        If l = 23 Then Do
+                           Call POVIKEY 'PF8'
+                           l1 = 9
+                           End
+                        End
+                     End
+                  End
+               End
+            Else Do
+               Call qBuffer
+               Call qMsg E 'Panel VOVMI200 match failed'
+               MAXCC = 8
+               End
+            If oLOG = 'ON' & $TR = 'O' Then Call log('ON')
+            Select
+               When Option = 'S' Then Do
+                  Call qMsg E sJobs 'Jobs processed,',
+                              dJobs 'Job Retentions found,',
+                              gJobs 'Job Group Retentions found'
+                  End
+               When Option = 'D' Then Do
+                  Call qMsg E sJobs 'Jobs processed,',
+                              dJobs 'Job Retentions deleted,',
+                              eJobs 'not deleted'
+                  End
+               Otherwise
+               End
+            End
+         Else Do
+            Call qBuffer
+            Call qMsg E 'Panel VOVMI000 match failed'
+            MAXCC = 8
+            End
+         End
+
+      Else Do
+         Call qBuffer
+         Call qMsg E 'Panel VRDMI000 match failed'
+         MAXCC = 8
+         End
+
+      Do Nested
+         Call POVIKEY 'PF3'
+         End
+
+      Call POVITYPE 'HOME','BYE'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qBuffer
+      Call qMsg E 'POVI logon failed for applid' PoviAppl', RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 4 Then Call WriteErrorMsg
+   Return
+
+
+CleanupRetention:
+
+   RC = ENQUEUE('DDNAME','PPOPTION','STEP','EXCL','WAIT')
+   "ALLOC DSN('AOM.LIB.DATA(CADSRDJ)') DDNAME(PPOPTION) SHR"
+   Address MVS "EXECIO * DISKR PPOPTION (STEM JobName. FINIS)"
+   "FREE DDNAME(PPOPTION)"
+   RC = DEQUEUE('DDNAME','PPOPTION','STEP')
+
+   done = 0
+   dJobs = 0
+   eJobs = 0
+   MAXCC = 0
+   Msg.0 = 0
+   PoviAppl = JobName
+   E = '('PoviAppl') '
+
+   RC = POVISEL(PoviAppl, PoviAppl)
+   If RC = 0 Then Do
+      oLOG = log('ACTIVE')
+      If oLOG = 'ON' & $TR = 'O' Then Call log('OFF')
+
+      Call POVITYPE 'HOME', 'CA'
+      Call POVIKEY 'ENTER'
+      Nested = 1
+
+      If pos('VRDMI000',POVILINE(,1)) > 0 Then Do
+         Call POVITYPE 'HOME', 'B'
+         Call POVIKEY 'ENTER'
+         Nested = Nested + 1
+         If pos('VOVMI000',POVILINE(,1)) > 0 Then Do
+            Call POVITYPE 'HOME', '2'
+            Call POVIKEY 'ENTER'
+            Nested = Nested + 1
+            If pos('VOVMI200',POVILINE(,1)) > 0 Then Do
+               Do j = 1 to JobName.0
+                  Call POVITYPE 'HOME', 'X1'
+                  Call POVIKEY 'TAB'
+                  Call POVITYPE 'HERE', word(JobName.j,1)
+                  Call POVIKEY 'ENTER'
+
+                  If pos('VOVMU210',POVILINE(,1)) > 0 Then Do
+                     Call POVITYPE 'HOME', 'DEL'
+                     Call POVIKEY 'ENTER'
+                     Token = 'DC900010 TO CONFIRM DELETE PLEASE PRESS',
+                             'THE ENTER KEY'
+                     If pos(Token,POVILINE(,2)) > 0 Then Do
+                        Call POVIKEY 'ENTER'
+                        dJobs = dJobs + 1
+                        Iterate
+                        End
+                     Token = 'DC900007 THE RECORD DOES NOT EXIST'
+                     If pos(Token,POVILINE(,2)) > 0 Then Do
+                        Call POVIKEY 'PF3'
+                        eJobs = eJobs + 1
+                        Iterate
+                        End
+                     Call qBuffer
+                     Call qMsg E 'unexpected response received'
+                     Call POVIKEY 'PF3'
+                     MAXCC = 8
+                     Leave
+                     End
+                  Else Do
+                     Call qBuffer
+                     Call qMsg E 'Panel VOVMU210 match failed'
+                     MAXCC = 8
+                     End
+
+                  End
+               End
+            Else Do
+               Call qBuffer
+               Call qMsg E 'Panel VOVMI200 match failed'
+               MAXCC = 8
+               End
+            If oLOG = 'ON' & $TR = 'O' Then Call log('ON')
+            Call qMsg E JobName.0 'Jobs processed,',
+                        dJobs 'Job Retentions deleted,',
+                        eJobs 'not found'
+            End
+         Else Do
+            Call qBuffer
+            Call qMsg E 'Panel VOVMI000 match failed'
+            MAXCC = 8
+            End
+         End
+
+      Else Do
+         Call qBuffer
+         Call qMsg E 'Panel VRDMI000 match failed'
+         MAXCC = 8
+         End
+
+      Do Nested
+         Call POVIKEY 'PF3'
+         End
+
+      Call POVITYPE 'HOME','BYE'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      End
+
+   Else Do
+      Call qBuffer
+      Call qMsg E 'POVI logon failed for applid' PoviAppl', RC='RC
+      MAXCC = 8
+      End
+
+   Call WriteMsg
+   If MAXCC > 4 Then Call WriteErrorMsg
+   Return
+
+
+DelRet:
+
+   If pos('VOVMU210',POVILINE(,1)) > 0 Then Do
+      Parse Value POVILINE(, 7) With 14 tJobName 22 .
+      Parse Value POVILINE(,11) With 30 jRetDays 33 .
+      Parse Value POVILINE(,12) With 30 jRetGens 33 .
+      jRetDays = strip(jRetDays)
+      jRetGens = strip(jRetGens)
+      If jRetDays >< dRetDays ! jRetGens >< dRetGens Then Do
+         Call POVITYPE 'HOME', 'DEL'
+         Call POVIKEY 'ENTER'
+         Token = 'DC900010 TO CONFIRM DELETE PLEASE PRESS'
+         If pos(Token,POVILINE(,2)) > 0 Then Do
+            Call POVIKEY 'ENTER'
+            dJobs = dJobs + 1
+            Call qMsg E left(cJobName,8),
+                        "Days("jRetDays") Gens("jRetGens")  removed"
+            Return
+            End
+         Token = 'DC900007 THE RECORD DOES NOT EXIST'
+         If pos(Token,POVILINE(,2)) > 0 Then Do
+            eJobs = eJobs + 1
+            Call qMsg E left(cJobName,8),
+                 "Days("jRetDays") Gens("jRetGens")  not removed"
+            Call POVITYPE 'HOME', 'CANCEL'
+            Call POVIKEY 'ENTER'
+            Return
+            End
+         Call qBuffer
+         Call qMsg E 'unexpected response received'
+         Call POVIKEY 'PF3'
+         MAXCC = 8
+         End
+      Else Call POVIKEY 'PF3'
+      End
+   Else Do
+      Call qBuffer
+      Call qMsg E 'Panel VOVMU210 match failed'
+      MAXCC = 8
+      End
+   Return
+
+
+GetGenJob:
+
+   If pos('VOVMI200',POVILINE(,1)) > 0 Then Do
+      Call POVITYPE 'HOME', 'X1'
+      Call POVIKEY 'TAB'
+      Call POVITYPE 'HERE', GenJob
+      Call POVIKEY 'ENTER'
+      Return VerMsgRet()
+      End
+   Else Do
+      Call qBuffer
+      Call qMsg E 'Panel VOVMI200 match failed'
+      MAXCC = 8
+      End
+   Return 8
+
+
+ScanRet:
+
+   Call POVITYPE 'ROW' l 'COL' 6, 'X'
+   Call POVIKEY 'ENTER'
+   Return VerMsgRet()
+
+
+VerMsgRet:
+
+   If pos('VOVMU210',POVILINE(,1)) > 0 Then Do
+      Call POVITYPE 'HOME', 'DEL'
+      Call POVIKEY 'ENTER'
+      Token = 'DC900010 TO CONFIRM DELETE PLEASE PRESS'
+      If pos(Token,POVILINE(,2)) > 0 Then Do
+         Parse Value POVILINE(, 7) With 14 tJobName 22 .
+         Parse Value POVILINE(,11) With 30 jRetDays 33 .
+         Parse Value POVILINE(,12) With 30 jRetGens 33 .
+         jRetDays = strip(jRetDays)
+         jRetGens = strip(jRetGens)
+         Call POVIKEY 'PF3'
+         Return 0
+         End
+      Token = 'DC900007 THE RECORD DOES NOT EXIST'
+      If pos(Token,POVILINE(,2)) > 0 Then Do
+         Call POVIKEY 'PF3'
+         Return 4
+         End
+      Call qBuffer
+      Call qMsg E 'unexpected response received'
+      Call POVIKEY 'PF3'
+      MAXCC = 8
+      End
+   Else Do
+      Call qBuffer
+      Call qMsg E 'Panel VOVMU210 match failed'
+      MAXCC = 8
+      End
+   Return 8
+
+
+
+/*-INCLUDE AO$BTCH */
+/*         AO$BTCH - Subroutines for execs running in the
+                     AO/BATCH environment
+*/
+
+CopyWaitVars: Procedure expose Msg.
+
+   If GLBVGET('AOWTX#') Then Do
+      Do i = 1 to AOWTX#
+         RC = GLBVGET('AOWTX'i)
+         Call qMsg value('AOWTX'i)
+         End
+      End
+   Else Do
+      RC = GLBVGET('AOWTTEXT')
+      Call qMsg AOWTTEXT
+      End
+   Return
+
+
+qMsg: Procedure Expose Msg.
+   m = Msg.0 + 1
+   Msg.m = arg(1)
+   Msg.0 = m
+   Return
+
+
+qBuffer: Procedure Expose Msg.
+   Address MVS "NEWSTACK"
+   Call ZRESPBUF 0, 'FIFO NOEMPTY'
+   Do i = 1 To queued()
+      Parse pull qElement
+      Call qMsg qElement
+      End
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteMsg: Procedure Expose Msg.
+
+   Do m = 1 to Msg.0
+      Queue Msg.m
+      End
+   Return
+
+
+WriteErrorMsg:
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'eMail(ONCALL-MVS)',,
+                 'eMail(KUL)',,
+                 '',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteSM7Msg:
+
+   Parse Arg Urgency, AffectedCI
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Urgency:' Urgency
+   Queue 'Affected CI:' AffectedCI
+   Queue ' '
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'sm7.incidents@austrian.com',,
+                 ,,
+                 'eMail(ONCALL-MVS, KUL)',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

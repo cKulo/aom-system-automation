@@ -1,0 +1,361 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits.  */
+/*%Copyright All Rights Reserved.  */
+/*
+<help>
+
+   Terminate any running process
+
+   Available activities
+
+      START
+      STOP
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'
+
+If AOTTYPE = 'WTO' Then Do
+   Return
+   End
+
+If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do
+   Parse Upper Var Arg arg1 arg2 .
+   Parse Var Arg . . arg3
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.Trapid"*)"
+         End
+
+      When activity = 'LIST DAEMONS' Then Do
+         "OPER 'D OMVS,U=OMVSKERN'"
+         End
+
+      When activity = 'ENABLE' Then Do
+         "TRAP ENABLE("Src.Trapid"0*)"
+         End
+
+      When activity = 'DISABLE' Then Do
+         "TRAP DISABLE("Src.Trapid"0*)"
+         End
+
+      When activity = 'STOP' Then Do
+         /*
+            F bpxoinit,shutdown=forkinit
+            shutdown daemons
+            shutdown remaining processes
+            mode or unmount all file systems:
+               f bpxoinit,shutdown=fileowner
+            F bpxoinit,shutdown=forkinit
+         */
+         Call TerminateProcesses arg3
+         "TRAP DEL("Src.Trapid"*)"
+         End
+
+      Otherwise
+      Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+TerminateProcesses:
+
+   Parse Arg LoopCtrl SleepSeconds .
+
+   If datatype(LoopCtrl,'W') = 0 Then LoopCtrl = 3
+   If datatype(SleepSeconds,'W') = 0 Then SleepSeconds = 10
+
+   If syscalls('ON') > 3 Then Do
+      Say 'Unable to establish the SYSCALL environment'
+      Return
+      End
+
+   Address syscall
+
+   "getpid"
+   mypid = retval
+   "open /dev/console" O_WRONLY
+   fdConsole = retval
+
+   p. = ''
+   "getpsent p."
+   Queue 'The following processes are running:'
+   Call DisplayProcesses
+
+/*
+   Call SendSignal sigterm 'SIGTERM'
+   Call WaitKill
+   If p.0 < 3 Then Return
+
+   Call SendSignal sigkill 'SIGKILL'
+   Call WaitKill
+   If p.0 < 3 Then Return
+*/
+   Queue 'The following processes did not terminate:'
+   Call DisplayProcesses mypid 1
+   "close" fdConsole
+   Return
+
+
+DisplayProcesses:
+
+   Parse arg ignore
+
+   Do i = 1 to p.0
+      pid = p.i.ps_pid
+      If wordpos(pid, ignore) > 0 Then Iterate
+      state = p.i.ps_state
+      Select
+         When state=PS_RUN     Then state='RUN'
+         When state=PS_WAITO   Then state='K-WAIT'
+         When state=PS_CHILD   Then state='CHILD'
+         When state=PS_ZOMBIE  Then state='ZOMBIE'
+         When state=PS_FORK    Then state='FORK'
+         When state=PS_SLEEP   Then state='SLEEP'
+         When state=PS_WAITC   Then state='C-WAIT'
+         When state=PS_WAITF   Then state='F-WAIT'
+         When state=PS_MSGRCV  Then state='MSGRCV'
+         When state=PS_MSGSND  Then state='MSGSND'
+         When state=PS_SEMWT   Then state='SEM-WT'
+         When state=PS_FREEZE  Then state='FREEZE'
+         When state=PS_QUIESCE Then state='QUIESCE'
+         When state=PS_ZOMBIE2 Then state='ZOMBIE2'
+         When state=PS_PAUSE   Then state='PAUSE'
+         Otherwise
+         End
+      Queue   right(pid,10) left(state,8) p.i.ps_cmd p.i.ps_path
+      End
+   Return
+
+
+SendSignal:
+   Parse Arg sig signm
+   Call WTO 'Attempting to terminate active processes With' signm
+   p. = ''
+   "getpsent p."
+   Do i = 1 to p.0
+      pid = p.i.ps_pid
+      If pid = mypid ! pid = 1 Then Iterate
+say   "kill" pid sig
+      End
+   Return
+
+
+WaitKill:
+   Do j = 1 to LoopCtrl
+      "sleep" SleepSeconds
+      "getpsent p."
+      If p.0 < 3 Then Leave
+      End
+   Return
+
+
+WTO:
+   Parse Arg msg
+   Say msg
+   msg = msg !! ESC_N
+   "write (fdConsole) msg"
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

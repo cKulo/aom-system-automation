@@ -1,0 +1,306 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.32  2008.02.29   15:58:48.242822 */
+/*
+
+   This EXEC performs Initialization and Housekeeping for AOMx
+   specific functions.
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+Call SYSVGET 'AOSYSID', 'AOTASK'
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'IST020I' Then Call VtamIsNowAvailable
+      When msgid = 'ATB007I' Then Call AppcIsNowAvailable
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+         Call SetNET
+         Call SetAPPC
+         Call SetTCPIP
+
+         "TRAP ADD("Src.TrapId"CMDFLUSH)",
+          "CMD('AOM FLUSH *')",
+          "ACTION('AF FREE(RKOGLOGM)')",
+          "SUPPRESS AOTRAP LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"AOP0652)",
+          "WTO('?.AOP0652 DASD MESSAGE LOG RECORDING ENDED ON - *LOG')",
+          "ACTION('OPER ''S AOMLOG,LOG=&&LOG,JOBNAME=&AOTASK.LG''')",
+          "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID)",
+          "LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"AOP0120)",
+          "WTO('?.AOP0120 UNABLE TO FIND HELP FOR *RES')",
+          "ACTION('OPER ''AOM EX &&RES ''''?'''' ''')",
+          "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID)",
+          "LOG",
+          "ENABLE"
+         End
+
+      When activity = 'START *' Then Do
+         Call SetNET
+         Call SetAPPC
+         Call SetTCPIP
+         End
+
+      When activity = 'START NET' Then Do
+         Call SetNET
+         End
+
+      When activity = 'START APPC' Then Do
+         Call SetAPPC
+         End
+
+      When activity = 'START TCPIP' Then Do
+         Call SetTCPIP
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+      Otherwise
+      End
+   End
+
+Return
+
+
+SetNET:
+   If active('NET') Then Do
+      AOM.VTAM.AOSYSID.Status = 'STARTED'
+      RC =SHARVPUT("SYSTEM","AOM.VTAM.")
+/*    Call AOM$AA 'START'     Start Alert Adapter for OMC Gateway */
+      End
+   Else Do
+      AOM.VTAM.AOSYSID.Status = 'STOPPED'
+      RC =SHARVPUT("SYSTEM","AOM.VTAM.")
+/*    "TRAP ADD("Src.TrapId"IST020I)",
+       "WTO('IST020I VTAM INITIALIZATION COMPLETE *')",
+       "ACTION('EX "Src.Exec"')",
+       "LOG",
+       "ENABLE" */
+      End
+   Return
+
+
+SetAPPC:
+   If active('APPC') Then Do
+      AOM.APPC.AOSYSID.Status = 'STARTED'
+      RC =SHARVPUT("SYSTEM","AOM.APPC.")
+   /* Call AOM$LINK 'START' */
+      End
+   Else Do
+      AOM.APPC.AOSYSID.Status = 'STOPPED'
+      RC =SHARVPUT("SYSTEM","AOM.APPC.")
+/*    "TRAP ADD("Src.TrapId"ATB007I)",
+       "WTO('ATB007I APPC IS ACTIVE*')",
+       "ACTION('EX "Src.Exec"')",
+       "LOG",
+       "ENABLE" */
+      End
+   Return
+
+
+SetTCPIP:
+
+   If active('TCPIP') Then Do
+      AOM.TCPIP.AOSYSID.Status = 'STARTED'
+      RC =SHARVPUT("SYSTEM","AOM.TCPIP.")
+      Call AOM$TCP 'START'  /* Start TCPIP Server */
+      Call AOM$AOB 'START'  /* Start AOM Batch Services */
+      Call AOM$AOI 'START'  /* Start Automated Operations Interactive */
+      Call AOM$RS  'START'  /* Start AOM Remote Services */
+      Call AOM$PBK 'REFRESH'  /* Refresh Phonebook entries */
+
+/*    "OPER 'V NET,ACT,ID=ANYNET,SCOPE=ALL'"*/
+      End
+   Else Do
+      AOM.TCPIP.AOSYSID.Status = 'STOPPED'
+      RC =SHARVPUT("SYSTEM","AOM.TCPIP.")
+      End
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

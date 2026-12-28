@@ -1,0 +1,569 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.63  2008.12.15   12:39:49.965618 */
+/*
+
+   Send eMails for trapped system messages.
+   To add a trap for a new message, insert the following
+   statement in the "START" activity section and reinit the Exec:
+
+      Call SetTrap 'pattern', 'Action', 'To', 'Cc'
+
+           pattern .... system message text pattern
+           Action ..... Name of Exec to be called
+           To ......... To recipient
+           Cc ......... Cc recipient
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Call SYSVGET 'AOSYSID', 'AOTASK'
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+If AOTTYPE = 'WTO' Then Do
+
+   Call GLBVGET 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID', 'AOMATNUM'
+   TrapSuffix = substr(AOTRAP,length(Src.Exec)+3) /*AUTOMAILNR###*/
+   RC = SHARVGET("SYSTEM", "AOM.Exec."Src.Exec"."TrapSuffix".")
+   Action = value("AOM.Exec."Src.Exec"."TrapSuffix".Action")
+   Tt = value("AOM.Exec."Src.Exec"."TrapSuffix".Tt")
+   Cc = value("AOM.Exec."Src.Exec"."TrapSuffix".Cc")
+   Lines = value("AOM.Exec."Src.Exec"."TrapSuffix".MsgLine.0")
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM,
+         'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Queue AOTEXT
+   mlwto = GLBVGET('AOTXT#')
+   If mlwto = 1 Then Do i = 2 to AOTXT#
+      ret = GLBVGET('AOTXT'i)
+      Queue value('AOTXT'i)
+      End
+
+   If Lines > 0 Then Do
+      Queue ' '
+      Do i = 1 To Lines
+         Line = value("AOM.Exec."Src.Exec"."TrapSuffix".MsgLine."i)
+         Interpret 'Queue "'Line'"'
+         End
+      Queue ' '
+      End
+
+   If action >< '' Then Interpret 'Call 'Action
+
+   Call aom$smtp '',,
+                 Tt,,
+                 Cc,,
+                 '',,
+                 AOTEXT,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Parse Upper Var Arg arg1 arg2 arg3 .
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+   /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+    EZB6473I TCP/IP STACK FUNCTIONS INITIALIZATION COMPLETE.
+*/
+         "TRAP ADD("Src.TrapId"ENABLE)",
+          "WTO('EZB6473I *')",
+          "ACTION('TRAP ENABLE("Src.Exec"NR*)')",
+          "LOG",
+          "ENABLE"
+
+/*
+    EZZ4201I TCP/IP TERMINATION COMPLETE FOR TCPIP
+*/
+         "TRAP ADD("Src.TrapId"DISABLE)",
+          "WTO('EZZ4201I *')",
+          "ACTION('TRAP DISABLE("Src.Exec"NR*)')",
+          "LOG",
+          "ENABLE"
+
+         id = 0
+
+/*
+    Sample Test definition
+*/
+         Queue "Hi Folks"
+         Queue " "
+         Queue "This is a sample text appended to the e-mail",
+               "send to the specified destination."
+         Queue "You can use REXX functions such as date() or time()",
+               "to build variable text elements.",
+               "Put two quotation Marks before and after the function.",
+               "e.g.: ""date('N')"" at ""time()""."
+         Queue " "
+         Call SetTrap 'IEF404I D - ENDED*',,
+                      'D',,
+                      'eMail(KUL)',,
+                      'SMS(KUL)'
+
+/*
+   ARC0026E JOURNALING DISABLED DUE TO errortext. MIGRATION, BACKUP,
+            DUMP, TAPECOPY, TAPEREPL, RECYCLE, ARECOVER, AUDIT,
+            AND EXPIREBV HELD
+*/
+         Call SetTrap 'ARC0026E *',,
+                      ,,
+                      'eMail(ZUK)',,
+                      'eMail(KUL,ONCALL-MVS)'
+
+/*
+ ARC0717I {AUTOMATIC | COMMAND} BACKUP TERMINATED PRIOR TO COMPLETION,
+        {DFSMSHSM SHUTDOWN | DFSMSHSM IN EMERGENCY MODE | BACKUP HELD |
+        AUTOBACKUP HELD | QUIESCE TIME REACHED | BACKUP DISABLED}
+
+ ARC0717I AUTOMATIC BACKUP TERMINATED PRIOR TO
+ ARC0717I (CONT.) COMPLETION, AUTOBACKUP HELD
+ ARC0721I AUTOMATIC BACKUP ENDING
+*/
+         Queue "Hi Folks"
+         Queue " "
+         Queue "DFSMShsm could not end its Automatic BACKUP",
+               "within the specified processing window."
+         Queue "Message ARC0717I was issued on",
+               """date('N')"" at ""time()""."
+         Queue " "
+         Queue "Please take preventive actions."
+         Queue " "
+         Call SetTrap 'ARC0717I AUTOMATIC *',,
+                      ,,
+                      'eMail(ZUK, SED)',,
+                      'eMail(KUL,ONCALL-MVS)'
+
+/*
+   ARC0909E (MCDS CONTROL | BCDS CONTROL | OCDS CONTROL | JOURNAL)
+            DATA SET IS ABOUT percent% FULL
+*/
+         Call SetTrap 'ARC0909E *',,
+                      ,,
+                      'eMail(ZUK)',,
+                      'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CBR3750I Message from library ATLB: OP0124 Stacked volume 211811 is
+ unavailable with a reason code of 106.
+ CBR3750I Message from library MVTSB: OP0017 Load / unload failure on
+ device 941. Empty the feed slot..
+ ...
+*/
+         Call SetTrap 'CBR3750I Message from library *.: OP*',,,
+                                     'eMail(KUL,ONCALL-MVS,ZUK)'
+/*       Call SetTrap 'CBR3750I *',, 'eMail(KUL)'*/
+
+/*
+ CBR4099I Library MVTSB permanent I/O Error.
+*/
+         Call SetTrap 'CBR4099I *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CBR4195I LACS retry possible for job DFHSM:
+ IEE763I NAME= CBRLLACS CODE= 140376
+ CBR4000I LACS WAIT permanent error for drive 0941.
+ CBR4118I Library ATLB drive no longer available.
+ IEE764I END OF CBR4195I   RELATED MESSAGES
+ 30 CBR4196D Job DFHSM, drive 0941, error code 140376. Reply 'R' to retr
+ or 'C' to cancel.
+*/
+         Call SetTrap 'CBR4000I *',, 'eMail(KUL,ONCALL-MVS)'
+         Call SetTrap 'CBR4118I *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CBR3756I Library ATLB has returned to the automated operational state.
+*/
+         Call SetTrap 'CBR3756I *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CBR3777I Volume 308180 now accessible in library ATLB.
+*/
+         Call SetTrap 'CBR3777I *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CBR3752I Device 0941 in library ATLB is now available.
+*/
+         Call SetTrap 'CBR3752I *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CBR3759E Library MVTSB safety enclosure interlock open.
+*/
+         Call SetTrap 'CBR3759I *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CBR3757E Library ATLB in paused operational state.
+*/
+         Call SetTrap 'CBR3757E *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ CSV210I LIBRARY LOOKASIDE REFRESHED
+*/
+         Call SetTrap 'CSV210I *',, 'eMail(KUL)'
+/*
++DFHAC2015 2008/10/26 03:00:02 CICSE5 Console INTERNAL has not been
+defined to CICS. Input is ignored.
+*/
+         Call SetTrap 'DFHAC2015 *',,
+                      , 'eMail(KUL,ONCALL_MVS)'
+         Call SetTrap '+DFHAC2015 *',,
+                      , 'eMail(KUL,ONCALL_MVS)'
+/*
+ ICH408I USER(   ) GROUP(   ) NAME(   )
+   LOGON/JOB INITIATION - REVOKED USER ACCESS ATTEMPT
+*/
+         Call SetTrap 'ICH408I * REVOKED USER ACCESS ATTEMPT',,
+                      , 'eMail(KUL)'
+/*
+ *IAT1016 SPOOL PARTITION JES3PART HAS LESS THAN 10% SPACE REMAINING.
+          SYSOUT BUFFER PROCESSING SUSPENDED
+ *IAT1017 SPOOL PARTITION JES3PART HAS LESS THAN 20% SPACE REMAINING.
+          JOB SELECTION HAS BEEN SUSPENDED
+*/
+         Call SetTrap 'IAT1016 *',,
+                      , 'eMail(KUL,ONCALL-MVS)'
+         Call SetTrap 'IAT1017 *',,
+                      , 'eMail(KUL,ONCALL-MVS)'
+/*
+ IAT4801 JOB CA07LOGP (JOB05088) EXPRESS CANCELED BY INTERPRETER DSP
+         Call SetTrap '?.IAT4801 *',,
+                      , 'eMail(KUL)'
+         Call SetTrap 'IAT4801 *',,
+                      , 'eMail(KUL)'
+*/
+/*
+ IEA480E 1000,SCU,SERVICE ALERT,MT=3990-6,SER=0503-00529,REFCODE=
+ 1472-0000-0000
+*/
+         Call SetTrap 'IEA480E*',, 'eMail(KUL,ONCALL-MVS)'
+/*
+ IEE391A SMF ENTER DUMP FOR DATA SET
+ IEE366I NO SMF DATA SETS AVAILABLE -- DATA BEING BUFFERED TIME = hh.mm.
+ IEE979W SMF DATA LOST - NO BUFFER SPACE AVAILABLE TIME=hh.mm.ss
+ IEE986E SMF HAS USED nn% OF AVAILABLE BUFFER SPACE
+*/
+         Call SetTrap 'IEE391*', 'DSMF', 'eMail(KUL)'
+         Call SetTrap 'IEE366I *',, 'eMail(KUL,ONCALL-MVS)',
+                                    'SMS(ONCALL-MVS)'
+         Call SetTrap 'IEE979W *',, 'eMail(KUL,ONCALL-MVS)',
+                                    'SMS(ONCALL-MVS)'
+         Call SetTrap 'IEE986E *',, 'eMail(KUL,ONCALL-MVS)',
+                                    'SMS(ONCALL-MVS)'
+/*
+ IEE501I CONSOLE CONSCB10 FAILED, REASON=IOER  .  ALL ALTERNATES
+         UNAVAILABLE, CONSOLE IS NOT SWITCHED
+*/
+         Call SetTrap 'IEE501I *',, 'eMail(KUL,ONCALL-MVS)'
+/*
+ IEF453I OPLOGAC - JOB FAILED - JCL ERROR - TIME=01.05.06
+*/
+         Call SetTrap 'IEF453I OPLOGAC *',, 'eMail(KUL,ONCALL-MVS),',
+                                            'SMS(KUL)'
+/*
+ *08 IGD070D SMS COMMUNICATION ERROR, REPLY 'U' TO RETRY, 'C' TO CANCEL,
+   'S' TO SUSPEND, 'T' TO TERMINATE
+*/
+         Call SetTrap '## IGD070D *',, 'eMail(KUL,ONCALL-MVS),',
+                                       'SMS(KUL)'
+/*
+ IOS000I 097B,**,SIM,**,**06,,**,,
+*/
+/*       Call SetTrap 'IOS000I *',, 'eMail(KUL)'*/
+/*
+ IOS451I 097B, BOXED, NO ONLINE OPERATIONAL PATHS
+*/
+         Call SetTrap 'IOS451I *',, 'eMail(KUL,ONCALL-MVS)'
+/*
+ IOS581E LINK FAILED REPORTING CHPID=96 ...
+*/
+         Call SetTrap 'IOS581E *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ IST105I S1305 NODE NOW INACTIVE
+ IST105I P13051 NODE NOW INACTIVE
+         Call SetTrap 'IST105I S1305 *',, 'eMail(KUL)'
+         Call SetTrap 'IST105I S1320 *',, 'eMail(KUL)'
+         Call SetTrap 'IST105I S1328 *',, 'eMail(KUL)'
+*/
+
+
+/*
+ LOD1050 * PROSMS NOT LICENSED ON CPU(110153) TYPE(9672) MODEL(73) *
+ LOD1054 * PRODUCT PROSMS HAS EXPIRED AND IS NOT FUNCTIONAL *
+*/
+         Call SetTrap 'LOD1050 *',, 'eMail(KUL,ONCALL-MVS)'
+         Call SetTrap 'LOD1054 *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ KAO04006 The START for Resource CA11 has either timed out or ended
+          unsuccessfully. (KAORREQ5)
+*/
+         Call SetTrap 'KAO04006 *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ KAO02013 Request STOP ignored. Resource TIVSMCLS is unrecoverable and
+          must be reset. (KAORRCFF)
+*/
+         Call SetTrap 'KAO02013 *',, 'eMail(KUL,ONCALL-MVS)'
+
+/*
+ *NZZZ02 ** WARNING ** SOLVE FEATURE(S) DUE TO EXPIRE. SEE LOG FOR
+                       DETAILS.
+  N04E02 SOLVE FEATURE(S) DUE TO EXPIRE. SEE LOG FOR DETAILS.
+*/
+         Call SetTrap '*.NZZZ02 *',, 'eMail(KUL)'
+         Call SetTrap 'N04E02 *',, 'eMail(KUL)'
+
+         If active('TCPIP') Then
+         "TRAP ENABLE("Src.TrapId"NR*)"
+
+         End
+
+      When activity = 'ENABLE' Then Do
+         "TRAP ENABLE("Src.TrapId"NR*)"
+         End
+
+      When activity = 'DISABLE' Then Do
+         "TRAP DISABLE("Src.TrapId"NR*)"
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+         Call INFO "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+If Src.Mode = 'COMMAND' Then Do
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   End
+Return
+
+/* Returns an unique TRAP Identifier */
+
+SetTrap:
+
+   Parse Arg MsgText, Act, To, Copy
+
+   TrapSuffix = value('id',id+1)
+
+   RC = value('AOM.Exec.'Src.Exec'.'TrapSuffix'.Action', Act)
+   RC = value('AOM.Exec.'Src.Exec'.'TrapSuffix'.Tt', To)
+   RC = value('AOM.Exec.'Src.Exec'.'TrapSuffix'.Cc', Copy)
+   RC = value('AOM.Exec.'Src.Exec'.'TrapSuffix'.MsgLine.0', queued())
+   Do i = 1 To queued()
+      parse pull Line
+      RC = value('AOM.Exec.'Src.Exec'.'TrapSuffix'.MsgLine.'i, Line)
+      End
+   RC = SHARVPUT("SYSTEM", "AOM.Exec."Src.Exec"."TrapSuffix".")
+
+   "TRAP ADD("Src.TrapId"NR"TrapSuffix")",
+              "WTO('"MsgText"')",
+              "SYSID("AOSYSID")",
+              "DISABLE AOTRAP LOG",
+              "ACTION('EX "Src.Exec"')"
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

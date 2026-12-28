@@ -1,0 +1,853 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.100  2009.01.08   13:32:00.303319 */
+/*
+<help>
+
+   Use this REXX EXEC to define variables in the REXX Shared
+   Variable Pool. A shared variable's value is available to all EXECs
+   running under AF/Operator and is preserved after the EXEC
+   that created it terminates.
+
+   Activities:    START
+                  VPUT
+                  VGET
+                  VDEL
+                  VLIST
+                  TRACE
+
+     mfg Kulovits/ITSOC
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+parse upper var arg arg1 arg2 .
+
+if arg2 = '.' then arg2 = ''
+activity = space(arg1 arg2)
+
+call SYSVGET 'AOSYSID', 'AOSUBSYS'
+call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+select
+   /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+   when activity = 'START' then do
+
+      rc = SHARVGET("SYSTEM","SYS.")
+
+      AOM.System.AOSYSID.Status = "?"
+      AOM.VTAM.AOSYSID.Status = "?"
+
+      AOM.Wto.Rout = "1"              /*                         */
+      AOM.Wto.Desc = "4"              /*                         */
+      AOM.Wto.MsgPrefix = "!AOM"      /*                         */
+      AOM.Notify.User = "B48835A "    /*                         */
+
+
+      AOM.XCF.0 = 5
+      AOM.XCF.1.SID   = 'SY1'
+      AOM.XCF.1.Group = 'KOGSY1'
+      AOM.XCF.2.SID   = 'SY2'
+      AOM.XCF.2.Group = 'KOGSY2'
+      AOM.XCF.3.SID   = 'SY3'
+      AOM.XCF.3.Group = 'KOGSY3'
+      AOM.XCF.4.SID   = 'SY4'
+      AOM.XCF.4.Group = 'KOGSY4'
+      AOM.XCF.5.SID   = 'SY5'
+      AOM.XCF.5.Group = 'KOGSY5'
+
+
+      AOM.RACF.Userid   = "AOM"
+      AOM.RACF.Password = "AOM"
+
+      e = 'E5'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'ECICS5'
+      AOM.CICS.e.JobName = 'ECICS5'
+      AOM.CICS.e.ApplId  = 'CICSE5'
+
+      e = 'E9'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'ECICS9'
+      AOM.CICS.e.JobName = 'ECICS9'
+      AOM.CICS.e.ApplId  = 'CICSE9'
+
+      e = 'T1'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS1'
+      AOM.CICS.e.JobName = 'TCICS1'
+      AOM.CICS.e.ApplId  = 'CICST1'
+
+      e = 'T2'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS2'
+      AOM.CICS.e.JobName = 'TCICS2'
+      AOM.CICS.e.ApplId  = 'CICST2'
+
+      e = 'T3'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS3'
+      AOM.CICS.e.JobName = 'TCICS3'
+      AOM.CICS.e.ApplId  = 'CICST3'
+
+      e = 'T4'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS4'
+      AOM.CICS.e.JobName = 'TCICS4'
+      AOM.CICS.e.ApplId  = 'CICST4'
+
+      e = 'T5'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS5'
+      AOM.CICS.e.JobName = 'TCICS5'
+      AOM.CICS.e.ApplId  = 'CICST5'
+
+      e = 'T9'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS9'
+      AOM.CICS.e.JobName = 'TCICS9'
+      AOM.CICS.e.ApplId  = 'CICST9'
+
+      e = 'T10'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS10'
+      AOM.CICS.e.JobName = 'TCICS10'
+      AOM.CICS.e.ApplId  = 'CICST10'
+
+      e = 'T11'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'TCICS11'
+      AOM.CICS.e.JobName = 'TCICS11'
+      AOM.CICS.e.ApplId  = 'CICST11'
+
+      e = 'P1'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS1'
+      AOM.CICS.e.JobName = 'PCICS1'
+      AOM.CICS.e.ApplId  = 'CICSP1'
+
+      e = 'P2'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS2'
+      AOM.CICS.e.JobName = 'PCICS2'
+      AOM.CICS.e.ApplId  = 'CICSP2'
+
+      e = 'P3'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS3'
+      AOM.CICS.e.JobName = 'PCICS3'
+      AOM.CICS.e.ApplId  = 'CICSP3'
+
+      e = 'P4'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS4'
+      AOM.CICS.e.JobName = 'PCICS4'
+      AOM.CICS.e.ApplId  = 'CICSP4'
+
+      e = 'P5'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS5'
+      AOM.CICS.e.JobName = 'PCICS5'
+      AOM.CICS.e.ApplId  = 'CICSP5'
+
+      e = 'P9'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS9'
+      AOM.CICS.e.JobName = 'PCICS9'
+      AOM.CICS.e.ApplId  = 'CICSP9'
+
+      e = 'P10'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS10'
+      AOM.CICS.e.JobName = 'PCICS10'
+      AOM.CICS.e.ApplId  = 'CICSP10'
+
+      e = 'P11'
+      AOM.CICS.e.JobType = 'STC'
+      AOM.CICS.e.UserId  = 'PCICS11'
+      AOM.CICS.e.JobName = 'PCICS11'
+      AOM.CICS.e.ApplId  = 'CICSP11'
+
+      appltype = "AFGATE"
+      AOM.ENV.appltype.Applid        = "OVIAO"
+      AOM.ENV.appltype.Applid        = "OVI"SYS.S"AO"
+      AOM.ENV.appltype.DLM           = d2c(255)
+      AOM.ENV.appltype.Trace         = ""
+      AOM.ENV.appltype.DiagnoseLevel = 100
+      AOM.ENV.appltype.ReturnOnError = 0
+      AOM.ENV.appltype.Userid        = AOM.RACF.Userid
+      AOM.ENV.appltype.Password      = AOM.RACF.Password
+
+      appltype = "OMCICS"
+      AOM.ENV.appltype.Userid        = AOM.RACF.Userid
+      AOM.ENV.appltype.Password      = AOM.RACF.Password
+
+      appltype = "OMDB2"
+      AOM.ENV.appltype.Userid        = AOM.RACF.Userid
+      AOM.ENV.appltype.Password      = AOM.RACF.Password
+
+      appltype = "OMIMS"
+      AOM.ENV.appltype.Userid        = AOM.RACF.Userid
+      AOM.ENV.appltype.Password      = AOM.RACF.Password
+
+      appltype = "OMMVS"
+      AOM.ENV.appltype.Userid        = AOM.RACF.Userid
+      AOM.ENV.appltype.Password      = AOM.RACF.Password
+
+      appltype = "OMVIEW"
+      AOM.ENV.appltype.Userid        = AOM.RACF.Userid
+      AOM.ENV.appltype.Password      = AOM.RACF.Password
+
+
+      applname = 'TSO'
+      AOM.ENV.applname.Applid        = "TSO"
+/*    AOM.ENV.applname.Userid        = AOM.RACF.Userid     */
+/*    AOM.ENV.applname.Password      = AOM.RACF.Password   */
+/*    AOM.ENV.applname.DiagnoseLevel = 699                 */
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "TSO"
+
+      applname = 'CADS'
+      AOM.ENV.applname.Applid        = "CADS"
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CADS"
+
+      applname = 'CADSI1'
+      AOM.ENV.applname.Applid        = "CADSI1"
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CADS"
+
+      applname = 'CADSI2'
+      AOM.ENV.applname.Applid        = "CADSI2"
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CADS"
+
+      applname = 'CA7'
+      AOM.ENV.applname.Applid        = "CA7"
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CA7"
+
+      applname = 'CA71'
+      AOM.ENV.applname.Applid        = "CA71"
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CA7"
+
+      applname = 'CA72'
+      AOM.ENV.applname.Applid        = "CA72"
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CA7"
+
+      applname = 'T1'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'T2'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'T3'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'T4'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'T5'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'T9'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'T10'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'E5'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'E9'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'P1'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'P2'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'P3'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'P5'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'P9'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'P10'
+      AOM.ENV.applname.Applid        = "CICS"applname
+      AOM.ENV.applname.Type          = "AFGATE"
+      AOM.ENV.applname.LogonScript   = "CICS"
+
+      applname = 'SY1'
+      AOM.ENV.applname.Applid        = "OMARCOL"
+      AOM.ENV.applname.Type          = "OMMVS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = ""
+      AOM.ENV.applname.Interval      = "00:05:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'SY2'
+      AOM.ENV.applname.Applid        = "OMBRCOL"
+      AOM.ENV.applname.Type          = "OMMVS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = ""
+      AOM.ENV.applname.Interval      = "00:05:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'SY3'
+      AOM.ENV.applname.Applid        = "OMCRCOL"
+      AOM.ENV.applname.Type          = "OMMVS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = ""
+      AOM.ENV.applname.Interval      = "00:05:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'SY4'
+      AOM.ENV.applname.Applid        = "OMDRCOL"
+      AOM.ENV.applname.Type          = "OMMVS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = ""
+      AOM.ENV.applname.Interval      = "00:05:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'SY5'
+      AOM.ENV.applname.Applid        = "OMERCOL"
+      AOM.ENV.applname.Type          = "OMMVS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = ""
+      AOM.ENV.applname.Interval      = "00:05:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+/*    applname = 'TCICS1'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=TCICS1"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'TCICS2'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=TCICS2"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'TCICS3'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=TCICS3"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+*/
+      applname = 'TCICS4'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=TCICS4,USER=T4"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+/*
+      applname = 'TCICS5'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=TCICS5"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'TCICS9'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=TCICS9"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+*/
+      applname = 'PCICS5'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=PCICS5,USER=P5"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+      applname = 'PCICS9'
+      AOM.ENV.applname.Applid        = "OCBCI"
+      AOM.ENV.applname.Type          = "OMCICS"
+      AOM.ENV.applname.Userid        = AOM.RACF.Userid
+      AOM.ENV.applname.Password      = AOM.RACF.Password
+      AOM.ENV.applname.UserData      = "CICS=PCICS9,USER=P9"
+      AOM.ENV.applname.Interval      = "00:01:00"
+      AOM.ENV.applname.Status        = "N/A"
+
+
+      AOM.Prod.User.List = "CA7 "
+
+      AOM.SNPP.IPAddress      = "v0057226.vie.aua.com"
+      AOM.SNPP.Port           = "444"
+      AOM.SNPP.Trace          = "Y"
+
+
+/*    AOM.SMTP.IPAddress      = "smtp-relay.vie.aua.com"        */
+/*    AOM.SMTP.IPAddress      = "sysa.vie.aua.com"*/
+/*    AOM.SMTP.Port           = "25"                            */
+/*    AOM.SMTP.Trace          = "N"                             */
+
+
+      AOM.SMTP.IPAddress      = "smtp-relay.gate01.skylines.global"
+/*    AOM.SMTP.IPAddress      = "10.201.62.4"   */
+      AOM.SMTP.Port           = "25"
+      AOM.SMTP.Status         = "enabled"   /* enabled/disabled */
+      AOM.SMTP.Trace          = "Y"
+
+
+      AOM.Exec.GlobalExec.TraceOpt = "O"  /* Set global Trace Option */
+/*    AOM.Exec.SAMPLE.TraceOpt = "O" *//* Set Trace option for SAMPLE*/
+
+
+      rc = SHARVPUT("SYSTEM","AOM.")
+
+      "TRAP DEL("Src.TrapId"*)"
+
+      "TRAP ADD("Src.TrapId"PUT)",
+       "CMD('"AOSUBSYS" VPUT *CMD')",
+       "ACTION('EX "Src.Exec" ''VPUT''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"PUTX)",
+       "CMD('"AOSUBSYS" VPUTX *CMD')",
+       "ACTION('EX "Src.Exec" ''VPUTX''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"GET)",
+       "CMD('"AOSUBSYS" VGET *CMD')",
+       "ACTION('EX "Src.Exec" ''VGET''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"GETX)",
+       "CMD('"AOSUBSYS" VGETX *CMD')",
+       "ACTION('EX "Src.Exec" ''VGETX''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"DEL)",
+       "CMD('"AOSUBSYS" VDEL *CMD')",
+       "ACTION('EX "Src.Exec" ''VDEL''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"DELX)",
+       "CMD('"AOSUBSYS" VDELX *CMD')",
+       "ACTION('EX "Src.Exec" ''VDELX''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"LIST)",
+       "CMD('"AOSUBSYS" VLIST *CMD')",
+       "ACTION('EX "Src.Exec" ''VLIST''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"TRACE)",
+       "CMD('"AOSUBSYS" TRACE *CMD')",
+       "ACTION('EX "Src.Exec" ''TRACE''')",
+       "AOTRAP",
+       "LOG",
+       "ENABLE"
+      end
+
+   when activity = 'VPUT' then do
+      parse var aotext . "VPUT " variable value
+      rc = value(variable,value)
+      rc = SHARVPUT("SYSTEM",variable)
+      Queue "VPUT completed with rc "rc
+      Queue " "variable": >"value(variable)"<"
+      end
+
+   when activity = 'VPUTX' then do
+      parse var aotext . "VPUTX " variable value
+      rc = value(variable,value)
+      rc = SHARVPUT("SYSPLEX",variable)
+      Queue "VPUTX completed with rc "rc
+      Queue " "variable": >"value(variable)"<"
+      end
+
+   when activity = 'VGET' then do
+      parse upper var aotext . "VGET " variable .
+      rc = SHARVGET("SYSTEM",variable)
+      Queue "VGET completed with rc "rc
+      Queue " "variable": >"value(variable)"<"
+      end
+
+   when activity = 'VGETX' then do
+      parse upper var aotext . "VGETX " variable .
+      rc = SHARVGET("SYSPLEX",variable)
+      Queue "VGETX completed with rc "rc
+      Queue " "variable": >"value(variable)"<"
+      end
+
+   when activity = 'VDEL' then do
+      parse upper var aotext . "VDEL " variable .
+      rc = SHARVDEL("SYSTEM",variable)
+      Queue "VDEL completed with rc "rc
+      end
+
+   when activity = 'VDELX' then do
+      parse upper var aotext . "VDELX " variable .
+      rc = SHARVDEL("SYSPLEX",variable)
+      Queue "VDELX completed with rc "rc
+      end
+
+   when activity = 'VLIST' then do
+      parse upper var aotext . "VLIST " variable operands
+/*    "SHOW RSVS ("variable")" operands */
+      rc = AFSHOW("SHOW RSVS ("variable")" operands)
+      if rc = 0 then do
+         do i = 1 to AFSHOW.0
+            parse var AFSHOW.i 'š' msgid . '=' data
+            select
+               when msgid = 'AOP0767' then do
+                  line = '  'data
+                  if pos('NODATA',operands) > 0 then Queue line
+                  end
+               when msgid = 'AOP0768' then do
+                  if length(line) > 32 then line = left(line,32)'+'
+                  line = overlay(data, line, 36)
+                  Queue line
+                  end
+               otherwise
+               Queue AFSHOW.i
+               end
+            end
+         end
+      Queue "VLIST completed with rc "rc
+      end
+
+   when activity = 'TRACE' then do
+      parse upper var aotext . "TRACE " name action .
+      select
+         when action = 'A' then nop
+         when action = 'C' then nop
+         when action = 'E' then nop
+         when action = 'F' then nop
+         when action = 'I' then nop
+         when action = 'L' then nop
+         when action = 'N' then nop
+         when action = 'O' then nop
+         when action = 'R' then nop
+         when action = 'S' then nop
+         otherwise
+         action = 'I'
+         end
+      AOM.Exec.name.TraceOpt = action
+      rc = SHARVPUT("SYSTEM","AOM.Exec."name".TraceOpt")
+      Queue "AOM.Exec."name".TraceOpt set to "action ", rc="rc
+      end
+
+   otherwise
+   /*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+   end
+
+If Src.Mode = 'COMMAND' Then Do
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   End
+
+return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

@@ -1,0 +1,27 @@
+APPLID T4
+IF LASTCC = 4 THEN DO
+   WTOR 'TCICS4 will be started now, +
+         Enter YES or NO  (YES after 5 secs)' +
+         TIMEOUT(5 YES) VALID(YES NO)
+   IF REPLY = YES THEN DO
+      WTO 'Starting now TCICS4 .......'
+      RSM 'RCF START TCICS4' TIMEOUT(300) PROMPT(120 W)
+      IF LASTCC = 0 THEN DO
+         APPLID T4
+         IF LASTCC = 0 THEN DO
+            DOM
+            WTO 'TCICS4 is now started ........'
+            EXCI 'CEMT SET FILE ALL OPE ENA'
+            END
+         END
+      ELSE DO
+         WTO 'TCICS4 failed to start'
+         SMS 069908150815 'TCICS4 failed to start'
+         SET MAXCC = 8
+         EXIT
+         END
+      END
+   ELSE SET MAXCC = 8
+   END
+ELSE WTO 'TCICS4 is already started, isn''t it?'
+DOM DELAY(60)

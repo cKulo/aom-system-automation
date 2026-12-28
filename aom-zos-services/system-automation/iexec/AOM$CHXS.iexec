@@ -1,0 +1,318 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.9  2006.08.22   20:38:45.564063 */
+
+/*
+   Function      Cross System STC resource check Exit.
+                 This is called by AF/OPERATOR when it needs to
+                 determine the state of the resource being managed.
+
+   Operation     ...
+
+   Parameters    Resource name
+                 Task name
+
+   Returns       START If the resource is active
+                 STOP  If the resource is inactive
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+True  = (1 == 1)  /* Evaluate Boolean control variables.            */
+False = ^True
+
+Process = True  /* False - Terminate processing in this function    */
+                /* True  - Continue  processing in this function    */
+
+/*
+ +-------------------------------------------------------------
+ +  Validate program arguments.
+ +-------------------------------------------------------------
+*/
+If arg() <> 2 Then Do
+   Parse Source . . ModN .
+   Say ModN !! ": Number of parameters invalid."
+   Process        = False        /* Terminate processing.          */
+   Resource_state = "STOP"       /* Default state.                 */
+   End
+
+If Process Then Do
+    /*
+     +---------------------------------------------------------
+     +  Retrieve the resource and task name from program
+     +  arguments.
+     +---------------------------------------------------------
+    */
+   Parse Upper Arg ResourceName ., Task .
+
+   Alpha    = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+   Number   = "0123456789"
+   National = "õ#$"
+
+   If verify(Task, Alpha !! Number !! National) <> 0,
+    ! verify(left(Task,1), Alpha !! National) <> 0,
+    ! length(Task) > 8,
+    ! task = "",
+   Then Do
+      Parse Source . . ModN .
+      Say ModN !! ": Task name '" !! Task !! "' is invalid."
+      Process          = False    /* Terminate processing */
+      Resource_state   = "STOP"   /* Default state */
+      End
+
+   Drop Alpha Number National
+   End
+
+If Process Then Do                /* If processing is to continue...*/
+   Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT', 'AOTRAP'
+   Call SYSVGET 'AOSYSID', 'AOSMFID'
+
+   RC = SHARVGET("SYSTEM","šAFY_POOLSYS")
+   RC = SHARVGET("SYSTEM","šAFY_POOLPLX")
+
+   RC = SHARVGET(šAFY_POOLPLX,"šAFY_RS."AOSMFID"."ResourceName)
+   If RC = 0 Then Do
+      RsData = value("šAFY_RS."AOSMFID"."ResourceName)
+      Parse Var RsData 1 dlm 2 õACTUAL,
+                        (dlm) õARM,
+                        (dlm) õCHKEXITFLAG,
+                        (dlm) õIGNORE,
+                        (dlm) õJOBNAME,
+                        (dlm) õLASTRETRYDATE,
+                        (dlm) õLASTRETRYTEXT,
+                        (dlm) õLASTRETRYTIME,
+                        (dlm) õLOCK,
+                        (dlm) õRCFUSER,
+                        (dlm) õRECOVERY,
+                        (dlm) õRECVENA,
+                        (dlm) õRETRYCOUNT,
+                        (dlm) õROUTE,
+                        (dlm) õRSACTS,
+                        (dlm) õRSALACT,
+                        (dlm) õRSALACTP,
+                        (dlm) õRSALWAYS,
+                        (dlm) õRSCAL,
+                        (dlm) õRSCEXIT,
+                        (dlm) õRSCLASS,
+                        (dlm) õRSDESC,
+                        (dlm) õRSGROUP,
+                        (dlm) õRSMESS,
+                        (dlm) õRSNEXIT,
+                        (dlm) õRSNEXIT_PARM,
+                        (dlm) õRSNGROUP,
+                        (dlm) õRSPREDS,
+                        (dlm) õRSPREDWT,
+                        (dlm) õRSRCVR,
+                        (dlm) õRSRETLIM,
+                        (dlm) õRSRETPRD,
+                        (dlm) õRSRNAME,
+                        (dlm) õRSSCHED,
+                        (dlm) õRSSTPWRN,
+                        (dlm) õRSSYSID,
+                        (dlm) õRSTASK,
+                        (dlm) õRSTYPE,
+                        (dlm) õRSVER,
+                        (dlm) õSCHED,
+                        (dlm) õSCHEDENA,
+                        (dlm) õSMFID,
+                        (dlm) õUNRECOVERABLE
+
+      End
+
+   IF AOTTYPE <> 'TOD' Then Do
+      Parse Var AOTEXT rcf õACTIVITY .
+      End
+   Else Do
+      Parse Var õRCFUSER 1 dlm 2 õCMD,
+                          (dlm) õTOD
+      Parse Var õCMD õACTIVITY .
+      End
+   End
+
+If Process Then Do                /* If processing is to continue...*/
+   Select
+      When Task = 'CADCOM' Then Do
+        XCFGRP = 'ADXGRP01'
+        XCFMBR = 'ADMUF01'
+        End
+      Otherwise
+      Process = False
+      End
+   End
+
+If Process Then Do                /* If processing is to continue...*/
+   Resource_state = "STOP"
+   PLXQUERY.0 = 0
+   RC = PLXQUERY('GROUP', XCFGRP, XCFMBR)
+   If RC = 0 && PLXQUERY.0 > 1 Then Do
+      Parse Var PLXQUERY.1 member status system jobname .
+      Say "Resource" ResourceName "is" status "on system" system,
+          "as" jobname
+      If status = "ACTIVE" Then Do
+         If system = AOSYSID Then Resource_state = "START"
+                             Else Resource_state = õACTUAL
+/*       Select
+            When õACTIVITY = 'START' Then Do
+               If system = AOSYSID Then Resource_state = "START"
+               /*Resource_state = "START"*/
+               Resource_state = õACTUAL
+               End
+            When õACTIVITY = 'CHECK' Then Do
+               If system = AOSYSID Then Resource_state = "START"
+               Else Do
+                  Parse Var õRCFUSER 1 dlm 2 õCMD,
+                                      (dlm) õTOD
+                  Parse Var õCMD Resource_state .
+                  End
+               End
+            When õACTIVITY = 'STOP' Then Do
+               Resource_state = "START"
+               End
+            Otherwise
+            Resource_state = "START"
+            End */
+            If Resource_state = '' Then Resource_state = "START"
+         End
+      End
+   End
+
+Return Resource_state
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */

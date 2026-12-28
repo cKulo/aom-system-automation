@@ -1,0 +1,550 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+<help>
+   This EXEC runs various automation methods.
+
+   Available activities
+
+      START
+      STOP
+
+</help>
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOREPID', 'AOJNAME'
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'ARC0380A' Then Call Reply 'WAIT', 180
+      When msgid = 'ARC0381A' Then Call Reply 'WAIT', 180
+      When msgid = 'CBR3006I' Then Call VaryLibraryOnline
+      When msgid = 'IEF302A'  Then Call WtrWaitingToStart
+      When msgid = 'IEF863I'  Then Call WaitingforDataSets
+      When msgid = 'IEC161I'  Then Call VSAMOpenFailed
+      When msgid = 'IFB080E'  Then Call LogrecDataSetNearFull
+      When msgid = 'IFB081I'  Then Call LogrecDataSetIsFull
+      When msgid = 'O21221'   Then Call O2CIStartEventMgr
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+    ARC0380A RECALL WAITING FOR VOLUME volser IN USE BY HOST procid,
+    FUNCTION function. REPLY WAIT, CANCEL, OR MOUNT
+*/
+         "TRAP ADD("Src.TrapId"ARC0380A)",
+          "WTO('## ARC0380A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    ARC0381A ALLOCATION REQUEST FAILED FOR volser FOR {MIGRATION |
+       RECALL | BACKUP | RECOVER | CDSBACKUP | RECYCLE | DUMP | AUDIT |
+       TAPECOPY | UNKNOWN} REPLY WAIT OR CANCEL
+*/
+         "TRAP ADD("Src.TrapId"ARC0381A)",
+          "WTO('## ARC0381A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    CBR3006I Library ATLA With Library ID 10632 unknown in
+             I/O configuration.
+*/
+         "TRAP ADD("Src.TrapId"CBR3006I)",
+          "WTO('CBR3006I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    ## IEF302A dev WTR WAITING TO START aaaaaaaa FOR JOBID j
+*/
+         "TRAP ADD("Src.TrapId"IEF302A)",
+          "WTO('## IEF302A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEF861I FOLLOWING RESERVED DATA SET NAMES UNAVAILABLE TO jjobname
+    IEF863I DSN=dsname jjobname
+*/
+         "TRAP ADD("Src.TrapId"IEF863I)",
+          "WTO('IEF863I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEC161I 052(013)-084,D201072,STEP1,D2F100U,,,PD20.D2F100C,
+*/
+         "TRAP ADD("Src.TrapId"IEC161I052)",
+          "WTO('IEC161I 052*')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IFB080E LOGREC DATA SET NEAR FULL, DSN=dsn
+*/
+         "TRAP ADD("Src.TrapId"IFB080E)",
+          "WTO('IFB080E *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IFB081I LOGREC DATA SET IS FULL,hh.mm.ss, DSN=dsn
+*/
+         "TRAP ADD("Src.TrapId"IFB081I)",
+          "WTO('IFB081I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+/*
+    O21221 OMEGAMON/DB2 MESSAGE SUBSYSTEM IS SUCCESSFULLY INITIALIZED
+    (INITSS)
+*/
+         "TRAP ADD("Src.TrapId"O21221)",
+          "WTO('O21221 OMEGAMON/DB2 MESSAGE SUBSYSTEM *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+
+WtrWaitingToStart: Procedure
+
+/*
+   70 IEF302A WTR WAITING TO START ZDCS FOR JOBID JOB09024
+*/
+
+   Call GLBVGET 'AOJNAME', 'AOTEXT', 'AOREPID'
+   If aojname = 'LPDXWTR' Then Do
+      Parse Var AOTEXT replyid . . . . . wtr .
+      Select
+         When wtr = 'ENDUSR'  Then rsp = 'U'
+         When wtr = 'FLTOPER' Then rsp = 'U'
+         When wtr = 'INFOSYD' Then rsp = 'U'
+         When wtr = 'LPDXWTR' Then rsp = 'U'
+         When wtr = 'OPPLAN'  Then rsp = 'U'
+         When wtr = 'PROGSTD' Then rsp = 'U'
+         When wtr = 'REVACCT' Then rsp = 'U'
+         When wtr = 'SYSADM'  Then rsp = 'U'
+         When wtr = 'TECHNIK' Then rsp = 'U'
+         When wtr = 'APD1'    Then rsp = 'U'
+         When wtr = 'APD2'    Then rsp = 'U'
+         When wtr = 'ZDCS'    Then rsp = 'U'
+         When wtr = 'ITSOC'   Then rsp = 'U'
+         Otherwise rsp = 'N'
+         End
+
+      "OPER 'R "replyid","rsp"'"
+
+      If rsp = 'N' Then Do
+         Queue "++" Src.Exec": Undefined writer "wtr" not allowed"
+         End
+      End
+   Return
+
+
+WaitingForDataSets: Procedure
+
+/*
+     IEF861I FOLLOWING RESERVED DATA SET NAMES UNAVAILABLE TO jobname
+     IEF863I DSN = dsname jobname
+     IEF099I JOB jobname WAITING FOR DATA SETS
+
+     IEF861I FOLLOWING RESERVED DATA SET NAMES UNAVAILABLE TO B48835AB
+     IEF863I DSN = AOM.LIB.EXEC B48835AB RC = 04
+     D GRS,RES=(*,AOM.LIB.EXEC)
+    *IEF099I JOB B48835AB WAITING FOR DATA SETS
+     ISG343I 11.08.32 GRS STATUS 397
+     S=SYSTEMS SYSDSN   AOM.LIB.EXEC
+     SYSNAME        JOBNAME         ASID     TCBADDR   EXC/SHR    STATUS
+     SY4       AOMD               006E       009FFB00   SHARE      OWN
+     SY2       AOMB               001B       00AFD0C8   SHARE      OWN
+     SY2       B48835A            00D6       00AFD0C8   SHARE      OWN
+     SY3       AOMC               001B       00AFD0C8   SHARE      OWN
+     SY2       B48835AB           005A       00AFF530 EXCLUSIVE    WAIT
+
+*/
+
+   Call GLBVGET 'AOTEXT'
+
+   Parse Var AOTEXT 'DSN = ' dsname jobname .
+   "OPER 'D GRS,RES=(*,"dsname")'"
+   Return
+
+   RC = REDIRECT("line.", "*")
+   "OPER 'D GRS,RES=(*,"dsname")' RESP"
+   RC = REDIRECT("OFF")
+
+   Do i = 1 to line.0
+      If pos('SERVER',line.i) > 0 Then Do
+         line = space(line.i)
+         Parse Var line . . . . . . . . token .
+         "OPER '"crc" CANCEL THREAD("token")'"
+         End
+      End
+   Return
+
+
+VSAMOpenFailed: Procedure
+
+/*
+     IEC161I 052(013)-084,D201072,STEP1,D2F100U,,,PD20.D2F100C,
+
+     IEC161I 052(011)-084,B23805C,IKJSM   IKJSM,MX434050,,,
+     IEC161I CANDLE.AO.õSY11.RKOGCKP,CANDLE.AO.õSY11.RKOGCKP.D,
+     IEC161I USER.USECAT.SYS
+*/
+
+   Call GLBVGET 'AOTEXT'
+
+   Parse Var AOTEXT rcode ',' job ',' step ',' ddn ',',
+                    dev ',' ser ',' cluster ','
+   If cluster >< '' Then,
+   "OPER 'D GRS,RES=(*,"cluster")'"
+   Return
+
+
+LogrecDataSetNearFull: Procedure
+
+/*
+     *SY1= MSTRJCL  IFB080E LOGREC DATA SET NEAR FULL,
+     *SY1= MSTRJCL          DSN=SYS1.SY1.LOGREC
+*/
+
+   "OPER 'S LOGRECAC'"
+
+   Return
+
+
+LogrecDataSetIsFull: Procedure Expose Src.
+
+/*
+     IFB081I LOGREC DATA SET IS FULL,06.06.29,
+             DSN=SYS1.SY1.LOGREC
+*/
+
+   Call GLBVGET 'AOTRAP'
+
+   "TRAP DISABLE("AOTRAP") WTO"
+
+   "WAIT WTO('IEF404I LOGRECAC - ENDED *',",
+            "'IEF453I LOGRECAC - JOB FAILED *')",
+        "AFTER('OPER ''S LOGRECAC''')",
+        "SECONDS(300)"
+
+   RC=GLBVGET('AOCASE')
+   Select
+      When AOCASE = 1 Then Do
+         "TRAP ENABLE("AOTRAP") WTO"
+         End
+      When AOCASE = 2 Then Do
+         Queue "++" Src.Exec": LOGRECAC has failed"
+         End
+      When AOCASE = 11 Then Do   /* time out */
+         Queue "++" Src.Exec": LOGRECAC has timed out"
+         "TRAP ADD TOD("ZSECONDS(600)")",
+              "ACTION('TRAP ENABLE("AOTRAP") WTO')"
+         End
+      Otherwise Nop
+      End
+   Return
+
+
+VaryLibraryOnline: Procedure
+
+/*
+CBR3006I Library ATLA With Library ID 10632 unknown in
+         I/O configuration.
+*/
+   Call GLBVGET 'AOTEXT'
+   Parse Upper Var AOTEXT . 'LIBRARY' library .
+
+   Select
+      When library = 'ATLA'  Then Do
+         Call VaryDeviceOnline 840
+         Call VaryDeviceOnline 850
+         End
+      When library = 'ATLB'  Then Do
+         Call VaryDeviceOnline 940
+         Call VaryDeviceOnline 950
+         End
+      When library = 'MVTSA' Then Do
+         Call VaryDeviceOnline 860
+         Call VaryDeviceOnline 870
+         End
+      When library = 'MVTSB' Then Do
+         Call VaryDeviceOnline 960
+         Call VaryDeviceOnline 970
+         End
+      Otherwise
+         Return 8
+      End
+
+   Call VarySMSLibraryOnline library
+   "OPER 'D SMS,LIBRARY("library"),DETAIL'"
+
+   Return
+
+
+VaryDeviceOnline: Procedure
+   Parse Upper Arg device
+   device = right(device,4,'0')
+   "WAIT WTO('IEE302I "device" ONLINE*')",
+        "AFTER('OPER ''V ("device"),ONLINE''')",
+        "SYSID("aosysid")",
+        "SECONDS(10)"
+   Return
+
+VarySMSLibraryOnline: Procedure
+   Parse Upper Arg library
+   library = left(library,4,'0')
+   "WAIT WTO('CBR3004I Library "library" now online.')",
+        "AFTER('OPER ''V SMS,LIBRARY("library"),ONLINE''')",
+        "SYSID("aosysid")",
+        "SECONDS(60)"
+   Return
+
+
+O2CIStartEventMgr: Procedure expose AOJNAME
+
+   Call SYSVGET 'AOSMFID'
+
+   cmd = "F "jobstep(AOJNAME)",EXEC "strip(AOSMFID)
+
+   If active('DSNAMSTR') = 1 Then "OPER '"cmd"DSNA'"
+   If active('DSNBMSTR') = 1 Then "OPER '"cmd"DSNB'"
+   If active('DSNCMSTR') = 1 Then "OPER '"cmd"DSNC'"
+
+   Return
+
+
+Reply: Procedure
+
+   Parse Arg Reply, Delay
+
+   Call GLBVGET 'AOREPID'
+   Call ZREPLY AOREPID, Reply, Delay
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

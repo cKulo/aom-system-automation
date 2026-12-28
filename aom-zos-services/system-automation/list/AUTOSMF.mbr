@@ -1,0 +1,947 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC(AUTOSMF))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC(AUTOSMF))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ(AUTOSMF))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST(AUTOSMF))                    RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AUTOSMF))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00003003          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00004000          3
+                 4   /*%Copyright Version 01.20  2008.03.11   11:14:17.246908 */                      00004119          4
+                 5                                                                                    00005000          5
+                 6   /*%INCLUDE AO$EXC */                                                             00006003          6
+                 7   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                 8   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                 9   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                10     Signal On Error   name HandleException                                         00020004    2     2
+                11   /* End of  AO$EXCE                                                 */            00030002    2     3
+                12   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                13   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                14     Signal On Halt    name HandleException                                         00020003    3     2
+                15   /* End of  AO$EXCH                                                 */            00030001    3     3
+                16   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                17   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                18     Signal On Novalue name HandleException                                         00020003    4     2
+                19   /* End of  AO$EXCN                                                 */            00030001    4     3
+                20   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                21   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                22     Signal On Syntax  name HandleException                                         00020002    5     2
+                23   /* End of  AO$EXCS                                                  */           00030000    5     3
+                24   /* End of  AO$EXC                                                  */            00060003    1     6
+                25   /*%INCLUDE AO$TRACE */                                                           00006105          7
+                26   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                27                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                28                                                                                    00030000    6     3
+                29   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                30   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                31   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                32                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                33                Src.Asidname Src.Token                                              00040000    7     4
+                34   Src.Resource = Src.Exec                                                          00050002    7     5
+                35   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                36   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                37   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                38   /* End of  AO$TRPID                                                  */          00070000    8     3
+                39   /* End of  AO$PARSE                                                  */          00070000    7     7
+                40   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        41      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        44      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        45      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        46      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        47      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        48         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        49         Do i = 1 To 5                                                              00170312    6    14
+   2   3        50            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        51            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   4        52               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        53               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        54               Leave                                                                00170915    6    19
+   3   3        55               End                                                                  00171015    6    20
+   2   2        56            End                                                                     00171115    6    21
+   2   2        57         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        58         End                                                                        00171315    6    23
+   1   1        59      RC = trace($TR)                                                               00171415    6    24
+   1            60      End                                                                           00172006    6    25
+                61   /* End of  AO$TRACE                                                */            00180006    6    26
+                62   /*%INCLUDE AO$ARG */                                                             00007003          8
+                63   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                64                                                                                    00020005    9     2
+                65   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                66   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                67   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                68                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                69                Src.Asidname Src.Token                                              00040000   10     4
+                70   Src.Resource = Src.Exec                                                          00050002   10     5
+                71   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                72   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                73   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+                74   /* End of  AO$TRPID                                                  */          00070000   11     3
+                75   /* End of  AO$PARSE                                                  */          00070000   10     7
+                76                                                                                    00040005    9     4
+                77   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1        78      arg = ''                                                                      00060009    9     6
+   1   1        79      Do i = 1 to arg()                                                             00070009    9     7
+   1   2        80         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1        81         End                                                                        00090009    9     9
+   1            82      End                                                                           00100009    9    10
+                83   Else Parse Arg arg                                                               00110009    9    11
+                84   /* End of  AO$ARG                                                  */            00120007    9    12
+                85                                                                                    00008000          9
+                86   Parse Upper Var Arg arg1 arg2 .                                                  00009014         10
+                87                                                                                    00009100         11
+                88   If arg2 = '.' Then arg2 = ''                                                     00009214         12
+                89   activity = space(arg1 arg2)                                                      00009314         13
+                90                                                                                    00009400         14
+                91   Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'                                        00014014         15
+                92                                                                                    00015000         16
+                93   If AOTTYPE = 'WTO' Then Do                                                       00016014         17
+   1   1        94      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .                         00017014         18
+   1   1        95                            Else Parse Var AOTEXT msgid .                           00017114         19
+   1   1        96      Select                                                                        00019014         20
+   1   1   1    97         When msgid = 'IEE351I' Then Nop                                            00020014         21
+   1   1   1    98         When msgid = 'IEE362A' Then Call EnterDumpSYS1MANx                         00020114         22
+   1   1   1    99         When msgid = 'IEE362I' Then Call EnterDumpSYS1MANx                         00020214         23
+   1   1   1   100         When msgid = 'IEE366I' Then Call DataBeingBuffered                         00020314         24
+   1   1   1   101         When msgid = 'IEE391A' Then Call EnterDump                                 00020414         25
+   1   1   1   102         When msgid = 'IEE392I' Then Call EnterDump                                 00020514         26
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   1   103         When msgid = 'IEE979W' Then Call DataLost                                  00020614         27
+   1   1   1   104         When msgid = 'IEE985A' Then Call LastAvailableDataSet                      00020714         28
+   1   1   1   105         When msgid = 'IEE986E' Then Call UsedBufferSpace                           00020814         29
+   1   1   1   106         Otherwise                                                                  00021014         30
+   1   1       107         End                                                                        00022014         31
+   1           108      End                                                                           00024014         32
+               109                                                                                    00024107         33
+               110   If AOTTYPE = 'CMD',                                                              00025014         34
+               111    ! AOTTYPE = 'TOD' Then Do                                                       00025114         35
+   1   1       112      Select                                                                        00025214         36
+   1   1   1   113         When activity = 'START' Then Do                                            00025314         37
+   1   2   2   114            "TRAP DEL("Src.TrapId"*)"                                               00025413         38
+   1   2   2   115                                                                                    00025507         39
+   1   2   2   116   /*                                                                               00025607         40
+   1   2   2   117       IEE351I SMF SYS1.MAN RECORDING NOT BEING USED                                00025707         41
+   1   2   2   118   */                                                                               00025807         42
+   1   2   2   119            "TRAP ADD("Src.TrapId"IEE351I)",                                        00025913         43
+   1   2   2   120             "WTO('IEE351I *')",                                                    00026007         44
+   1   2   2   121             "ACTION('EX "Src.Exec"')",                                             00026107         45
+   1   2   2   122             "LOG",                                                                 00026207         46
+   1   2   2   123             "ENABLE"                                                               00026307         47
+   1   2   2   124   /*                                                                               00026407         48
+   1   2   2   125       IEE362A SMF ENTER DUMP FOR SYS1.MANn ON ser                                  00026507         49
+   1   2   2   126       IEE362I SMF ENTER DUMP FOR SYS1.MANn ON ser                                  00026607         50
+   1   2   2   127   */                                                                               00026707         51
+   1   2   2   128            "TRAP ADD("Src.TrapId"IEE362)",                                         00026813         52
+   1   2   2   129             "WTO('IEE362? *')",                                                    00026907         53
+   1   2   2   130             "ACTION('EX "Src.Exec"')",                                             00027007         54
+   1   2   2   131             "LOG",                                                                 00027107         55
+   1   2   2   132             "ENABLE"                                                               00027207         56
+   1   2   2   133   /*                                                                               00027307         57
+   1   2   2   134       IEE366I NO SMF DATA SETS AVAILABLE                                           00027407         58
+   1   2   2   135   */                                                                               00027507         59
+   1   2   2   136            "TRAP ADD("Src.TrapId"IEE366I)",                                        00027613         60
+   1   2   2   137             "WTO('IEE366I *')",                                                    00027707         61
+   1   2   2   138             "ACTION('EX "Src.Exec"')",                                             00027807         62
+   1   2   2   139             "LOG",                                                                 00027907         63
+   1   2   2   140             "ENABLE"                                                               00028007         64
+   1   2   2   141   /*                                                                               00028107         65
+   1   2   2   142       IEE391A SMF ENTER DUMP FOR DATA SET ON VOLSER OS390B,                        00028207         66
+   1   2   2   143                       DSN=SYS1.IPO2.MAN1                                           00028307         67
+   1   2   2   144   */                                                                               00028407         68
+   1   2   2   145            "TRAP ADD("Src.TrapId"IEE391A)",                                        00028513         69
+   1   2   2   146             "WTO('IEE391A *')",                                                    00028607         70
+   1   2   2   147             "ACTION('EX "Src.Exec"')",                                             00028707         71
+   1   2   2   148             "LOG",                                                                 00028807         72
+   1   2   2   149             "ENABLE"                                                               00028907         73
+   1   2   2   150   /*                                                                               00029007         74
+   1   2   2   151       IEE392I SMF ENTER DUMP FOR DATA SET ON VOLSER OS390B,                        00029107         75
+   1   2   2   152                       DSN=SYS1.IPO2.MAN1                                           00029207         76
+   1   2   2   153   */                                                                               00029407         77
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   154            "TRAP ADD("Src.TrapId"IEE392I)",                                        00029513         78
+   1   2   2   155             "WTO('IEE392I *')",                                                    00029607         79
+   1   2   2   156             "ACTION('EX "Src.Exec"')",                                             00029707         80
+   1   2   2   157             "LOG",                                                                 00029807         81
+   1   2   2   158             "ENABLE"                                                               00029907         82
+   1   2   2   159   /*                                                                               00030007         83
+   1   2   2   160       IEE979W SMF DATA LOST - NO BUFFERSPACE                                       00030107         84
+   1   2   2   161   */                                                                               00030307         85
+   1   2   2   162            "TRAP ADD("Src.TrapId"IEE979W)",                                        00030413         86
+   1   2   2   163             "WTO('IEE979W *')",                                                    00030507         87
+   1   2   2   164             "ACTION('EX "Src.Exec"')",                                             00030607         88
+   1   2   2   165             "LOG",                                                                 00030707         89
+   1   2   2   166             "ENABLE"                                                               00030807         90
+   1   2   2   167   /*                                                                               00030907         91
+   1   2   2   168       IEE985A SMF IS PROCESSING ITS LAST AVAILABLE DATASET                         00031007         92
+   1   2   2   169   */                                                                               00031107         93
+   1   2   2   170            "TRAP ADD("Src.TrapId"IEE985A)",                                        00031213         94
+   1   2   2   171             "WTO('IEE985A *')",                                                    00031307         95
+   1   2   2   172             "ACTION('EX "Src.Exec"')",                                             00031407         96
+   1   2   2   173             "LOG",                                                                 00031507         97
+   1   2   2   174             "ENABLE"                                                               00031607         98
+   1   2   2   175   /*                                                                               00031707         99
+   1   2   2   176       IEE986E SMF HAS USED nn% OF AVAILABLE BUFFER SPACE                           00031807        100
+   1   2   2   177   */                                                                               00031907        101
+   1   2   2   178            "TRAP ADD("Src.TrapId"IEE986E)",                                        00032013        102
+   1   2   2   179             "WTO('IEE986E *')",                                                    00032107        103
+   1   2   2   180             "ACTION('EX "Src.Exec"')",                                             00032207        104
+   1   2   2   181             "LOG",                                                                 00032307        105
+   1   2   2   182             "ENABLE"                                                               00032407        106
+   1   2   2   183                                                                                    00032507        107
+   1   2   2   184            "TRAP ADD("Src.TrapId"ISMF)",                                           00032613        108
+   1   2   2   185             "TOD(24:00:00)",                                                       00032707        109
+   1   2   2   186             "INTERVAL(24:00:00)",                                                  00032807        110
+   1   2   2   187             "ACTION('OPER ''I SMF''')",                                            00032907        111
+   1   2   2   188             "LOG",                                                                 00033007        112
+   1   2   2   189             "ENABLE"                                                               00033107        113
+   1   2   2   190                                                                                    00033211        114
+   1   2   2   191            RSV.SMF.SwitchDate = ''                                                 00033311        115
+   1   2   2   192            RC = SHARVGET("SYSTEM","RSV.SMF.")                                      00033414        116
+   1   2   2   193            If RSV.SMF.SwitchDate >< date('S') Then Do                              00033514        117
+   2   3   2   194               "OPER 'I SMF'"                                                       00033611        118
+   2   2   2   195               End                                                                  00033714        119
+   1   1   2   196            End                                                                     00033814        120
+   1   1   2   197                                                                                    00033907        121
+   1   1   1   198         When activity = 'STOP' Then Do                                             00034014        122
+   1   2   2   199            "TRAP DEL("Src.TrapId"*)"                                               00034113        123
+   1   1   2   200            End                                                                     00034214        124
+   1   1   2   201                                                                                    00034307        125
+   1   1   1   202         When activity = '' Then Do                                                 00034414        126
+   1   2   2   203            Call DisplaySMFandDump                                                  00034514        127
+   1   1   2   204            End                                                                     00034614        128
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   2   205                                                                                    00034708        129
+   1   1   1   206         Otherwise                                                                  00034814        130
+   1   1       207         End                                                                        00034914        131
+   1           208      End                                                                           00035014        132
+               209                                                                                    00035108        133
+               210   Return                                                                           00035214        134
+               211                                                                                    00035308        135
+               212                                                                                    00035408        136
+               213   EnterDumpSYS1MANx: Procedure Expose Src. aotext aosid                            00035519        137
+               214   /*                                                                               00035608        138
+               215      IEE362A SMF ENTER DUMP FOR SYS1.MAN1 ON OS390C                                00035708        139
+               216      IEE362I SMF ENTER DUMP FOR SYS1.MAN1 ON OS390C                                00035808        140
+               217   */                                                                               00035908        141
+               218      Parse Var AOTEXT msgid "SMF ENTER DUMP FOR SYS1.MAN" man " ON" ser            00036014        142
+               219      "OPER 'RO "aosid",S SMFDUMP,MAN="man"'"                                       00036108        143
+               220      Call SetSwitchDate                                                            00036214        144
+               221      Return                                                                        00036314        145
+               222                                                                                    00036408        146
+               223                                                                                    00036508        147
+               224   SetSwitchDate: Procedure                                                         00036614        148
+               225      RSV.SMF.SwitchDate = date('S')                                                00036714        149
+               226      RC = SHARVPUT("SYSTEM","RSV.SMF.","CKPT")                                     00036814        150
+               227      Return                                                                        00036914        151
+               228                                                                                    00037011        152
+               229                                                                                    00037111        153
+               230   EnterDump: Procedure Expose Src. aotext aosid                                    00037219        154
+               231   /*                                                                               00037311        155
+               232      IEE391A SMF ENTER DUMP FOR DATA SET ON VOLSER OS390B,                         00037410        156
+               233                      DSN=SYS1.IPO2.MAN2                                            00037510        157
+               234      IEE392I SMF ENTER DUMP FOR DATA SET ON VOLSER OS390C, DSN=                    00037610        158
+               235                      SYS1.IPO3.MAN1                                                00037710        159
+               236   */                                                                               00037810        160
+               237      mlwto = GLBVGET('AOTXT#')                                                     00037910        161
+               238      If mlwto = 1 Then Do i = 2 to AOTXT#                                          00038014        162
+   1   1       239         ret = GLBVGET('AOTXT'i)                                                    00038110        163
+   1   1       240         AOTEXT = AOTEXT !! value('AOTXT'i)                                         00038214        164
+   1           241         End                                                                        00038314        165
+               242                                                                                    00038410        166
+               243      Parse Var AOTEXT msgid . "VOLSER" ser "," . "DSN=" dsn .                      00038514        167
+               244      "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"                                       00038610        168
+               245      Call SetSwitchDate                                                            00038714        169
+               246      Return                                                                        00038814        170
+               247                                                                                    00038910        171
+               248                                                                                    00039010        172
+               249   LastAvailableDataSet: Procedure Expose Src. aotext aosid                         00039119        173
+               250   /*                                                                               00039210        174
+               251      IEE985A SMF IS PROCESSING ITS LAST AVAILABLE DATASET                          00039310        175
+               252   */                                                                               00039410        176
+               253      Call DisplaySMFandDump                                                        00039514        177
+               254      Return                                                                        00039614        178
+               255                                                                                    00039710        179
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               256                                                                                    00039810        180
+               257   DataBeingBuffered: Procedure Expose Src. aotext aosid                            00039919        181
+               258   /*                                                                               00040010        182
+               259   IEE366I NO SMF DATA SETS AVAILABLE--DATA BEING BUFFERED TIME=00:00:02            00040110        183
+               260   */                                                                               00040210        184
+               261      Call DisplaySMFandDump                                                        00040814        185
+               262      Return                                                                        00041014        186
+               263                                                                                    00041110        187
+               264                                                                                    00041210        188
+               265   UsedBufferSpace: Procedure Expose Src. aotext aosid                              00041319        189
+               266   /*                                                                               00041410        190
+               267      IEE986E SMF HAS USED    37% OF AVAILABLE BUFFER SPACE                         00041510        191
+               268   */                                                                               00041610        192
+               269      Return                                                                        00041714        193
+               270                                                                                    00041810        194
+               271                                                                                    00041910        195
+               272   DataLost: Procedure Expose Src. aotext aosid                                     00042019        196
+               273      Return                                                                        00042114        197
+               274                                                                                    00042210        198
+               275                                                                                    00042310        199
+               276   DisplaySMFandDump: Procedure Expose Src. aosid                                   00042419        200
+               277                                                                                    00042510        201
+               278   /*                                                                               00042615        202
+               279   D SMF                                                                            00042715        203
+               280   IEE974I 08.59.49 SMF DATA SETS 917                                               00042815        204
+               281             NAME                VOLSER SIZE(BLKS) %FULL  STATUS                    00042915        205
+               282           P-OS.IPO2.MAN1        OS390B     72000    19  ACTIVE                     00043015        206
+               283           S-OS.IPO2.MAN2        OS390B     72000     0  ALTERNATE                  00043115        207
+               284           S-OS.IPO2.MAN3        OS390B     18000     0  ALTERNATE                  00043215        208
+               285   D SMF                                                                            00043315        209
+               286   IEE366I NO SMF DATA SETS AVAILABLE--DATA BEING BUFFERED TIME=08.39.30            00043415        210
+               287   */                                                                               00043515        211
+               288     "TRAP DISABLE("Src.TrapId"IEE366I)"                                            00043617        212
+               289      If active('JES3') Then Do                                                     00043816        213
+   1   1       290         RC = REDIRECT("line.", "*")                                                00043916        214
+   1   1       291         "OPER 'RO "aosid",D SMF' RESP"                                             00044016        215
+   1   1       292         Do l = 1 to line.0                                                         00044116        216
+   1   2       293            If l = 1 Then Do                                                        00044216        217
+   2   3       294               Parse Var Line.l msgid .                                             00044316        218
+   2   3       295               If msgid = "IEE366I" Then Do                                         00044416        219
+   3   4       296                  "OPER 'RO "aosid",SET SMF="RxIPA('SMF')"'"                        00044516        220
+   3   3       297                  End                                                               00044616        221
+   2   3       298               If msgid = "IEE974I" Then l = min(3, line.0)                         00044716        222
+   2   2       299               End                                                                  00044816        223
+   1   2       300            Parse Var line.l type '-' dsn ser blks used status                      00044916        224
+   1   2       301            If status = 'DUMP REQUIRED' Then,                                       00045016        225
+   2   2       302               "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"                              00045116        226
+   1   1       303            End                                                                     00045216        227
+   1           304         End                                                                        00045316        228
+               305     "TRAP ENABLE("Src.TrapId"IEE366I)"                                             00045417        229
+               306      Return                                                                        00045516        230
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               307                                                                                    00045616        231
+               308   /*%INCLUDE AO$ERROR */                                                           00046010        232
+               309   /*         AO$ERROR - Exception handling routine. */                             00010008   12     1
+               310   /*                                                                               00020007   12     2
+               311      This is the default Error Routine for all user writen EXECS                   00030007   12     3
+               312   */                                                                               00040007   12     4
+               313   /* ------------------------------------------------------------------ */         00050007   12     5
+               314   HandleException:                                                                 00060007   12     6
+               315                                                                                    00070014   12     7
+               316     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   12     8
+               317     $Current.$TraceOpt = trace('O')                                                00080024   12     9
+               318     Parse source . $Mode $ModN .                                                   00090024   12    10
+               319     $ModN = "++ "$ModN":"                                                          00100024   12    11
+               320                                                                                    00110007   12    12
+               321     Drop $Type $Description $Location $Source                                      00120025   12    13
+               322     $Condition.           = ""                                                     00130024   12    14
+               323     $Condition.$Type      = condition("c")                                         00140024   12    15
+               324     $Condition.$Description = condition("d")                                       00150024   12    16
+               325     $Condition.$State     = condition("s")                                         00160024   12    17
+               326     $Condition.$Location  = SIGL                                                   00170024   12    18
+               327     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   12    19
+               328     FF = 'ff'x                                                                     00190016   12    20
+               329                                                                                    00200007   12    21
+               330     pad = 16   /* Pad size */                                                      00210007   12    22
+               331     pc  = "."  /* Pad character */                                                 00220007   12    23
+               332                                                                                    00230007   12    24
+               333     Do i = 4 To 5                                                                  00230226   12    25
+       1       334        $Line = sourceline(i)                                                       00230326   12    26
+       1       335        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   12    27
+   1   2       336           $Version = subword($Line,3,3)                                            00230526   12    28
+   1   2       337           Leave                                                                    00230726   12    29
+   1   1       338           End                                                                      00230826   12    30
+               339        End                                                                         00230926   12    31
+               340                                                                                    00231026   12    32
+               341     Say $ModN left("Version",pad,pc) $Version                                      00231426   12    33
+               342     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   12    34
+               343     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   12    35
+               344     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   12    36
+               345     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   12    37
+               346     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   12    38
+               347     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   12    39
+               348     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   12    40
+               349                                                                                    00300016   12    41
+               350     Select                                                                         00310007   12    42
+           1   351        When $Condition.$Type = "ERROR",                                            00320024   12    43
+           1   352           ! $Condition.$Type = "FAILURE",                                          00330024   12    44
+           1   353        Then Do                                                                     00340024   12    45
+       1   2   354           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   12    46
+       1   2   355           Say $ModN left("Return Code",pad,pc) RC                                  00360024   12    47
+           2   356           End                                                                      00370014   12    48
+           2   357                                                                                    00380014   12    49
+1===> Source Listing                              AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           1   358        When $Condition.$Type = "HALT",                                             00390024   12    50
+           1   359        Then Do                                                                     00400024   12    51
+       1   2   360           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   12    52
+           2   361           End                                                                      00420014   12    53
+           2   362                                                                                    00430014   12    54
+           1   363        When $Condition.$Type = "SYNTAX",                                           00440024   12    55
+           1   364        Then Do                                                                     00450024   12    56
+       1   2   365           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   12    57
+       1   2   366           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   12    58
+           2   367           End                                                                      00480014   12    59
+           2   368                                                                                    00490014   12    60
+           1   369        When $Condition.$Type = "NOVALUE",                                          00500024   12    61
+           1   370        Then Do                                                                     00510024   12    62
+       1   2   371           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   12    63
+           2   372           End                                                                      00530014   12    64
+           2   373                                                                                    00540014   12    65
+           1   374        Otherwise Do                                                                00550024   12    66
+       1   2   375           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   12    67
+       1   2   376                                                                                    00570014   12    68
+       1   2   377           If symbol("RC") = "VAR",                                                 00580014   12    69
+       1   2   378           Then Do                                                                  00590024   12    70
+   1   2   2   379              Say $ModN left("Return Code",pad,pc) RC                               00600024   12    71
+   1   1   2   380              End                                                                   00610016   12    72
+           2   381           End                                                                      00620014   12    73
+               382        End /* select */                                                            00630014   12    74
+               383                                                                                    00640007   12    75
+               384     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   12    76
+               385     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   12    77
+               386     Return 16                                                                      00670014   12    78
+               387                                                                                    00680014   12    79
+               388   /* End of  AO$ERROR                                                */            00690011   12    80
+               389                                                                                    00050007        233
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   10
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ACTIVE                         EXT RTN   289(f)
+ ARG                            BUILT-IN   77(f)  79(f)  80(f)
+ CONDITION                      BUILT-IN  323(f) 324(f) 325(f)
+ COPIES                         BUILT-IN   48(f)
+ DATABEINGBUFFERED              LABEL     100(c) 257(d)
+ DATALOST                       LABEL     103(c) 272(d)
+ DATE                           BUILT-IN  193(f) 225(f) 316(f)
+ DISPLAYSMFANDDUMP              LABEL     203(c) 253(c) 261(c) 276(d)
+ ENTERDUMP                      LABEL     101(c) 102(c) 230(d)
+ ENTERDUMPSYS1MANX              LABEL      98(c)  99(c) 213(d)
+ ERRORTEXT                      BUILT-IN  366(f)
+ GLBVGET                        EXT RTN    91(c)  94(f) 237(f) 239(f)
+ HANDLEEXCEPTION                LABEL      10(S)  14(S)  18(S)  22(S) 314(d)
+ LASTAVAILABLEDATASET           LABEL     104(c) 249(d)
+ LEFT                           BUILT-IN   37(f)  45(f)  46(f)  53(f)  73(f) 341(f) 342(f) 343(f) 344(f) 345(f) 346(f)
+                                          347(f) 348(f) 354(f) 355(f) 360(f) 365(f) 366(f) 371(f) 375(f) 379(f)
+ MIN                            BUILT-IN  298(f)
+ OVERLAY                        BUILT-IN   52(f)
+ POS                            BUILT-IN   51(f) 335(f)
+ REDIRECT                       EXT RTN   290(f)
+ RXIPA                          EXT RTN   296(f)
+ SETSWITCHDATE                  LABEL     220(c) 224(d) 245(c)
+ SHARVGET                       EXT RTN    42(f)  43(f) 192(f)
+ SHARVPUT                       EXT RTN   226(f)
+ SOURCELINE                     BUILT-IN   50(f) 327(f) 334(f)
+ SPACE                          BUILT-IN   80(f)  89(f)
+ STRIP                          BUILT-IN   37(f)  73(f) 327(f)
+ SUBWORD                        BUILT-IN   52(f) 336(f)
+ SYMBOL                         BUILT-IN   44(f) 377(f)
+ TIME                           BUILT-IN  316(f)
+ TRACE                          BUILT-IN   59(f) 317(f) 384(f)
+ TRANSLATE                      BUILT-IN   45(f)  46(f) 316(f)
+ USEDBUFFERSPACE                LABEL     105(c) 265(d)
+ VALUE                          BUILT-IN   45(f) 240(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    78     88    191    202    322   
+ ' '                            LIT STR    52     52   
+ '  '                           LIT STR   316   
+ ' ON'                          LIT STR   218   
+ '.'                            LIT STR    88    331   
+ '.TraceOpt'                    LIT STR    43     44     45   
+ '++ '                          LIT STR   319   
+ '*'                            LIT STR   290   
+ '*)'                           LIT STR   114    199   
+ '-'                            LIT STR    48    300   
+ '---- Start of'                LIT STR    57   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   11
+ Item                           Attribute Line References
+  
+ '/*%Copyright'                 LIT STR    51    335   
+ ','                            LIT STR   243    366   
+ ',D SMF'' RESP'                LIT STR   291   
+ ',S SMFDUMP,MAN='              LIT STR   219    244    302   
+ ',SET SMF='                    LIT STR   296   
+ ':'                            LIT STR   319   
+ 'õ'                            LIT STR    37     73   
+ ''''                           LIT STR   219    244    296    302   
+ ''')'                          LIT STR   121    130    138    147    156    164    172    180   
+ 'c'                            LIT STR   323   
+ 'd'                            LIT STR   324   
+ 'line.'                        LIT STR   290   
+ 's'                            LIT STR   325   
+ 't'                            LIT STR   327   
+ 'ACTION(''EX '                 LIT STR   121    130    138    147    156    164    172    180   
+ 'ACTION(''OPER ''''I SMF'''''' LIT STR   187   
+ )'                             
+ 'AFHOST'                       LIT STR    40   
+ 'AOM.Exec.'                    LIT STR    43     44     45   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    42   
+ 'AOREPID'                      LIT STR    94   
+ 'AOSID'                        LIT STR    91   
+ 'AOTEXT'                       LIT STR    91   
+ 'AOTTYPE'                      LIT STR    91   
+ 'AOTXT'                        LIT STR   239    240   
+ 'AOTXT#'                       LIT STR   237   
+ 'Check method'                 LIT STR   343   
+ 'CKPT'                         LIT STR   226   
+ 'CMD'                          LIT STR   110   
+ 'Description'                  LIT STR   375   
+ 'DSN='                         LIT STR   243   
+ 'DUMP REQUIRED'                LIT STR   301   
+ 'Error text'                   LIT STR   365   
+ 'Exception condition detected. LIT STR   343   
+ '                              
+ 'Exception state'              LIT STR   345   
+ 'Exception type'               LIT STR   344   
+ 'ENABLE'                       LIT STR   123    132    140    149    158    166    174    182    189   
+ 'ERROR'                        LIT STR   351    385   
+ 'Failed cmd'                   LIT STR   354   
+ 'FAILURE'                      LIT STR   352   
+ 'FUNCTION'                     LIT STR   385   
+ 'Halt reqst'                   LIT STR   360   
+ 'HALT'                         LIT STR   358   
+ 'Invocation Mode'              LIT STR   342   
+ 'IEE351I'                      LIT STR    97   
+ 'IEE351I)'                     LIT STR   119   
+ 'IEE362)'                      LIT STR   128   
+ 'IEE362A'                      LIT STR    98   
+ 'IEE362I'                      LIT STR    99   
+ 'IEE366I'                      LIT STR   100    295   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   12
+ Item                           Attribute Line References
+  
+ 'IEE366I)'                     LIT STR   136    288    305   
+ 'IEE391A'                      LIT STR   101   
+ 'IEE391A)'                     LIT STR   145   
+ 'IEE392I'                      LIT STR   102   
+ 'IEE392I)'                     LIT STR   154   
+ 'IEE974I'                      LIT STR   298   
+ 'IEE979W'                      LIT STR   103   
+ 'IEE979W)'                     LIT STR   162   
+ 'IEE985A'                      LIT STR   104   
+ 'IEE985A)'                     LIT STR   170   
+ 'IEE986E'                      LIT STR   105   
+ 'IEE986E)'                     LIT STR   178   
+ 'INTERVAL(24:00:00)'           LIT STR   186   
+ 'ISMF)'                        LIT STR   184   
+ 'JES3'                         LIT STR   289   
+ 'L'                            LIT STR   316   
+ 'LOG'                          LIT STR   122    131    139    148    157    165    173    181    188   
+ 'NOVALUE'                      LIT STR   369   
+ 'O'                            LIT STR    47    317   
+ 'Off'                          LIT STR    41   
+ 'OPER ''I SMF'''               LIT STR   194   
+ 'OPER ''RO '                   LIT STR   219    244    291    296    302   
+ 'Return Code'                  LIT STR   355    379   
+ 'RC'                           LIT STR   377   
+ 'REXX error'                   LIT STR   366   
+ 'RSV.SMF.'                     LIT STR   192    226   
+ 'S'                            LIT STR   193    225    316   
+ 'Source'                       LIT STR   348   
+ 'Source line #'                LIT STR   347   
+ 'SMF'                          LIT STR   296   
+ 'SMF ENTER DUMP FOR SYS1.MAN'  LIT STR   218   
+ 'START'                        LIT STR   113   
+ 'STOP'                         LIT STR   198   
+ 'SYNTAX'                       LIT STR   363   
+ 'SYSTEM'                       LIT STR    42     43    192    226   
+ 'Time of Error'                LIT STR   346   
+ 'TOD'                          LIT STR   111   
+ 'TOD(24:00:00)'                LIT STR   185   
+ 'TRAP ADD('                    LIT STR   119    128    136    145    154    162    170    178    184   
+ 'TRAP DEL('                    LIT STR   114    199   
+ 'TRAP DISABLE('                LIT STR   288   
+ 'TRAP ENABLE('                 LIT STR   305   
+ 'Variable'                     LIT STR   371   
+ 'Version'                      LIT STR    51    335    341   
+ 'VAR'                          LIT STR    44    377   
+ 'VOLSER'                       LIT STR   243   
+ 'WTO'                          LIT STR    93   
+ 'WTO(''IEE351I *'')'           LIT STR   120   
+ 'WTO(''IEE362? *'')'           LIT STR   129   
+ 'WTO(''IEE366I *'')'           LIT STR   137   
+ 'WTO(''IEE391A *'')'           LIT STR   146   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   13
+ Item                           Attribute Line References
+  
+ 'WTO(''IEE392I *'')'           LIT STR   155   
+ 'WTO(''IEE979W *'')'           LIT STR   163   
+ 'WTO(''IEE985A *'')'           LIT STR   171   
+ 'WTO(''IEE986E *'')'           LIT STR   179   
+ 0                              NUMBER     51    292    298    335   
+ 1                              NUMBER     45     46     49     77     79    238    292    293   
+ '1234.56.78'                   LIT STR   316   
+ '12345678'                     LIT STR   316   
+ 16                             NUMBER     52    330    386   
+ 2                              NUMBER     52    238   
+ 3                              NUMBER    298    336    336   
+ 4                              NUMBER     52    333   
+ 5                              NUMBER     49    333   
+ 67                             NUMBER     48     53   
+ 8                              NUMBER     37     73   
+ 'FF'X                          HEX STR   328   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  321(d) 324    354    360    365    371    375   
+ $LINE                          SIMP VAR   50(s)  51     52    334(s) 335    336   
+ $LOCATION                      SIMPV+++  321(d) 326    347   
+ $MODE                          SIMP VAR  318(s) 342    385   
+ $MODN                          SIMP VAR  318(s) 319(s) 319    341    342    343    344    345    346    347    348   
+                                          354    355    360    365    366    371    375    379   
+ $SOURCE                        SIMPV+++  321(d) 327    348   
+ $STATE                         SIMPV+++  325    345   
+ $TIME                          SIMP VAR  316(s) 346   
+ $TR                            SIMP VAR   45(s)  46(s)  47     59   
+ $TRACEOPT                      SIMPV+++  317    384    384   
+ $TYPE                          SIMPV+++  321(d) 323    344    351    352    358    363    369   
+ $VERSION                       SIMP VAR   48(s)  52(s)  52     53(s)  53     57    336(s) 341   
+ ACTIVITY                       SIMP VAR   89(s) 113    198    202   
+ AOSID                          SIMPV+++  213(e) 219    230(e) 244    249(e) 257(e) 265(e) 272(e) 276(e) 291    296   
+                                          302   
+ AOTEXT                         SIMP VAR   94     95    213(e) 218    230(e) 240(s) 240    243    249(e) 257(e) 265(e)
+                                          272(e)
+ AOTTYPE                        SIMPV+++   93    110    111   
+ AOTXT#                         SIMPV+++  238   
+ ARG                            SIMP VAR   78(s)  80(s)  80     83(s)  86   
+ ARG1                           SIMP VAR   86(s)  89   
+ ARG2                           SIMP VAR   86(s)  88     88(s)  89   
+ ASIDNAME                       SIMPV+++   33     69   
+ BLKS                           SIMP VAR  300(s)
+ CMD                            SIMPV+++   32     68   
+ DD                             SIMPV+++   32     68   
+ DSN                            SIMP VAR   32     68    243(s) 244    300(s) 302   
+ ENV                            SIMPV+++   31     67   
+ EXEC                           SIMPV+++   31     34     41     43     44     45     46     57     67     70    121   
+                                          130    138    147    156    164    172    180   
+ FF                             SIMP VAR  328(s)
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   14
+ Item                           Attribute Line References
+  
+ GLOBALEXEC                     SIMPV+++   41     46   
+ HOSTCMD                        SIMPV+++   32     40     68   
+ I                              SIMP VAR   49(s)  50     79(s)  80    238(s) 239    240    333(s) 334   
+ L                              SIMP VAR  292(s) 293    294    298(s) 300   
+ MAN                            SIMP VAR  218(s) 219   
+ MLWTO                          SIMP VAR  237(s) 238   
+ MODE                           SIMPV+++   31     67   
+ MSGID                          SIMP VAR   94(s)  95(s)  97     98     99    100    101    102    103    104    105   
+                                          218(s) 243(s) 294(s) 295    298   
+ PAD                            SIMP VAR  330(s) 341    342    343    344    345    346    347    348    354    355   
+                                          360    365    366    371    375    379   
+ PC                             SIMP VAR  331(s) 341    342    343    344    345    346    347    348    354    355   
+                                          360    365    366    371    375    379   
+ RC                             SIMP VAR   42(s)  43(s)  59(s) 192(s) 226(s) 290(s) 355    366    366    379   
+ RESOURCE                       SIMPV+++   34     37     70     73   
+ RET                            SIMP VAR  239(s)
+ SER                            SIMP VAR  218(s) 243(s) 300(s)
+ SIGL                           SIMP VAR  326    327   
+ SMF                            SIMPV+++  191    193    225   
+ STATUS                         SIMP VAR  300(s) 301   
+ SWITCHDATE                     SIMPV+++  191    193    225   
+ TOKEN                          SIMPV+++   33     69   
+ TRACEOPT                       SIMPV+++   41     46   
+ TRAPID                         SIMPV+++   37     73    114    119    128    136    145    154    162    170    178   
+                                          184    199    288    305   
+ TYPE                           SIMP VAR  300(s)
+ USED                           SIMP VAR  300(s)
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      322(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  324(s) 354    360    365    371    375   
+   $CONDITION.$LOCATION         COMP VAR  326(s) 347   
+   $CONDITION.$SOURCE           COMP VAR  327(s) 348   
+   $CONDITION.$STATE            COMP VAR  325(s) 345   
+   $CONDITION.$TYPE             COMP VAR  323(s) 344    351    352    358    363    369   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  317(s) 384(s) 384   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   41(s)  46   
+ LINE.                          STEM     
+   LINE.L                       COMP VAR  294    300   
+   LINE.0                       COMP VAR  292    298   
+ RSV.                           STEM     
+   RSV.SMF.SWITCHDATE           COMP VAR  191(s) 193    225(s)
+ SRC.                           STEM      213(e) 230(e) 249(e) 257(e) 265(e) 272(e) 276(e)
+   SRC.ASIDNAME                 COMP VAR   33(s)  69(s)
+   SRC.CMD                      COMP VAR   32(s)  68(s)
+   SRC.DD                       COMP VAR   32(s)  68(s)
+   SRC.DSN                      COMP VAR   32(s)  68(s)
+   SRC.ENV                      COMP VAR   31(s)  67(s)
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   15
+ Item                           Attribute Line References
+  
+   SRC.EXEC                     COMP VAR   31(s)  34     43     44     45     57     67(s)  70    121    130    138   
+                                          147    156    164    172    180   
+   SRC.HOSTCMD                  COMP VAR   32(s)  40     68(s)
+   SRC.MODE                     COMP VAR   31(s)  67(s)
+   SRC.RESOURCE                 COMP VAR   34(s)  37     70(s)  73   
+   SRC.TOKEN                    COMP VAR   33(s)  69(s)
+   SRC.TRAPID                   COMP VAR   37(s)  73(s) 114    119    128    136    145    154    162    170    178   
+                                          184    199    288    305   
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   114            "TRAP DEL("Src.TrapId"*)"                                               00025413         38
+   1   2   2   119            "TRAP ADD("Src.TrapId"IEE351I)",                                        00025913         43
+   1   2   2   120             "WTO('IEE351I *')",                                                    00026007         44
+   1   2   2   121             "ACTION('EX "Src.Exec"')",                                             00026107         45
+   1   2   2   122             "LOG",                                                                 00026207         46
+   1   2   2   123             "ENABLE"                                                               00026307         47
+   1   2   2   128            "TRAP ADD("Src.TrapId"IEE362)",                                         00026813         52
+   1   2   2   129             "WTO('IEE362? *')",                                                    00026907         53
+   1   2   2   130             "ACTION('EX "Src.Exec"')",                                             00027007         54
+   1   2   2   131             "LOG",                                                                 00027107         55
+   1   2   2   132             "ENABLE"                                                               00027207         56
+   1   2   2   136            "TRAP ADD("Src.TrapId"IEE366I)",                                        00027613         60
+   1   2   2   137             "WTO('IEE366I *')",                                                    00027707         61
+   1   2   2   138             "ACTION('EX "Src.Exec"')",                                             00027807         62
+   1   2   2   139             "LOG",                                                                 00027907         63
+   1   2   2   140             "ENABLE"                                                               00028007         64
+   1   2   2   145            "TRAP ADD("Src.TrapId"IEE391A)",                                        00028513         69
+   1   2   2   146             "WTO('IEE391A *')",                                                    00028607         70
+   1   2   2   147             "ACTION('EX "Src.Exec"')",                                             00028707         71
+   1   2   2   148             "LOG",                                                                 00028807         72
+   1   2   2   149             "ENABLE"                                                               00028907         73
+   1   2   2   154            "TRAP ADD("Src.TrapId"IEE392I)",                                        00029513         78
+   1   2   2   155             "WTO('IEE392I *')",                                                    00029607         79
+   1   2   2   156             "ACTION('EX "Src.Exec"')",                                             00029707         80
+   1   2   2   157             "LOG",                                                                 00029807         81
+   1   2   2   158             "ENABLE"                                                               00029907         82
+   1   2   2   162            "TRAP ADD("Src.TrapId"IEE979W)",                                        00030413         86
+   1   2   2   163             "WTO('IEE979W *')",                                                    00030507         87
+   1   2   2   164             "ACTION('EX "Src.Exec"')",                                             00030607         88
+   1   2   2   165             "LOG",                                                                 00030707         89
+   1   2   2   166             "ENABLE"                                                               00030807         90
+   1   2   2   170            "TRAP ADD("Src.TrapId"IEE985A)",                                        00031213         94
+   1   2   2   171             "WTO('IEE985A *')",                                                    00031307         95
+   1   2   2   172             "ACTION('EX "Src.Exec"')",                                             00031407         96
+   1   2   2   173             "LOG",                                                                 00031507         97
+   1   2   2   174             "ENABLE"                                                               00031607         98
+   1   2   2   178            "TRAP ADD("Src.TrapId"IEE986E)",                                        00032013        102
+   1   2   2   179             "WTO('IEE986E *')",                                                    00032107        103
+   1   2   2   180             "ACTION('EX "Src.Exec"')",                                             00032207        104
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   16
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   181             "LOG",                                                                 00032307        105
+   1   2   2   182             "ENABLE"                                                               00032407        106
+   1   2   2   184            "TRAP ADD("Src.TrapId"ISMF)",                                           00032613        108
+   1   2   2   185             "TOD(24:00:00)",                                                       00032707        109
+   1   2   2   186             "INTERVAL(24:00:00)",                                                  00032807        110
+   1   2   2   187             "ACTION('OPER ''I SMF''')",                                            00032907        111
+   1   2   2   188             "LOG",                                                                 00033007        112
+   1   2   2   189             "ENABLE"                                                               00033107        113
+   2   3   2   194               "OPER 'I SMF'"                                                       00033611        118
+   1   2   2   199            "TRAP DEL("Src.TrapId"*)"                                               00034113        123
+               219      "OPER 'RO "aosid",S SMFDUMP,MAN="man"'"                                       00036108        143
+               244      "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"                                       00038610        168
+               288     "TRAP DISABLE("Src.TrapId"IEE366I)"                                            00043617        212
+   1   1       291         "OPER 'RO "aosid",D SMF' RESP"                                             00044016        215
+   3   4       296                  "OPER 'RO "aosid",SET SMF="RxIPA('SMF')"'"                        00044516        220
+   2   2       302               "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"                              00045116        226
+               305     "TRAP ENABLE("Src.TrapId"IEE366I)"                                             00045417        229
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+                91   Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'                                        00014014         15
+                          !
+   1   1        94      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .                         00017014         18
+                           !
+   1   1   1    98         When msgid = 'IEE362A' Then Call EnterDumpSYS1MANx                         00020114         22
+                                                            !
+   1   1   1    99         When msgid = 'IEE362I' Then Call EnterDumpSYS1MANx                         00020214         23
+                                                            !
+   1   1   1   100         When msgid = 'IEE366I' Then Call DataBeingBuffered                         00020314         24
+                                                            !
+   1   1   1   101         When msgid = 'IEE391A' Then Call EnterDump                                 00020414         25
+                                                            !
+   1   1   1   102         When msgid = 'IEE392I' Then Call EnterDump                                 00020514         26
+                                                            !
+   1   1   1   103         When msgid = 'IEE979W' Then Call DataLost                                  00020614         27
+                                                            !
+   1   1   1   104         When msgid = 'IEE985A' Then Call LastAvailableDataSet                      00020714         28
+                                                            !
+   1   1   1   105         When msgid = 'IEE986E' Then Call UsedBufferSpace                           00020814         29
+                                                            !
+   1   2   2   114            "TRAP DEL("Src.TrapId"*)"                                               00025413         38
+                              !
+   1   2   2   119            "TRAP ADD("Src.TrapId"IEE351I)",                                        00025913         43
+                              !
+   1   2   2   128            "TRAP ADD("Src.TrapId"IEE362)",                                         00026813         52
+                              !
+   1   2   2   136            "TRAP ADD("Src.TrapId"IEE366I)",                                        00027613         60
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   17
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                              !
+   1   2   2   145            "TRAP ADD("Src.TrapId"IEE391A)",                                        00028513         69
+                              !
+   1   2   2   154            "TRAP ADD("Src.TrapId"IEE392I)",                                        00029513         78
+                              !
+   1   2   2   162            "TRAP ADD("Src.TrapId"IEE979W)",                                        00030413         86
+                              !
+   1   2   2   170            "TRAP ADD("Src.TrapId"IEE985A)",                                        00031213         94
+                              !
+   1   2   2   178            "TRAP ADD("Src.TrapId"IEE986E)",                                        00032013        102
+                              !
+   1   2   2   184            "TRAP ADD("Src.TrapId"ISMF)",                                           00032613        108
+                              !
+   1   2   2   192            RC = SHARVGET("SYSTEM","RSV.SMF.")                                      00033414        116
+                                   !
+   2   3   2   194               "OPER 'I SMF'"                                                       00033611        118
+                                 !
+   1   2   2   199            "TRAP DEL("Src.TrapId"*)"                                               00034113        123
+                              !
+   1   2   2   203            Call DisplaySMFandDump                                                  00034514        127
+                                   !
+               213   EnterDumpSYS1MANx: Procedure Expose Src. aotext aosid                            00035519        137
+                     !
+               219      "OPER 'RO "aosid",S SMFDUMP,MAN="man"'"                                       00036108        143
+                        !
+               220      Call SetSwitchDate                                                            00036214        144
+                             !
+               224   SetSwitchDate: Procedure                                                         00036614        148
+                     !
+               226      RC = SHARVPUT("SYSTEM","RSV.SMF.","CKPT")                                     00036814        150
+                             !
+               230   EnterDump: Procedure Expose Src. aotext aosid                                    00037219        154
+                     !
+               237      mlwto = GLBVGET('AOTXT#')                                                     00037910        161
+                                !
+   1   1       239         ret = GLBVGET('AOTXT'i)                                                    00038110        163
+                                 !
+               244      "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"                                       00038610        168
+                        !
+               245      Call SetSwitchDate                                                            00038714        169
+                             !
+               249   LastAvailableDataSet: Procedure Expose Src. aotext aosid                         00039119        173
+                     !
+               253      Call DisplaySMFandDump                                                        00039514        177
+                             !
+               257   DataBeingBuffered: Procedure Expose Src. aotext aosid                            00039919        181
+                     !
+               261      Call DisplaySMFandDump                                                        00040814        185
+                             !
+               265   UsedBufferSpace: Procedure Expose Src. aotext aosid                              00041319        189
+                     !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   18
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               272   DataLost: Procedure Expose Src. aotext aosid                                     00042019        196
+                     !
+               276   DisplaySMFandDump: Procedure Expose Src. aosid                                   00042419        200
+                     !
+               288     "TRAP DISABLE("Src.TrapId"IEE366I)"                                            00043617        212
+                       !
+               289      If active('JES3') Then Do                                                     00043816        213
+                           !
+   1   1       290         RC = REDIRECT("line.", "*")                                                00043916        214
+                                !
+   1   1       291         "OPER 'RO "aosid",D SMF' RESP"                                             00044016        215
+                           !
+   3   4       296                  "OPER 'RO "aosid",SET SMF="RxIPA('SMF')"'"                        00044516        220
+                                    !
+                                                               !
+   2   2       302               "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"                              00045116        226
+                                 !
+               305     "TRAP ENABLE("Src.TrapId"IEE366I)"                                             00045417        229
+                       !
+               314   HandleException:                                                                 00060007   12     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(AUTOSMF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 22:19:31       Date: 2008-03-11                    Page:   19
+                                                                                                                         
+  
+ REXX Lines  389
+  
+ Size of compiled program in bytes  34144
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  22:19:31

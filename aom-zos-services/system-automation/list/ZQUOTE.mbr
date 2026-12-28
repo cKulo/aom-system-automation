@@ -1,0 +1,224 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(ZQUOTE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:49       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(ZQUOTE))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(ZQUOTE))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(ZQUOTE))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(ZQUOTE))                   RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(ZQUOTE))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(ZQUOTE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:49       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003000          3
+                 4   /*                                                                               00004000          4
+                 5                                                                                    00005000          5
+                 6      ZQUOTE:                                                                       00006000          6
+                 7                                                                                    00006100          7
+                 8      Use two consecutive single quotation marks ('') to represent                  00006201          8
+                 9      a ' character within a string delimited by single quotation marks.            00006301          9
+                10                                                                                    00006500         10
+                11      Input:                                                                        00006600         11
+                12        arg1      any string                                                        00006701         12
+                13                                                                                    00006800         13
+                14      Output:                                                                       00006900         14
+                15                  string with doubled single quotation marks                        00007001         15
+                16                                                                                    00008000         16
+                17   */                                                                               00009000         17
+                18                                                                                    00009100         18
+                19   /*%INCLUDE AO$TRACE */                                                           00009200         19
+                20   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    1     1
+                21                         "Exec."execname".TraceOpt"                     */          00020000    1     2
+                22                                                                                    00030000    1     3
+                23   /*%INCLUDE AO$PARSE */                                                           00040000    1     4
+                24   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    2     1
+                25   parse source Src.Env Src.Mode Src.Exec,                                          00020000    2     2
+                26                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    2     3
+                27                Src.Asidname Src.Token                                              00040000    2     4
+                28   Src.Resource = Src.Exec                                                          00050002    2     5
+                29   /*%INCLUDE AO$TRPID */                                                           00051008    2     6
+                30   /*         AO$TRPID - Assign unique Trapid                           */          00010000    3     1
+                31   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    3     2
+                32   /* End of  AO$TRPID                                                  */          00070000    3     3
+                33   /* End of  AO$PARSE                                                  */          00070000    2     7
+                34   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    1     5
+   1   1        35      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    1     6
+   1   1        36      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+   1   1        37      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+   1   1        38      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    1     9
+   1   1        39      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    1    10
+   1   1        40      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    1    11
+   1   1        41      If $TR >< 'O' Then Do                                                         00170112    1    12
+   2   2        42         $Version = copies('-',67)                                                  00170217    1    13
+   2   2        43         Do i = 1 To 5                                                              00170312    1    14
+   2   3        44            $Line = sourceline(i)                                                   00170512    1    15
+   2   3        45            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    1    16
+   3   4        46               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    1    17
+   3   4        47               $Version = left($Version, 67)                                        00170817    1    18
+   3   4        48               Leave                                                                00170915    1    19
+   3   3        49               End                                                                  00171015    1    20
+   2   2        50            End                                                                     00171115    1    21
+   2   2        51         Say '---- Start of' Src.Exec $Version                                      00171215    1    22
+1===> Source Listing                              AOM.LIB.EXEC(ZQUOTE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:49       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   1        52         End                                                                        00171315    1    23
+   1   1        53      RC = trace($TR)                                                               00171415    1    24
+   1            54      End                                                                           00172006    1    25
+                55   /* End of  AO$TRACE                                                */            00180006    1    26
+                56                                                                                    00009300         20
+                57                                                                                    00009400         21
+                58   Parse arg String                                                                 00009503         22
+                59                                                                                    00009600         23
+                60   n = pos("'",String)                                                              00070003         24
+                61                                                                                    00071001         25
+                62   Do While n > 0                                                                   00080003         26
+       1        63      String = insert("'",String,n)                                                 00090003         27
+       1        64      n = pos("'",String,n+2)                                                       00110003         28
+                65      End                                                                           00120003         29
+                66                                                                                    00121001         30
+                67   Return String                                                                    00130003         31
+1===> Cross Reference Listing                     AOM.LIB.EXEC(ZQUOTE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:49       Date: 2008-03-11                    Page:    4
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ COPIES                         BUILT-IN  42(f)
+ INSERT                         BUILT-IN  63(f)
+ LEFT                           BUILT-IN  31(f) 39(f) 40(f) 47(f)
+ OVERLAY                        BUILT-IN  46(f)
+ POS                            BUILT-IN  45(f) 60(f) 64(f)
+ SHARVGET                       EXT RTN   36(f) 37(f)
+ SOURCELINE                     BUILT-IN  44(f)
+ STRIP                          BUILT-IN  31(f)
+ SUBWORD                        BUILT-IN  46(f)
+ SYMBOL                         BUILT-IN  38(f)
+ TRACE                          BUILT-IN  53(f)
+ TRANSLATE                      BUILT-IN  39(f) 40(f)
+ VALUE                          BUILT-IN  39(f)
+  
+ ----- Constants -----
+  
+ ' '                            LIT STR   46    46   
+ '.TraceOpt'                    LIT STR   37    38    39   
+ '-'                            LIT STR   42   
+ '---- Start of'                LIT STR   51   
+ '/*%Copyright'                 LIT STR   45   
+ 'õ'                            LIT STR   31   
+ ''''                           LIT STR   60    63    64   
+ 'AFHOST'                       LIT STR   34   
+ 'AOM.Exec.'                    LIT STR   37    38    39   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR   36   
+ 'O'                            LIT STR   41   
+ 'Off'                          LIT STR   35   
+ 'SYSTEM'                       LIT STR   36    37   
+ 'Version'                      LIT STR   45   
+ 'VAR'                          LIT STR   38   
+ 0                              NUMBER    45    62   
+ 1                              NUMBER    39    40    43   
+ 16                             NUMBER    46   
+ 2                              NUMBER    46    64   
+ 4                              NUMBER    46   
+ 5                              NUMBER    43   
+ 67                             NUMBER    42    47   
+ 8                              NUMBER    31   
+  
+ ----- Simple Variables -----
+  
+ $LINE                          SIMP VAR  44(s) 45    46   
+ $TR                            SIMP VAR  39(s) 40(s) 41    53   
+ $VERSION                       SIMP VAR  42(s) 46(s) 46    47(s) 47    51   
+ ASIDNAME                       SIMPV+++  27   
+ CMD                            SIMPV+++  26   
+ DD                             SIMPV+++  26   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(ZQUOTE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:49       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+ DSN                            SIMPV+++  26   
+ ENV                            SIMPV+++  25   
+ EXEC                           SIMPV+++  25    28    35    37    38    39    40    51   
+ GLOBALEXEC                     SIMPV+++  35    40   
+ HOSTCMD                        SIMPV+++  26    34   
+ I                              SIMP VAR  43(s) 44   
+ MODE                           SIMPV+++  25   
+ N                              SIMP VAR  60(s) 62    63    64(s) 64   
+ RC                             SIMP VAR  36(s) 37(s) 53(s)
+ RESOURCE                       SIMPV+++  28    31   
+ STRING                         SIMP VAR  58(s) 60    63(s) 63    64    67   
+ TOKEN                          SIMPV+++  27   
+ TRACEOPT                       SIMPV+++  35    40   
+ TRAPID                         SIMPV+++  31   
+  
+ ----- Stems and Compound Variables -----
+  
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR  35(s) 40   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR  27(s)
+   SRC.CMD                      COMP VAR  26(s)
+   SRC.DD                       COMP VAR  26(s)
+   SRC.DSN                      COMP VAR  26(s)
+   SRC.ENV                      COMP VAR  25(s)
+   SRC.EXEC                     COMP VAR  25(s) 28    37    38    39    51   
+   SRC.HOSTCMD                  COMP VAR  26(s) 34   
+   SRC.MODE                     COMP VAR  25(s)
+   SRC.RESOURCE                 COMP VAR  28(s) 31   
+   SRC.TOKEN                    COMP VAR  27(s)
+   SRC.TRAPID                   COMP VAR  31(s)
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        36      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+                             !
+   1   1        37      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+                             !
+1===> Compilation Statistics                      AOM.LIB.EXEC(ZQUOTE)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:49       Date: 2008-03-11                    Page:    6
+                                                                                                                         
+  
+ REXX Lines  67
+  
+ Size of compiled program in bytes  8328
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:11:50

@@ -1,0 +1,26 @@
+/* REXX NOCOMMENT
+
+Update JCL SET variable
+
+   // SET CURRENT=2001051
+
+*/
+
+Parse Upper arg Variable
+
+'EXECIO * DISKR CONTROL (STEM control. FINIS'
+Do i = 1 To control.0
+   Parse Var control.i LinePrefix 'SET' VarName '=' VarValue LineSuffix
+   VarName = strip(VarName)
+   VarValue = strip(VarValue)
+   If VarName = Variable Then Do
+      VarValue = xdate('J',xdate('B',VarValue,'J')+1,'B')
+      maxdate = xdate('J')
+      If VarValue > maxdate Then VarValue = maxdate
+      control.i = LinePrefix'SET 'VarName'='VarValue LineSuffix
+      End
+   End
+
+'EXECIO * DISKW CONTROL (STEM control. FINIS'
+
+Return

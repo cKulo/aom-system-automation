@@ -1,0 +1,971 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOTTYPE'
+Call SYSVGET 'AOSYSID'
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+      When activity = 'START' Then Do
+         RC = SHARVDEL("SYSTEM","RSV."Src.Exec".")
+         "TRAP DEL("Src.TrapId"*)"
+
+         "TRAP ADD("Src.TrapId"AOM000A)",
+          "WTO('!AOM000A *')",
+          "ACTION('EX "Src.Exec" ''EXEC''')",
+          "LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"AOM000I)",
+          "WTO('!AOM000I *')",
+          "SUP ENA NORETAIN NOLOG NOHCOPY"
+         End
+
+      When activity = 'STOP' Then Do
+         RC = SHARVDEL("SYSTEM","RSV."Src.Exec".")
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      When activity = 'CLEANUP MATCH' Then Do
+         Call CleanupMatch arg3
+         End
+
+      Otherwise
+      Call INFO "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+
+If AOTTYPE = 'COM' Then Do
+
+   Call GLBVGET 'AOCLNTID', 'AOMATNUM'
+   Parse Upper Var Arg arg1 arg2 Data
+
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+
+      When activity = 'EXEC RCFCMD' Then Do
+         Parse Var Data dlm 2 JobName (dlm),
+                              JobId   (dlm),
+                              Command (dlm),
+                              Timeout (dlm),
+                              Seconds (dlm),
+                              Default (dlm)
+
+         LinkId = "SYSID("AOCLNTID")"
+         COMReply = ""
+
+         Call SetupMatch AOMATNUM
+         Call PerformRCFCMD Command,,
+                            AOSYSID,,
+                            Timeout,,
+                            Seconds,,
+                            Default
+
+         "TRAP DEL("Src.TrapId!!AOMATNUM"*)"
+         RC = SHARVDEL("SYSTEM","RSV."Src.Exec"."AOMATNUM".")
+
+         RC = COMSDRCV(, COMReply, 'DATARPLY')
+         End
+
+      Otherwise
+      Reply = "Exec" Src.Exec "does not support activity" activity
+      RC = COMSDRCV(, Reply, 'DATARPLY')
+      End
+   End
+
+
+If AOTTYPE = 'WTO' Then Do
+
+   Call GLBVGET 'AOSID', 'AOTEXT', 'AOMATNUM', 'AOWTONO'
+   Call GLBVGET 'AOJNAME', 'AOJOBID', 'AOJTYPE', 'AOASID'
+
+   LinkId = ""
+   JobName = AOJNAME
+   JobId = AOJOBID
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   mlwto = GLBVGET('AOTXT#')
+   If mlwto = 1 Then Do i = 2 To AOTXT#
+      Call 'GLBVGET' 'AOTXT'i, 'NOTRUNC'
+      say value('AOTXT'i)
+      AOTEXT = AOTEXT !! value('AOTXT'i)
+      End
+   Else Do
+      /* Ignore WTO if not multi line WTO !! */
+      Return
+      End
+
+   Select
+      When activity = 'EXEC' Then Do
+         Call ParseCommand
+         Call SetupMatch AOMATNUM
+         Call PerformRequest
+         "TRAP DEL("Src.TrapId!!AOMATNUM"*)"
+         RC = SHARVDEL("SYSTEM","RSV."Src.Exec"."AOMATNUM".")
+         End
+
+      When activity = 'WTO MATCH' Then Do
+         Call AddWTONum arg3
+         End
+
+      When activity = 'CLEANUP MATCH' Then Do
+         Call CleanupMatch arg3
+         End
+
+      Otherwise
+      Call INFO "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+Return
+
+
+SetupMatch:
+
+   Parse Arg MatchId
+
+   RC = SHARVDEL("SYSTEM","RSV."Src.Exec"."MatchId".")
+   "TRAP DEL("Src.TrapId !! MatchId"õ*)"
+
+   "TRAP ADD("Src.TrapId !! MatchId"õWTO)",
+    "WTO('!AOM001? *')",
+    "ACTION('EX "Src.Exec" ''WTO MATCH "MatchId"''')",
+    "DESC(2)",
+    "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID)",
+    "LOG",
+    "ENABLE"
+
+   "TRAP ADD("Src.TrapId !! MatchId"õWTOR)",
+    "WTO('## !AOM001? * "JobName JobId" *')",
+    "ACTION('EX "Src.Exec" ''WTO MATCH "MatchId"''')",
+    "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID)",
+    "LOG",
+    "ENABLE"
+
+   If AOTTYPE = 'WTO' Then Do
+      "TRAP ADD("Src.TrapId !! MatchId"õIEF404I)",
+       "WTO('IEF404I *')",
+       "ACTION('EX "Src.Exec" ''CLEANUP MATCH "MatchId"''')",
+       "ASID("AOASID")",
+       "JOBNAME("AOJNAME")",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId !! MatchId"õIEF450I)",
+       "WTO('IEF450I *')",
+       "ACTION('EX "Src.Exec" ''CLEANUP MATCH "MatchId"''')",
+       "ASID("AOASID")",
+       "JOBNAME("AOJNAME")",
+       "LOG",
+       "ENABLE"
+      End
+
+   Return
+
+
+CleanupMatch:
+
+   Parse Arg MatchId
+
+   "AF CANCEL("MatchId")"
+   "TRAP DEL("Src.TrapId!!MatchId"õ*)"
+   SrcExec = Src.Exec
+   RC = SHARVGET("SYSTEM","RSV."Src.Exec"."MatchId".WTONO")
+   If RC = 0 Then Do i = 1 to words(RSV.SrcExec.MatchId.WTONO)
+      "DOM" word(RSV.SrcExec.MatchId.WTONO,i)
+      End
+
+   RC = SHARVDEL("SYSTEM","RSV."Src.Exec"."MatchId".")
+   Return
+
+
+AddWTONum:
+
+   Parse Arg MatchId
+
+   SrcExec = Src.Exec
+   RSV.SrcExec.MatchId.WTONO = ''
+
+   RC = enqueue('AFOPER', SrcExec!!MatchId, 'STEP', 'EXCL', 'WAIT')
+   RC = SHARVGET("SYSTEM","RSV."Src.Exec"."MatchId".WTONO")
+   RSV.SrcExec.MatchId.WTONO = RSV.SrcExec.MatchId.WTONO AOWTONO
+   RC = SHARVPUT("SYSTEM","RSV."Src.Exec"."MatchId".WTONO")
+   RC = dequeue('AFOPER', SrcExec!!MatchId, 'STEP')
+
+   Return
+
+
+ParseCommand:
+
+/*
+     !AOM000A TYPE(RCFCMD) ENVIRONMENT(SY1)
+              CMD('RCF STOP DSNC') TIMEOUT(600) PROMPT(60 W)
+*/
+   Number   = "0123456789"
+   RemoteId = ""
+
+   CmdBuf = subword(AOTEXT,2)
+   Parse Var CmdBuf p "TYPE(" Type ")" s
+   CmdBuf = p s
+   Parse Var CmdBuf p "ENVIRONMENT(" Environment ")" s
+   CmdBuf = p s
+   Parse Var CmdBuf p "CMD('" Command "')" s
+   CmdBuf = p s
+   Parse Var CmdBuf p "TIMEOUT(" Timeout ")" s
+   CmdBuf = p s
+   Parse Var CmdBuf p "PROMPT(" Seconds Default")" s
+   CmdBuf = p s
+   Parse Var CmdBuf p "LIST(" List")" s
+   CmdBuf = p s
+   Parse Var CmdBuf p "SUPPRESS(" Suppress")" s
+   CmdBuf = p s
+
+   Select
+      When List = '' Then List = 'INFO'
+      When List = 'INFO' Then Nop
+      When List = 'ERROR' Then Nop
+      Otherwise
+      Call ModifyAbend JobName, 999,,
+           'Invalid LIST value'
+      Return
+      End
+
+   Select
+      When Suppress = '' Then Suppress = 'Y'
+      When Suppress = 'Y' Then Nop
+      When Suppress = 'N' Then Nop
+      Otherwise
+      Call ModifyAbend JobName, 999,,
+           'Invalid SUPPRESS value'
+      Return
+      End
+
+   If Command = '' Then Do
+      Call ModifyAbend JobName, 999,,
+           'Missing CMD'
+      End
+
+   If Timeout = '' Then Timeout = 60
+   If verify(Timeout, Number) > 0 Then Do
+      Call ModifyAbend JobName, 999,,
+           'Syntax Error, invalid TIMEOUT Value:' Timeout
+      Return
+      End
+   If Timeout > 1800 Then Do
+      Call ModifyAbend JobName, 999,,
+           'Invalid TIMEOUT value: range exceeded'
+      Return
+      End
+
+   If Seconds = '' Then Seconds = 0
+   Else Do
+      If verify(Seconds, Number) > 0 Then Do
+         Call ModifyAbend JobName, 999,,
+              'Syntax Error, invalid PROMPT value:' Seconds
+         Return
+         End
+      If Seconds < 5 ! ,
+         Seconds > 3600 ,
+      Then Do
+         Call ModifyAbend JobName, 999,,
+              'Invalid PROMPT value: range exceeded'
+         Return
+         End
+      End
+   If Default = '' Then Default = 'Y'
+
+   Return
+
+
+PerformRequest:
+
+   Select
+      When Type = '' Then Do
+         Call ModifyAbend JobName, 999,,
+              'Missing TYPE'
+         Return
+         End
+
+      When Type = 'RCFCMD' Then Do
+         Call PerformRCFCMD Command,,
+                            Environment,,
+                            Timeout,,
+                            Seconds,,
+                            Default
+         End
+
+      When Type = 'CEMT' Then Do
+         If Environment = '' Then Do
+            Call ModifyAbend JobName, 999,,
+                 'Missing ENVIRONMENT'
+            Return
+            End
+         Call PerformCEMT Command,,
+                          Environment,,
+                          List,,
+                          Timeout,,
+                          Seconds
+         End
+
+      When Type = 'MVSCMD' Then Do
+         Call PerformMVSCMD Command,,
+                            Environment,,
+                            Timeout
+         End
+
+      Otherwise
+      Call ModifyAbend JobName, 999,,
+           'Invalid TYPE '
+      Return
+      End
+
+   Return
+
+
+PerformMVSCMD:
+
+   Signal off Error
+
+   Parse Arg Command, Environment, Timeout
+
+   Select
+      When Environment = '*' Then Environment = AOSYSID
+      When Environment = ''  Then Environment = AOSYSID
+      When Environment = AOSYSID Then Nop
+      Otherwise
+      RC = LNKCHECK(Environment)
+      Select
+         When RC = 0 Then NOP
+         When RC = 8 Then Do
+            RCode = RC
+            RText = 'Link' Environment 'is not active'
+            If Seconds > 0,
+               Then Call PromptOperator RCode, RText
+               Else Call ModifyStop JobName, RCode, RText
+            Return
+            End
+         Otherwise
+         Call ModifyAbend JobName, 999,,
+              'Invalid Environment' Environment '; LNKCKECK rc'RC
+         Return
+         End
+      End
+
+   RC = REDIRECT("line.", "*")
+   "OPER '"Command"' RESP TIMEOUT("Timeout") SYSID("Environment")"
+   If RC = 0 Then Do
+      Call ModifyEcho JobName, copies('-',80)
+      Do i = 1 to line.0 by 1
+         Call ModifyEcho JobName, line.i
+         End
+      Call ModifyEcho JobName, copies('-',80)
+      End
+   Else Do
+      Call ModifyAbend JobName, 999,,
+           'OPER Command failed, rc'RC
+      End
+   Call ModifyStop JobName, 0
+
+   Return
+
+
+PerformCEMT:
+
+   Parse Arg Command, Environment, List, Timeout, Seconds
+   Command = space(Command)
+
+
+   RCode = 4
+   RText = ''
+   RCsel = POVISEL(Environment, Environment)
+   If RCsel = 4 Then Do
+      "WAIT SECONDS(2)"
+      Call POVIEND
+      RCsel = POVISEL(Environment, Environment)
+      End
+   If RCsel = 0 Then Do
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HOME', Command
+      Call POVIKEY 'ENTER'
+
+      Do until More = 'N'
+         More = 'N'
+         Call 'GLBVGET' 'LINE#'
+         Do i = 1 To line#
+            Call 'GLBVGET' 'LINE'i, 'NOTRUNC'
+            line = value('LINE'i)
+   /*       Queue left(line,132)*/
+            If i >= 20 Then,
+               If Substr(line,1,2) = ' +' Then Do
+               More = 'Y'
+               MoreKey = 'PF11'
+               End
+            If i >= 21 Then Do
+               If Substr(line,1,5) = '   E ' Then Do
+                  Parse Var line ' E ' Resp
+                  RText = Resp
+                  Rcode = 8
+                  End
+               End
+            If i >= 21 Then Do
+               If Substr(line,1,12) = '   MESSAGES:' Then Do
+                  Parse Var line 'MESSAGES:' s 'SEVERE' e 'ERROR' .
+                  Rcode = 8
+                  More = 'Y'
+                  MoreKey = 'PF9'
+                  End
+               End
+            If i >= 23 Then Do
+               If Substr(line,1,12) = '   RESPONSE:' Then Do
+                  Parse Var line 'RESPONSE:' Resp 'TIME:' .
+                  If Resp >< '' Then Do
+                     RText = Resp
+                     If Resp = 'NORMAL' Then Rcode = 0
+                                        Else Rcode = 8
+                     End
+                  End
+               End
+            Queue line
+            End
+         If More = 'Y' Then Do
+            Call POVIKEY MoreKey
+            End
+         End
+
+      Call POVIKEY 'PF3'
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HERE','CESF LOGO'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"
+      Call POVIEND
+
+      if List = 'INFO',
+      ! (List = 'ERROR' & Rcode > 0) Then Do
+         Call ModifyEcho JobName, copies('-',80)
+         Do queued()
+            Pull line
+            Call ModifyEcho JobName, line
+            End
+         Call ModifyEcho JobName, copies('-',80)
+         End
+      End
+   Else Do
+      RCode = RCsel
+      RText = 'Error in POVISEL, RC='RCsel
+      End
+
+   If Rcode > 4 & Seconds > 0,
+      Then Call PromptOperator RCode, RText
+      Else Call ModifyStop JobName, RCode, RText
+
+   Return
+
+
+PerformRCFCMD:
+
+   Parse Arg Command, Environment, Timeout, Seconds, Default
+   Parse Upper Var Command . Activity Resource Qualifier .
+
+   Select
+      When Environment = '*' Then Environment = AOSYSID
+      When Environment = ''  Then Environment = AOSYSID
+      When Environment = 'SY1' Then Nop
+      When Environment = 'SY2' Then Nop
+      When Environment = 'SY3' Then Nop
+      When Environment = 'SY4' Then Nop
+      When Environment = 'SY5' Then Nop
+      Otherwise
+      Call ModifyAbend JobName, 999,,
+           'Invalid Environment' Environment
+      End
+
+   If AOTTYPE >< 'COM' Then Do
+      If Environment >< AOSID Then Do
+         RemoteId = AOSID"."AOMATNUM
+         VarPrefix = "RSV."Src.Exec"."RemoteId"."
+         CmdPrefix = "RO "Environment",AOM"
+         CmdBuffer = "EX "Src.Exec" 'EXEC RCFCMD",
+                     "/" !! JobName !! "/" !! ,
+                            JobId   !! "/" !! ,
+                            Command !! "/" !! ,
+                            Timeout !! "/" !! ,
+                            Seconds !! "/" !! ,
+                            Default !! "/'"
+         RC = LNKCHECK(Environment)
+         If RC = 0 Then Do
+            RC = COMSDRCV(Environment, CmdBuffer, 'EXEC', 256)
+            If RC = 0 Then Do
+               Parse Var COMDATA.1 COMReply COMData
+               Select
+                  When ComReply = 'PROMPT' Then Do
+                     Parse Var COMDATA RCode RText
+                     Call PromptOperator RCode, RText
+                     End
+                  When ComReply = 'STOP' Then Do
+                     Parse Var COMDATA RCode RText
+                     Call ModifyStop JobName, RCode, RText
+                     End
+                  When ComReply = 'ABEND' Then Do
+                     Parse Var COMDATA ACode AText
+                     Call ModifyAbend JobName, ACode, AText
+                     End
+                  Otherwise
+                  Call ModifyStop JobName, 0,,
+                       COMDATA.1
+                  End
+               End
+            Else Do
+               Call ModifyStop JobName, 16,,
+                    "COMSDRCV Error, RC="RC
+               End
+            End
+         Else Do
+            Call ModifyStop JobName, 16,,
+                 "Link" Environment "not Ready !!"
+            End
+         Exit
+         End
+      End
+
+/* TrapIdPrefix = Src.TrapId !! AOJTYPE !! AOJNAME !! AOJOBID
+   "TRAP DEL("TrapIdPrefix"*)"
+
+   "TRAP ADD("TrapidPrefixJOBID"AOM000A)",
+    "WTO('!AOM000A *')",
+    "ACTION('EX "Src.Exec"')",
+    "LOG",
+    "ENABLE" */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+
+   Select
+      When Activity = 'START' Then Do
+         Msg.Success = AOM.Wto.MsgPrefix'403I RCFEVENT' Resource
+         Msg.Failure = AOM.Wto.MsgPrefix'403E RCFEVENT' Resource
+         End
+      When Activity = 'STOP' Then Do
+         Msg.Success = AOM.Wto.MsgPrefix'404I RCFEVENT' Resource
+         Msg.Failure = AOM.Wto.MsgPrefix'404E RCFEVENT' Resource
+         End
+      Otherwise Do
+         RC = REDIRECT("line.", "*")
+         "OPER '"Command"' RESP "
+         Do i = 1 to line.0
+            Call ModifyEcho JobName, line.i
+            End
+         Call ModifyStop JobName, 0
+         Return
+         End
+      End
+/* Msg.Error = 'KAO02017 Resource' Resource */
+/*
+KAO02013 Request STOP ignored. Resource T4 is unrecoverable and must be
+reset. (KAORRCFF)
+   KAO02013 Request EVENT ignored. Resource TEST is unrecoverable
+   and must be reset. (KAORREVF)
+   KAO09010 Requested resource TEST1 not found.
+   KAO02017 Resource LLA already in START state. Event cancelled.
+     (KAORRRSF)
+*/
+   Msg.2017  = AOM.Wto.MsgPrefix'2017 Resource' Resource
+/* KAO02017  = 'KAO02017 Resource' Resource */
+   KAO02017  = 'KAO02017 *' Resource
+   Msg.Error = AOM.Wto.MsgPrefix'000E'
+/* KAO02013  = 'KAO02013 * Resource' Resource */
+   KAO02013  = 'KAO02013 *' Resource
+/* KAO09010  = 'KAO09010 Requested resource' Resource */
+   KAO09010  = 'KAO09010 *' Resource
+
+   Do Retry = 1 To 2
+      "WAIT WTO('"Msg.Success" *',",
+               "'"Msg.Failure" *',",
+               "'"KAO02017" *',",
+               "'"Msg.Error" *',",
+               "'"KAO02013" *',",
+               "'"KAO09010" *')",
+           "AFTER('OPER ''"Command"''')",
+           "SECONDS("Timeout")"
+
+      RC = GLBVGET('AOCASE')
+
+      Select
+         When AOCASE=1 Then Do
+            Call ModifyStop JobName, 0,,
+                 'Request completed successfully'
+            End
+         When AOCASE=2 Then Do
+            Text = 'RCF' Activity Resource 'failed.',
+                   'See AF/Operator log'
+            If Seconds > 0 Then Call PromptOperator 8, Text
+            Else Call ModifyStop JobName, 8, Text
+            End
+         When AOCASE=3 Then Do
+            Call ModifyStop JobName, 4,,
+                 'Resource already in' Activity 'state.',
+                 'Command cancelled'
+            End
+         When AOCASE=4 Then Do
+            Call ModifyStop JobName, 20,,
+                 'Error in REXX Exec 'Src.Exec
+            End
+         When AOCASE = 5 Then Do
+            Text = 'RCF' Activity Resource 'failed.',
+                   'Resource is unrecoverable'
+            If Retry = 1 Then Do
+               RC=GLBVGET('AOWTTEXT')
+               Parse Var AOWTTEXT . 'Resource' ResourceName .
+               "WAIT WTO('KAO01104 *')",
+                    "AFTER('OPER ''RCF RESET "ResourceName" YES''')",
+                    "SECONDS(30)"
+               RC = GLBVGET('AOCASE')
+               If AOCASE = 1 Then Iterate
+               End
+            If Seconds > 0 Then Call PromptOperator 8, Text
+            Else Call ModifyStop JobName, 8, Text
+            End
+         When AOCASE=6 Then Do
+            Text = 'RCF' Activity Resource 'failed.',
+                   'Resource not found'
+            If Seconds > 0 Then Call PromptOperator 8, Text
+            Else Call ModifyStop JobName, 8, Text
+            End
+         When AOCASE=11 Then Do   /* time out */
+            Text = 'RCF' Activity Resource 'has timed out'
+            If Seconds > 0 Then Call PromptOperator 12, Text
+            Else Call ModifyStop JobName, 12, Text
+            End
+         Otherwise
+         Call ModifyAbend JobName, 999,,
+              'AOCASE' AOCASE 'not supported in REXX Exec'Src.Exec
+         End
+      Leave
+      End
+
+   Return
+
+
+ModifyEcho:
+
+   Parse Arg JobName, Text
+
+   if Text = '' & Suppress = 'Y' Then Return
+
+/* Text = ZQUOTE("'"Text"'") */
+   Text = ZQUOTE(Text)
+   ModifyCommand = strip(left("F "JobName",ECHO" Text,126))
+   "OPER '"ModifyCommand"' "LinkId
+   Return
+
+
+ModifyStop:
+
+   Parse Arg JobName, ReturnCode, Text
+
+   If AOTTYPE = 'COM' Then Do
+      COMReply = 'STOP' ReturnCode Text
+      Return
+      End
+
+   ModifyCommand = "F "JobName",STOP RC("ReturnCode")"
+   If Text >< '' Then Do
+      Text = ZQUOTE(strip(left(Text,126-length(ModifyCommand)-9)))
+      Text = "TEXT('"Text"')"
+      Text = ZQUOTE(Text)
+      ModifyCommand = ModifyCommand Text
+      End
+   "OPER '"ModifyCommand"' "LinkId
+   Return
+
+
+ModifyAbend:
+
+   Parse Arg JobName, AbendCode, Text
+
+   If AOTTYPE = 'COM' Then Do
+      COMReply = 'ABEND' AbendCode Text
+      Return
+      End
+
+   ModifyCommand = "F "JobName",ABEND CODE("AbendCode")"
+   If Text >< '' Then Do
+      Text = "TEXT('"strip(left(Text,126-length(ModifyCommand)-9))"')"
+      Text = ZQUOTE(Text)
+      ModifyCommand = ModifyCommand Text
+      End
+   "OPER '"ModifyCommand"' "LinkId
+   Return
+
+
+PromptOperator:
+
+   Parse Arg ReturnCode, Text.2
+
+   If AOTTYPE = 'COM' Then Do
+      COMReply = 'PROMPT' ReturnCode Text.2
+      Return
+      End
+
+   Text.1 = "Automation failed for job" JobName JobId
+   Text.3 = "Should Job" JobName JobId "fail? "
+   Text.W = Text.3 "(Yes/No)"
+   Text.3 = Text.3 "(Yes/No/Wait);   "Default" after "Seconds" secs"
+
+   Do i = 1 to 2
+      Text.i = ZQUOTE(Text.i)
+      Call ModifyEcho JobName, Text.i
+      "WTO '"ZQUOTE(Text.i)"'",
+           "MSGID(!AOM001E)",
+           "WTONO(WTONO)",
+           "ROUT(1)",
+           "DESC(2)"
+      Call GLBVGET 'WTONO'
+      WTONO.i = WTONO
+      End
+   Text.3 = ZQUOTE(Text.3)
+   Call ModifyEcho JobName, Text.3
+
+   WTOR.status = '?'
+   Do Until WTOR.status = 'ok'
+      "WTOR '"Text.3"'",
+            "MSGID(!AOM001A)",
+            "ROUT(1)",
+            "DESC(2)",
+            "REPLY(REPLY)",
+            "TIMEOUT("Seconds",'"Default"')"
+
+      Call GLBVGET 'REPLY'
+      Upper REPLY
+
+      REPLY = left(REPLY,1)
+      If Default = REPLY Then TEXT.4 = 'Operator request or timeout'
+                         Else TEXT.4 = 'Operator request'
+      Select
+         When REPLY = 'Y' Then Do
+            WTOR.status = 'ok'
+            Call ModifyStop JobName, 8, TEXT.4
+            End
+         When REPLY = 'N' Then Do
+            WTOR.status = 'ok'
+            Call ModifyStop JobName, 4, Text.4
+            End
+         When REPLY = 'W' Then Do
+            Call ModifyEcho JobName,,
+                 'Wait request received from operator'
+            Text.W = ZQUOTE(Text.W)
+            Call ModifyEcho JobName, Text.W
+            Do Until WTOR.status = 'ok'
+               "WTOR '"Text.W"'",
+                     "MSGID(!AOM001A)",
+                     "ROUT(1)",
+                     "DESC(2)",
+                     "REPLY(REPLY)"
+
+               Call GLBVGET 'REPLY'
+               Upper REPLY
+
+               REPLY = left(REPLY,1)
+               Select
+                  When REPLY = 'Y' Then Do
+                     WTOR.status = 'ok'
+                     Call ModifyStop JobName, 8, TEXT.4
+                     End
+                  When REPLY = 'N' Then Do
+                     WTOR.status = 'ok'
+                     Call ModifyStop JobName, 4, Text.4
+                     End
+                  Otherwise
+                  "WTO 'Invalid Reply'",
+                       "MSGID(!AOM000I)",
+                       "ROUT(1)"
+                  End
+               End
+            End
+         Otherwise
+         "WTO 'Invalid Reply'",
+              "MSGID(!AOM000I)",
+              "ROUT(1)"
+         End
+      End
+   Do i = 1 to 2
+      "DOM" WTONO.i
+      End
+
+   Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

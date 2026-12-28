@@ -1,0 +1,320 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.21  2004.12.14   18:41:23.128752 */
+/*
+   Uses AF/Remote Beeper Service to issue A1SMS, CallMe, ...
+   messages.
+
+   Arg1:   Requested User or Group
+
+   Arg2:   Requested Service
+
+   Arg3:   Message
+
+
+   Usage:    Call aom$beep 'KUL' 'A1SMS' msg
+             RC = aom$beep('KUL' 'CallMe' msg)
+
+   Returns: "Y" If beeper Call is sucessful or "N" If not.
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Var Arg ReqName ReqService ReqMsg
+
+RC = SHARVGET("SYSTEM","AOM.PhoneBook.PoolName")
+PoolName = AOM.PhoneBook.PoolName
+
+RC = SHARVGET(PoolName,"AOM.Beep.")
+RC = SHARVGET(PoolName,"AOM.User.")
+RC = SHARVGET(PoolName,"AOM.Group.")
+
+If ReqService = '.' Then iSrv = 0
+Else Do
+   iSrv = SearchList("AOM.Beep.Service.", "Name", ReqService)
+   If iSrv = 0 Then Do
+      Queue "Beep: Requested Service" ReqService "not available"
+      If Src.Mode = "COMMAND" Then Return
+                              Else Return "N"
+      End
+   End
+
+iGrp = SearchList("AOM.Group.", "Name", ReqName)
+If iGrp > 0 Then Do
+   BeepStatus = ""
+   Do iGrpUsr = 1 to AOM.Group.iGrp.User.0
+      Call BeepUser iGrpUsr, iSrv, ReqMsg
+      Queue "Beep: Page for group" AOM.Group.iGrp.Name,
+            "user" AOM.User.iGrpUsr.Name,
+            "has status" RESULT
+      BeepStatus = BeepStatus !! RESULT
+      End
+   End
+Else Do
+   iUsr = SearchList("AOM.User.", "NickName", ReqName)
+   If iUsr > 0 Then Do
+      Call BeepUser iUsr, iSrv, ReqMsg
+      Queue "Beep: Page for" ,
+            "user" AOM.User.iUsr.Name,
+            "has status" RESULT
+      BeepStatus = RESULT
+      End
+   Else Do
+      Queue "Beep: Page failed,",
+            ReqName "not found in List"
+      End
+   End
+
+If Src.Mode = "COMMAND" Then Do
+   /*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   Return
+   End
+
+If length(BeepStatus) > 1 Then Do
+   If verify(BeepStatus,"Y","M") = 0 Then BeepStatus = "N"
+                                     Else BeepStatus = "Y"
+   End
+
+Return BeepStatus
+
+
+BeepUser: Procedure Expose AOM. PoolName
+
+   Parse Arg iUsr, iReqSrv, ReqMsg
+   Do iUsrSrv = 1 to AOM.User.iUsr.Service.0
+      If iReqSrv = 0 Then Do
+         iSrv = SearchList("AOM.Beep.Service.",,
+                           "Name",,
+                            AOM.User.iUsr.Service.iUsrSrv.Name)
+         End
+      Else Do
+         iSrv = SearchList("AOM.User."iUsr".Service.",,
+                           "Name",,
+                            AOM.Beep.Service.iReqSrv.Name)
+         If iSrv = 0 Then Do
+            Queue "Beep: Service" AOM.Beep.Service.iReqSrv.Name,
+                  "is not available for user" AOM.User.iUsr.Name
+            Return "N"
+            End
+         iUsrSrv = AOM.User.iUsr.Service.0
+         End
+      If iSrv > 0 Then Do
+         RemoteExec = 'PAGEqPUT' AOM.Beep.Service.iSrv.Name
+         ReqTimeOut = 60
+         ReqNumber = AOM.User.iUsr.Service.iSrv.Number
+
+         ReqMsg = left(ReqMsg,min(length(ReqMsg),,
+                       114-length(RemoteExec)-length(ReqNumber)))
+
+         Data = "REXX "RemoteExec ReqTimeOut ReqNumber ReqMsg
+         RC = LNKCHECK('COM1')
+         IF RC = -4 Then Do
+            "LINK START LINKID('COM1')"
+            RC = LNKCHECK('COM1')
+            End
+         If RC = 0 Then Do
+            RC = COMSDRCV('COM1', Data, 'EXEC',128)
+            If RC = 0 ! RC = 4 Then Do
+               parse var COMDATA.1 RC Message
+               Queue "Beep: "ReqNumber ReqMsg
+               Queue "Beep: "Message" RC="RC
+               if RC = 0 then Return 'Y'
+                         else Return 'N'
+               End
+            Else Do
+               Queue 'Beep: No response received from remote EXEC'
+               Return 'N'
+               End
+            End
+         Else Do
+            Queue "Link COM1 is not active !"
+            Return "N"
+            End
+         End
+      Else Do
+         Queue "Beep: Service" AOM.User.iUsr.Service.1.Name,
+               "not found in AOM.Beep.Service list"
+         Return "N"
+         End
+      End
+
+   Return
+
+
+SearchList: Procedure expose PoolName
+   Parse Arg List, Key, String
+   RC = SHARVGET(PoolName,List)
+   Do i = 1 to value(List"0")
+      If value(List""i"."Key) = String Then Do
+         Return i
+         End
+      End
+   Return 0
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

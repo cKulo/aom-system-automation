@@ -1,0 +1,31 @@
+APPLID T4                                                               00010008
+IF LASTCC = 0 THEN DO                                                   00020008
+   WTOR 'TCICS4 will be stopped now, +                                  00030008
+         Enter YES or NO  (YES after 5 secs)' +                         00040011
+         TIMEOUT(5 YES) VALID(YES NO)                                   00050011
+   IF REPLY = YES THEN DO                                               00060008
+      DOM                                                               00070008
+      WTO 'Stopping now TCICS4 .......'                                 00080008
+      RSM 'RCF STOP TCICS4' TIMEOUT(300) PROMPT(120 W)                  00090008
+      IF LASTCC = 0 THEN DO                                             00100008
+         APPLID T4                                                      00110008
+         IF LASTCC = 4 THEN DO                                          00120008
+            RESETRC                                                     00130008
+            DOM                                                         00140008
+            WTO 'TCICS4 is stopped ......'                              00150008
+            END                                                         00160008
+         ELSE DO                                                        00161010
+            WTO 'TCICS4 failed to stop'                                 00162010
+            SMS 069908150815 'TCICS4 failed to stop'                    00163010
+            SET MAXCC = 8                                               00164010
+            EXIT                                                        00165010
+            END                                                         00166010
+         END                                                            00170008
+      END                                                               00180008
+   ELSE DO                                                              00190008
+      WTO 'TCICS4 was not stopped on operators request'                 00200008
+      SET MAXCC = 8                                                     00210008
+      END                                                               00220008
+   END                                                                  00230008
+ELSE WTO 'TCICS4 was already stopped'                                   00240008
+DOM DELAY(60)                                                           00250009

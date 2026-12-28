@@ -1,0 +1,229 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+
+   Build Traps for APPC
+
+*/
+
+GrpName   = "APPC"
+GrpStart  = "00:00:00"
+GrpStop   = "24:00:00"
+GrpSystem = "*"
+
+/*-INCLUDE AO$MCFB */
+/*         AO$MCFB  - MCF member header                              */
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+RC = SHARVGET("SYSTEM","MCF.Groups")
+If symbol("MCF.Groups") = "VAR" Then Do
+   End
+Else Do
+   "WTO 'MCF is not initialized, execution of message list",
+        Src.Exec "canceled.'"
+   End
+
+MbrName = Src.Exec
+
+RC = SHARVGET("SYSTEM","MCF.Group."GrpName".")
+RC = SHARVGET("SYSTEM","MCF.Member."MbrName".")
+If symbol("MCF.Member."MbrName".Group") = "VAR" Then Do
+   grp = MCF.Member.MbrName.Group
+   If symbol("MCF.Group."grp".Member") = "VAR" Then Do
+      If MCF.Group.grp.Member = MbrName Then Do
+         End
+      Else Do
+         "WTO 'Group Name" grp "already assigned to Member",
+               MCF.Group.grp.Member"'"
+         Return
+         End
+      End
+   End
+
+If symbol("MCF.Group."GrpName".Status") = "VAR" Then Do
+   If MCF.Group.GrpName.Status > 1 Then Do
+      "TRAP DELETE("Src.Exec"*)"
+      MCF.Group.GrpName.Status = 1
+      RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".Status")
+      End
+   End
+Else Do
+   MCF.Member.MbrName.Group = GrpName
+   MCF.Group.GrpName.Member = MbrName
+   MCF.Group.GrpName.Start  = GrpStart
+   MCF.Group.GrpName.Stop   = GrpStop
+   MCF.Group.GrpName.System = GrpSystem
+   MCF.Group.GrpName.Status = 0
+   MCF.Groups = MCF.Groups GrpName
+   RC = SHARVPUT("SYSTEM","MCF.Member."MbrName".")
+   RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".")
+   RC = SHARVPUT("SYSTEM","MCF.Groups")
+   Return
+   End
+
+id = 0
+Call SYSVGET 'AOSYSID'
+/* End of  AO$MCFB                                                   */
+
+Globals = ""
+
+/*
+   ATB052E LOGICAL UNIT luname FOR TRANSACTION SCHEDULER schedname NOT
+          ACTIVATED IN THE APPC CONFIGURATION. REASON CODE =
+          error-field-value.
+*/
+"TRAP ADD("TrapId()")",
+"WTO('ATB052E *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/*-INCLUDE AO$MCFE */
+/*         AO$MCFE  - MCF member trailer                             */
+grp = value("MCF.Member."Src.Exec".Group")
+MCF.Group.grp.Status = 4
+RC = SHARVPUT("SYSTEM","MCF.Group."grp".Status")
+Return
+
+/* Returns an unique TRAP Identifier */
+TrapId:
+Return Src.Exec''right(value('id',id+1),8,'0')
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+
+/* End of  AO$MCFE                                                   */

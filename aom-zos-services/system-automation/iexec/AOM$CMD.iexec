@@ -1,0 +1,252 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.94  2009.10.02   08:51:12.793011 */
+/*
+   This REXX EXEC is invoked by the Initialization REXX EXEC AOM$SYSx.
+   Use this EXEC to start any installation EXEC during startup of
+   AF/Operator.
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+Call SYSVGET 'AOSYSID'
+
+ID = 0
+
+"TRAP DEL("Src.TrapId"*)"
+
+RC = SHARVGET("SYSTEM","AOM.Startup.Phase")
+If AOM.Startup.Phase = 0 Then AOM.Startup.Phase = 2
+
+
+If AOM.Startup.Phase = 1 Then Do  /* AOM start after IPL */
+   RC = EXEC('AUTOWLM', 'INIT')
+   End
+
+If AOM.Startup.Phase = 2 Then Do  /* AOM restart */
+   If active('AOMPOVI') Then RC = EXEC('AOMPOVI', 'START SUCCESS')
+   If active('CADS') Then RC = EXEC('CADS', 'START SUCCESS')
+   If active('CA7') Then RC = EXEC('CA7', 'START SUCCESS')
+   If active('JES3') Then RC = EXEC('JES3', 'START SUCCESS')
+   End
+
+RC = EXEC('AOM$XCF', 'START')
+RC = EXEC('AOM$MCF', 'START')
+RC = EXEC('AUTOWTOR', 'START')
+/*RC = EXEC('DFH####', 'START . TCICS*'*/
+RC = EXEC('AUTOWLM', 'START')
+RC = EXEC('AUTONET', 'START')
+RC = EXEC('AUTOTCP', 'START')
+RC = EXEC('AUTOSMF', 'START')
+RC = EXEC('AUTOOPER', 'START')
+/*RC = EXEC('AUTOCMD', 'START') no more required for DFHSM */
+RC = EXEC('AUTOMAIL', 'START',, 'SY1, SY2')
+RC = EXEC('AUTOASM', 'START')
+RC = EXEC('AUTOCONS', 'START')
+RC = EXEC('AUTOCA1', 'START')
+RC = EXEC('AUTODB2', 'START')
+RC = EXEC('AUTOHSM', 'START')
+RC = EXEC('AUTOUSS', 'START')
+/*RC = EXEC('AUTOECS', 'START')*/
+RC = EXEC('AOM$EXEC', 'START')
+/*RC = EXEC('AOM$AOB', 'START')     started by AOM$AOM */
+/*RC = EXEC('AOM$TCP', 'START',120) started by AOM$AOM */
+RC = EXEC('AOM$RS', 'START . COM1', 120)
+/*RC = EXEC('AOM$PBK', 'START GLOBAL')      Phone Book Sysplex Mode */
+RC = EXEC('AOM$PBK', 'START LOCAL')   /* Phone Book Local Mode */
+RC = EXEC('ONCALL', 'START')
+RC = EXEC('ONCALL', 'ENABLE',, 'SY2')
+RC = EXEC('AUTOJOBS', 'START',, 'SY1, SY2, SY5')
+RC = EXEC('AUTODST', 'START')
+/*RC = EXEC('AUTOJES', 'START') function moved to jes3 */
+RC = EXEC('SYSLOG', 'INIT',, 'SY2')
+RC = EXEC('SYSLOG', 'START',, 'SY2')
+
+/*RC = EXEC('ALPS', 'START . P5',,'SY2') Travi is gone with the wind*/
+/*RC = EXEC('PRINTWAY', 'START',,'SY2') KUL 20091002 */
+/*RC = EXEC('AOM$ENV', 'START')   CICS Exception Monitoring */
+/*RC = EXEC('AOM$XOC', 'START')   CICS Exception Monitoring */
+
+Return
+
+
+Exec: Procedure Expose Src. ID AOSYSID
+
+   Parse Arg Script, Parms, Delay, System
+
+   If arg(3, 'Omitted') Then Delay = 0
+
+   If arg(4, 'Exists') Then Do
+      System = space(translate(System, ' ', ','))
+      If wordpos("/"AOSYSID, System) > 0 Then Return 4
+      If wordpos(AOSYSID, System) = 0,
+       & wordpos('*', System) = 0 Then Return 4
+      End
+
+   TRAPID = TrapId()
+
+/* "TRAP DELETE("TRAPID")"*/
+
+   If Delay = 0 Then Do
+      TrapParms = ""
+      TimeSpec = '*'
+      End
+   Else Do
+      TrapParms = "INTERVAL(1) MATCHLIM(2)",
+                  "ALTACT('TRAP DELETE(&&AOTRAP)')"
+      TimeSpec = ZSECONDS(Delay)
+      End
+
+   "TRAP ADD("TRAPID")",
+              "TOD("TimeSpec")",
+              TrapParms,
+              "ENABLE LOG",
+              "ACTION('EX "Script" ''"Parms"''')"
+
+   RC = AFDISPAT('')
+
+   Return 0
+
+
+TrapId:
+   return Src.TrapId''right(value('ID',ID+1),8,'0')
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

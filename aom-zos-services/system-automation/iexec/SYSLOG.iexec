@@ -1,0 +1,430 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.12  2008.05.29   08:26:14.364184 */
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+
+/* IEE043I A SYSTEM LOG DATA SET HAS BEEN QUEUED TO SYSOUT CLASS L */
+      When msgid = 'IEE043I' Then Do
+         age = "7D"
+         Call ArchiveSystemLog(age)
+         End
+
+/* IEF176I WTR 04A4 WAITING FOR WORK, CLASS=L, DEST=LOCAL */
+      When msgid = 'IEF176I' Then Do
+         Call LWTR ('STOP')
+         "TRAP DEL("Src.TrapId"IEF176I)"
+         End
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+      When activity = 'INIT' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         "TRAP ADD("Src.TrapId"WRITELOG)",
+          "TOD(24:00:00)",
+          "INTERVAL(24:00:00)",
+          "NOLOG",
+          "ACTION('OPER ''W L''')",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"IEE043I)",
+          "WTO('IEE043I *')",
+          "NOLOG",
+          "ACTION('EX "Src.Exec"')",
+          "ENABLE"
+
+         End
+      When activity = 'START' Then Do
+         Parse Upper Var arg3 days .
+         Select
+            When days = "" Then age = "7D"
+            When verify(days,'1234567890') = 0 Then age = days"D"
+            When verify(days,'1234567890D') = 0 Then age = days
+            Otherwise
+               age = "7D"
+            End
+         Call ArchiveSystemLog(age)
+         End
+      When activity = 'START LWTR' Then Do
+         Call StartLWTR
+         End
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"WRITELOG)"
+         End
+      Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+Exit
+
+
+ArchiveSystemLog:
+
+   /*
+   */
+   Parse Arg age
+
+   jnr = 0
+/* global = GetJES3Global()*/
+   global = RXJES3GM()
+   If global >< "" Then Do
+      jobno = GetSyslogOnGlobal(global)
+      If jobno = 0 Then Do
+         Call INFO "Exec" Src.Exec "Job SYSLOG not found on JES3 global"
+         Exit 4
+         End
+      Else Do
+         jnr = max(jnr, RequeueSyslogDataSet(jobno age))
+         End
+      jnr = max(jnr, RequeueSyslogOnOutserv(age))
+
+      If jnr > 0 Then Call StartLWTR
+      End
+   Else Do
+      /* Jes3 was not init */
+      End
+   Return
+
+
+StartLWTR:
+
+   Call LWTR('START')
+   "TRAP DEL("Src.TrapId"IEF176I)"
+   "TRAP ADD("Src.TrapId"IEF176I)",
+    "WTO('IEF176I WTR * WAITING FOR WORK, CLASS=L, DEST=LOCAL')",
+    "JOBNAME(LWTR)",
+    "ACTION('EX "Src.Exec"')",
+    "ENABLE"
+   Return
+
+
+GetJES3Global: Procedure expose Src.
+
+   /*
+      *I,D,D=(SY1,SY2,SY3,SY4)
+       IAT8562 SY1                          IS A LOCAL
+       IAT8562 SY2                          IS THE GLOBAL
+       IAT8562 SY3                          IS A LOCAL
+       IAT8562 SY4                          IS A LOCAL
+   */
+
+   RC = REDIRECT("line.", "*")
+   "OPER '*I,D,D=(SY1,SY2,SY3,SY4)' RESP timeout(3)"
+   Do l = 1 to line.0 by 1
+      Parse Var line.l "IAT8562" main "IS" . type .
+      If type = "GLOBAL" Then Return strip(main)
+      End
+
+   Call INFO "Exec" Src.Exec "cannot find JES3 global"
+   Do l = 1 to line.0
+      Say line.l
+      End
+
+   Exit
+
+
+GetSyslogOnGlobal: Procedure
+
+   /*
+      *I,J=SYSLOG
+       IAT8674 JOB SYSLOG   (JOB08466) P=15 CL=A   MAIN(EXECUTING-SY2)
+       IAT8674 JOB SYSLOG   (JOB00592) P=15 CL=A   MAIN(EXECUTING-SY4)
+       IAT8674 JOB SYSLOG   (JOB07165) P=15 CL=A   OUTSERV(PENDING WTR)
+       IAT8674 JOB SYSLOG   (JOB08525) P=15 CL=A   MAIN(EXECUTING-SY1)
+       IAT8674 JOB SYSLOG   (JOB08983) P=15 CL=A   MAIN(EXECUTING-SY3)
+   */
+
+   Parse Arg global
+
+   RC = REDIRECT("line.", "*")
+   "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"
+   Do l = 1 to line.0 by 1
+      Parse Var line.l "IAT8674 JOB SYSLOG" "(JOB" jobno ")" . "MAIN(",
+                       status "-" main ")"
+      If main = global Then Return jobno
+      End
+
+   Return 0
+
+
+RequeueSyslogOnOutserv: Procedure
+
+   /*
+      *I,J=SYSLOG
+       IAT8674 JOB SYSLOG   (JOB08466) P=15 CL=A   MAIN(EXECUTING-SY2)
+       IAT8674 JOB SYSLOG   (JOB00592) P=15 CL=A   MAIN(EXECUTING-SY4)
+       IAT8674 JOB SYSLOG   (JOB07165) P=15 CL=A   OUTSERV(PENDING WTR)
+       IAT8674 JOB SYSLOG   (JOB08525) P=15 CL=A   MAIN(EXECUTING-SY1)
+       IAT8674 JOB SYSLOG   (JOB08983) P=15 CL=A   MAIN(EXECUTING-SY3)
+   */
+
+   Parse Arg age
+
+   req = 0
+   RC = REDIRECT("line.", "*")
+   "OPER '*I,J=SYSLOG' RESP TIMEOUT(5)"
+   Do l = 1 to line.0 by 1
+      Parse Var line.l "IAT8674 JOB SYSLOG" "(JOB" jobno ")" . ,
+                       "OUTSERV(" status ")" .
+      If status = "PENDING WTR" Then Do
+         req = max(req, RequeueSyslogDataSet(jobno age))
+         End
+      End
+
+   Return req
+
+
+RequeueSyslogDataSet: Procedure
+
+   /*
+      *F,U,J=7165,AGE=13D,ND=LOCAL
+       IAT8122 CHANGED JOB SYSLOG   (JOB07165)
+       IAT8119 NUMBER OF JOBS MODIFIED : 1
+
+      *F,U,J=7165,AGE=15D,ND=LOCAL
+       IAT8121 NO OUTPUT FOR SELECTED OPTIONS, OSE NOT FOUND
+   */
+
+   Parse Arg jobno age
+
+   RC = REDIRECT("line.", "*")
+   "OPER '*F,U,J="jobno",AGE="age",ND=LOCAL' RESP TIMEOUT(5)"
+   Do l = 1 to line.0 by 1
+      Parse Var line.l msgid text
+      Select
+         When msgid = "IAT8119" Then Do
+            Parse Var line.l "IAT8119 NUMBER OF JOBS MODIFIED :" jnr
+            Return jnr
+            End
+         When msgid = "IAT8121" Then Return 0
+         Otherwise
+         End
+      End
+
+   Return 0
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

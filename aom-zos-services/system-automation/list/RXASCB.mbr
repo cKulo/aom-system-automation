@@ -1,0 +1,867 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(RXASCB))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(RXASCB))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(RXASCB))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(RXASCB))                   RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(RXASCB))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010024          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00020024          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00030024          3
+                 4   /*%Copyright Version 01.32  2008.03.11   09:10:41.820542 */                      00031031          4
+                 5   /*                                                                               00032024          5
+                 6                                                                                    00033024          6
+                 7      RXASCB:                                                                       00034024          7
+                 8                                                                                    00035024          8
+                 9      Retrieves information about ASCBs in the system.                              00036024          9
+                10      Specify discrete or generic AsidName (DSNMSTR, DSN*),                         00037024         10
+                11      or ? for current ASID.                                                        00038024         11
+                12                                                                                    00039024         12
+                13      Input:                                                                        00040024         13
+                14        arg1: AsidName or Jobname.Identifier                                        00050024         14
+                15        arg2: AsidType (optional)                                                   00060024         15
+                16        arg3: StckOption (optional)                                                 00070024         16
+                17                                                                                    00080024         17
+                18      Output:                                                                       00090024         18
+                19        For each ASCB which matching criteria the Fields                            00100024         19
+                20            Name, Stepname, Procstep, Type, ASID, Addr(ASCB),                       00110024         20
+                21            InitName, InitStep, InitPstp,                                           00120024         21
+                22            Comp, Jobname, JobId, Userid                                            00121024         22
+                23        are returned.                                                               00122024         23
+                24                                                                                    00123024         24
+                25        WARNING:   For AsidType ATx, BPX, and JOB the fields Stepname               00124024         25
+                26                   and Procstep cannot be provided (LSQA) and are left              00125024         26
+                27                   blank.                                                           00126024         27
+                28   */                                                                               00127024         28
+                29                                                                                    00127125         29
+                30   /*%INCLUDE AO$EXC */                                                             00127225         30
+                31   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                32   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                33   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                34     Signal On Error   name HandleException                                         00020004    2     2
+                35   /* End of  AO$EXCE                                                 */            00030002    2     3
+                36   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                37   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                38     Signal On Halt    name HandleException                                         00020003    3     2
+                39   /* End of  AO$EXCH                                                 */            00030001    3     3
+                40   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                41   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                42     Signal On Novalue name HandleException                                         00020003    4     2
+                43   /* End of  AO$EXCN                                                 */            00030001    4     3
+                44   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                45   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                46     Signal On Syntax  name HandleException                                         00020002    5     2
+                47   /* End of  AO$EXCS                                                  */           00030000    5     3
+                48   /* End of  AO$EXC                                                  */            00060003    1     6
+                49   /*%INCLUDE AO$TRACE */                                                           00127325         31
+                50   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                51                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52                                                                                    00030000    6     3
+                53   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                54   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                55   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                56                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                57                Src.Asidname Src.Token                                              00040000    7     4
+                58   Src.Resource = Src.Exec                                                          00050002    7     5
+                59   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                60   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                61   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                62   /* End of  AO$TRPID                                                  */          00070000    8     3
+                63   /* End of  AO$PARSE                                                  */          00070000    7     7
+                64   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        65      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        66      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        67      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        68      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        69      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        70      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        71      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        72         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        73         Do i = 1 To 5                                                              00170312    6    14
+   2   3        74            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        75            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        76               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        77               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        78               Leave                                                                00170915    6    19
+   3   3        79               End                                                                  00171015    6    20
+   2   2        80            End                                                                     00171115    6    21
+   2   2        81         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        82         End                                                                        00171315    6    23
+   1   1        83      RC = trace($TR)                                                               00171415    6    24
+   1            84      End                                                                           00172006    6    25
+                85   /* End of  AO$TRACE                                                */            00180006    6    26
+                86                                                                                    00128024         32
+                87   Parse Source . Mode . . . . HostEnv .                                            00129024         33
+                88   Select                                                                           00130024         34
+           1    89      When Mode = 'COMMAND' & HostEnv /= 'AFHOST' Then                              00140024         35
+           2    90         Parse Upper Arg AsidName AsidType StackOption                              00150024         36
+           1    91      When Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do                           00160024         37
+       1   2    92         AsidName = translate(arg(1))                                               00170024         38
+       1   2    93         AsidType = translate(arg(2))                                               00180024         39
+       1   2    94         StackOption = translate(arg(3))                                            00190024         40
+           2    95         End                                                                        00200024         41
+           1    96      Otherwise                                                                     00210024         42
+           2    97      Parse Upper Arg AsidName, AsidType, StackOption                               00220024         43
+                98      End                                                                           00230024         44
+                99                                                                                    00230124         45
+               100   Parse Var AsidName JobName '.' Identifier                                        00230224         46
+               101   If pos('.',AsidName) = 0 Then If Identifier = '' Then Identifier = '*'           00230324         47
+               102   AsidName = JobName                                                               00230424         48
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103                                                                                    00230524         49
+               104                                                                                    00230624         50
+               105   Select                                                                           00230724         51
+           1   106      When AsidType = '*' Then Nop                                                  00230824         52
+           1   107      When AsidType = 'STC' Then Nop                                                00230924         53
+           1   108      When AsidType = 'TSU' Then Nop                                                00231024         54
+           1   109      When AsidType = 'JOB' Then Nop                                                00232024         55
+           1   110      When AsidType = 'BPX' Then Nop                                                00233024         56
+           1   111      Otherwise                                                                     00234024         57
+           2   112      AsidType = '*'                                                                00235024         58
+               113      End                                                                           00236024         59
+               114                                                                                    00237024         60
+               115   Select                                                                           00238024         61
+           1   116      When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'                          00239024         62
+           1   117      When StackOption = 'FIFO' Then Nop                                            00240024         63
+           1   118      When StackOption = 'LIFO' Then Nop                                            00250024         64
+           1   119      When StackOption = 'NONE' Then Nop                                            00260024         65
+           1   120      When StackOption = 'FUNCTION' Then Nop                                        00270024         66
+           1   121      Otherwise                                                                     00280024         67
+           2   122      StackOption = 'NONE'                                                          00290024         68
+               123      End                                                                           00300024         69
+               124                                                                                    00310024         70
+               125   NL = '15'x                                                                       00320024         71
+               126   FuncResp = NL                                                                    00330024         72
+               127                                                                                    00340024         73
+               128   Numeric digits 10                         /* allow for fullword addr */          00350024         74
+               129   CVT      = c2d(storage(10,4))                                                    00360024         75
+               130                                                                                    00370024         76
+               131   If StackOption = 'NONE' Then ,                                                   00380024         77
+   1           132      Say 'Name     Stepname Procstep Type ASID Addr(ASCB)',                        00390024         78
+   1           133          'InitName InitStep InitPstp Comp Jobname  JobId    Userid'                00400024         79
+               134                                                                                    00410024         80
+               135   AsidName = left(AsidName,8)                                                      00420024         81
+               136   Identifier = left(Identifier,8)                                                  00430024         82
+               137                                                                                    00440024         83
+               138   If AsidName = '?' Then Do                                                        00450024         84
+   1   1       139      lAsidName = 0                                                                 00460024         85
+   1   1       140      lAsidType = 0                                                                 00470024         86
+   1   1       141      lIdentifier = 0                                                               00471031         87
+   1   1       142      TCBWORDS = c2d(storage(d2x(CVT),4))          /* ADDR TCB WORDS     */         00480024         88
+   1   1       143      ASCB     = c2d(storage(d2x(TCBWORDS+12),4))  /* CURRENT ASCB     */           00490024         89
+   1   1       144      Call BuildLine ASCB                                                           00500024         90
+   1           145      End                                                                           00510024         91
+               146   Else Do                                                                          00520024         92
+   1   1       147      If pos('*',AsidName) > 0 Then Do                                              00530024         93
+   2   2       148         parse var AsidName AsidName '*' .                                          00540024         94
+   2   2       149         lAsidName = length(AsidName)                                               00550024         95
+   2   1       150         End                                                                        00560024         96
+   1   1       151      Else lAsidName = 8                                                            00570024         97
+   1   1       152                                                                                    00580024         98
+   1   1       153      If pos('*',Identifier) > 0 Then Do                                            00590024         99
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   2       154         parse var Identifier Identifier '*' .                                      00600024        100
+   2   2       155         lIdentifier = length(Identifier)                                           00610024        101
+   2   1       156         End                                                                        00620024        102
+   1   1       157      Else lIdentifier = 8                                                          00630024        103
+   1   1       158                                                                                    00640024        104
+   1   1       159      If AsidType = '*' Then lAsidType = 0                                          00650024        105
+   1   1       160                        Else lAsidType = length(AsidType)                           00660024        106
+   1   1       161                                                                                    00670024        107
+   1   1       162      ASVT     = c2d(storage(d2x(CVT+556),4))     /* ADDR ASVT          */          00680024        108
+   1   1       163      ASVTMAXU = c2d(storage(d2x(ASVT+516),4))    /* ADDR ASCBCNT       */          00690024        109
+   1   1       164      Do i = 1 to ASVTMAXU                                                          00700024        110
+   1   2       165         ASVTENTY = storage(d2x(ASVT+524+i*4),4)  /* ADDR ASCB FROM ASVT*/          00710024        111
+   1   2       166         If bitand(ASVTENTY,'80'x) = '80'x Then Iterate /* not in use   */          00720024        112
+   1   2       167         ASCB = c2d(ASVTENTY)                     /* ADDR ASCB FROM ASVT*/          00730024        113
+   1   2       168         If storage(d2x(ASCB),4) /= 'ASCB'        /* IS IT ALLOCATED?   */          00740024        114
+   1   2       169            Then Iterate                          /* NO, Leave FOR NEXT */          00750024        115
+   1   2       170         Call BuildLine ASCB                                                        00760024        116
+   1   1       171         End                                                                        00770024        117
+   1           172      End                                                                           00780024        118
+               173                                                                                    00790024        119
+               174   If Mode = "FUNCTION" Then Return FuncResp                                        00800024        120
+               175   Return 0                                                                         00810024        121
+               176                                                                                    00820024        122
+               177   BuildLine:                                                                       00830024        123
+               178      Parse arg ASCB                                                                00840024        124
+               179      CSCB  = c2d(storage(d2x(ASCB+x2d(38)),4))   /* LOAD CSCB Address  */          00850024        125
+               180      If CSCB /= 0 Then Do                                                          00860024        126
+   1   1       181         CHKEY = storage(d2x(CSCB+8),8)           /* GET PROC NAME      */          00870024        127
+   1   1       182         CHCLS = storage(d2x(CSCB+16),8)          /* GET STEP NAME      */          00880024        128
+   1   1       183         CHPROCSN = storage(d2x(CSCB+32),8)       /* GET STEP NAME      */          00890024        129
+   1   1       184         CHPROCSN = translate(CHPROCSN,' ','00'x)                                   00900024        130
+   1   1       185         CHSTEP = storage(d2x(CSCB+64),8)         /* GET STEP NAME      */          00910024        131
+   1           186         End                                                                        00920024        132
+               187      Else Do                                                                       00930024        133
+   1   1       188         CHKEY = left('',8)                                                         00940024        134
+   1   1       189         CHCLS = left('',8)                                                         00950024        135
+   1   1       190         CHPROCSN = left('',8)                                                      00960024        136
+   1   1       191         CHSTEP = left('',8)                                                        00970024        137
+   1           192         End                                                                        00980024        138
+               193                                                                                    00990024        139
+               194      JOBNAME  = left('?',8)                                                        01000024        140
+               195      STEPNAME = left('?',8)                                                        01010024        141
+               196      PROCSTEP = left('?',8)                                                        01020024        142
+               197      INITNAME = left('?',8)                                                        01030024        143
+               198      INITSTEP = left('?',8)                                                        01040024        144
+               199      INITPSTP = left('?',8)                                                        01050024        145
+               200                                                                                    01060024        146
+               201      ASCBJBNI = c2d(storage(d2x(ASCB+172),4))                                      01070024        147
+               202      ASCBJBNS = c2d(storage(d2x(ASCB+176),4))                                      01080024        148
+               203                                                                                    01090024        149
+               204   /* ASCBFLG3 = c2x(storage(d2x(ASCB+53),1))*/                                     01100024        150
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               205                                                                                    01110024        151
+               206      Select                                                                        01120024        152
+           1   207         When ASCBJBNI /= 0 Then Do               /* JOB                */          01130024        153
+       1   2   208            JOBNAME = storage(d2x(ASCBJBNI),8)                                      01140024        154
+       1   2   209            STEPNAME = left('',8)                                                   01150024        155
+       1   2   210            PROCSTEP = left('',8)                                                   01160024        156
+       1   2   211            INITNAME = CHCLS                                                        01170024        157
+       1   2   212            INITSTEP = CHKEY                                                        01180024        158
+       1   2   213            INITPSTP = CHPROCSN                                                     01190024        159
+       1   2   214            Select                                                                  01200024        160
+       1   3   215               When INITNAME = 'ASCHINT' then TYPE = 'ATX'                          01210024        161
+       1   3   216               When INITNAME = 'BPXAS'   then TYPE = 'BPX'                          01220024        162
+       1   3   217               When INITNAME = 'INIT'    then TYPE = 'JOB'                          01230024        163
+       1   3   218               Otherwise                                                            01240024        164
+       1   4   219               TYPE = left('?',3)                                                   01250024        165
+       1   2   220               End                                                                  01260024        166
+           2   221            End                                                                     01270024        167
+           2   222                                                                                    01280024        168
+           1   223         When ASCBJBNS /= 0 Then Do               /* START, MOUNT, LOGON */         01290024        169
+       1   2   224            JOBNAME = storage(d2x(ASCBJBNS),8)                                      01300024        170
+       1   2   225            TSB = c2d(storage(d2x(ASCB+60),4))    /* LOAD TSB Address */            01310024        171
+       1   2   226            If TSB /= 0 Then Do                                                     01320024        172
+   1   2   2   227               TYPE = 'TSU'                                                         01330024        173
+   1   2   2   228               STEPNAME = CHCLS                                                     01340024        174
+   1   1   2   229               End                                                                  01350024        175
+       1   2   230            Else Do                                                                 01360024        176
+   1   2   2   231               TYPE = 'STC'                                                         01370024        177
+   1   2   2   232               STEPNAME = CHKEY                                                     01380024        178
+   1   1   2   233               End                                                                  01390024        179
+       1   2   234            PROCSTEP = CHPROCSN                                                     01400024        180
+       1   2   235            INITNAME = left('',8)                                                   01410024        181
+       1   2   236            INITSTEP = left('',8)                                                   01420024        182
+       1   2   237            INITPSTP = left('',8)                                                   01430024        183
+           2   238            End                                                                     01440024        184
+           2   239                                                                                    01450024        185
+           1   240         When ASCBJBNI = 0,                                                         01460024        186
+           1   241            & ASCBJBNS = 0 Then Do               /* *LOGON*            */           01470024        187
+       1   2   242            TYPE = 'TSU'                                                            01480024        188
+       1   2   243            JOBNAME  = left('*LOGON*',8)                                            01490024        189
+       1   2   244            STEPNAME = left('',8)                                                   01500024        190
+       1   2   245            PROCSTEP = left('',8)                                                   01510024        191
+       1   2   246            INITNAME = left('',8)                                                   01520024        192
+       1   2   247            INITSTEP = left('',8)                                                   01530024        193
+       1   2   248            INITPSTP = left('',8)                                                   01540024        194
+           2   249            End                                                                     01550024        195
+           1   250         Otherwise                                                                  01560024        196
+               251         End                                                                        01570024        197
+               252                                                                                    01580024        198
+               253      If lAsidName > 0 Then Do                                                      01590024        199
+   1   1       254         If AsidName /= substr(JOBNAME,1,lAsidName) Then Return                     01600024        200
+   1           255         End                                                                        01610024        201
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               256                                                                                    01620024        202
+               257      If lIdentifier > 0 Then Do                                                    01630024        203
+   1   1       258         If Identifier /= substr(STEPNAME,1,lIdentifier) Then Return                01640024        204
+   1           259         End                                                                        01650024        205
+               260                                                                                    01660024        206
+               261      If lAsidType > 0 Then If pos(TYPE,AsidType) = 0 Then Return                   01670024        207
+               262                                                                                    01680024        208
+               263      ASID  = storage(d2x(ASCB+x2d(24)),2)        /* LOAD ASID IN HEX   */          01690024        209
+               264      ASID  = c2x(ASID)                           /* CONVERT TO CHAR.   */          01700024        210
+               265      ASXB  = c2d(storage(d2x(ASCB+108),4))       /* LOAD ASXB Address  */          01710024        211
+               266      ACEE  = c2d(storage(d2x(ASXB+200),4))       /* LOAD ACEE ADDR */              01720024        212
+               267                                                                                    01730024        213
+               268      ASSB = c2d(storage(d2x(ASCB+336),4))                                          01740024        214
+               269      JSABCOMP = ''                                                                 01750024        215
+               270      JSABJBNM = ''                                                                 01760024        216
+               271      JSABJBID = ''                                                                 01770024        217
+               272      JSABUSID = ''                                                                 01780024        218
+               273      JSAB = c2d(storage(d2x(ASSB+168),4))                                          01781024        219
+               274      If JSAB /= 0 Then Do                                                          01782024        220
+   1   1       275         JSABFLG1  = c2d(storage(d2x(JSAB+13),1))                                   01783024        221
+   1   1       276         Do While JSABFLG1 > 127                                                    01784024        222
+   1   2       277            JSABID   = storage(d2x(JSAB),4)                                         01785024        223
+   1   2       278            If JSABID = 'JSAB' Then Do                                              01786024        224
+   2   3       279               JSAB  = c2d(storage(d2x(JSAB+4),4))                                  01787024        225
+   2   3       280               If JSAB = 0 Then Leave                                               01788024        226
+   2   3       281               JSABFLG1  = c2d(storage(d2x(JSAB+13),1))                             01789024        227
+   2   2       282               End                                                                  01789124        228
+   1   1       283            End                                                                     01789224        229
+   1   1       284         If JSAB /= 0 Then Do                                                       01789324        230
+   2   2       285            JSABCOMP  = storage(d2x(jsab+16),4)                                     01789424        231
+   2   2       286            JSABJBNM  = storage(d2x(jsab+28),8)                                     01789524        232
+   2   2       287            JSABJBID  = storage(d2x(jsab+20),8)                                     01789624        233
+   2   2       288            JSABUSID  = storage(d2x(jsab+44),8)                                     01789724        234
+   2   1       289            End                                                                     01789824        235
+   1           290         End                                                                        01789924        236
+               291                                                                                    01790024        237
+               292      LINE  = '>'JOBNAME'>'STEPNAME'>'PROCSTEP'>'TYPE !! ,                          01800024        238
+               293              '>'ASID'>'d2x(ASCB,8) !! ,                                            01810024        239
+               294              '>'INITNAME'>'INITSTEP'>'INITPSTP !! ,                                01820024        240
+               295              '>'JSABCOMP'>'JSABJBNM'>'JSABJBID'>'JSABUSID'>'                       01821024        241
+               296                                                                                    01822024        242
+               297      Select                                                                        01823024        243
+           1   298         When StackOption = 'FIFO' Then Do                                          01824024        244
+       1   2   299            Queue Line                                                              01825024        245
+           2   300            End                                                                     01826024        246
+           1   301         When StackOption = 'LIFO' Then Do                                          01827024        247
+       1   2   302            Push Line                                                               01828024        248
+           2   303            End                                                                     01829024        249
+           1   304         When StackOption = 'FUNCTION' Then Do                                      01830024        250
+       1   2   305            FuncResp = FuncResp !! Line !! NL                                       01840024        251
+           2   306            End                                                                     01850024        252
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           1   307         When StackOption = 'NONE' Then Do                                          01860024        253
+       1   2   308            LINE  = JOBNAME,                                                        01870024        254
+       1   2   309                    STEPNAME,                                                       01880024        255
+       1   2   310                    PROCSTEP,                                                       01890024        256
+       1   2   311                    TYPE !! ' ',                                                    01900024        257
+       1   2   312                    ASID,                                                           01910024        258
+       1   2   313                    d2x(ASCB,8) !! '  ',                                            01920024        259
+       1   2   314                    INITNAME,                                                       01930024        260
+       1   2   315                    INITSTEP,                                                       01940024        261
+       1   2   316                    INITPSTP,                                                       01950024        262
+       1   2   317                    JSABCOMP,                                                       01960024        263
+       1   2   318                    JSABJBNM,                                                       01970024        264
+       1   2   319                    JSABJBID,                                                       01980024        265
+       1   2   320                    JSABUSID                                                        01990024        266
+       1   2   321            Say Line                                                                02000024        267
+           2   322            End                                                                     02010024        268
+           1   323         Otherwise                                                                  02020024        269
+               324         End                                                                        02030024        270
+               325      Return                                                                        02040024        271
+               326                                                                                    02050026        272
+               327   /*%INCLUDE AO$ERROR */                                                           02060026        273
+               328   /*         AO$ERROR - Exception handling routine. */                             00010008    9     1
+               329   /*                                                                               00020007    9     2
+               330      This is the default Error Routine for all user writen EXECS                   00030007    9     3
+               331   */                                                                               00040007    9     4
+               332   /* ------------------------------------------------------------------ */         00050007    9     5
+               333   HandleException:                                                                 00060007    9     6
+               334                                                                                    00070014    9     7
+               335     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026    9     8
+               336     $Current.$TraceOpt = trace('O')                                                00080024    9     9
+               337     Parse source . $Mode $ModN .                                                   00090024    9    10
+               338     $ModN = "++ "$ModN":"                                                          00100024    9    11
+               339                                                                                    00110007    9    12
+               340     Drop $Type $Description $Location $Source                                      00120025    9    13
+               341     $Condition.           = ""                                                     00130024    9    14
+               342     $Condition.$Type      = condition("c")                                         00140024    9    15
+               343     $Condition.$Description = condition("d")                                       00150024    9    16
+               344     $Condition.$State     = condition("s")                                         00160024    9    17
+               345     $Condition.$Location  = SIGL                                                   00170024    9    18
+               346     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024    9    19
+               347     FF = 'ff'x                                                                     00190016    9    20
+               348                                                                                    00200007    9    21
+               349     pad = 16   /* Pad size */                                                      00210007    9    22
+               350     pc  = "."  /* Pad character */                                                 00220007    9    23
+               351                                                                                    00230007    9    24
+               352     Do i = 4 To 5                                                                  00230226    9    25
+       1       353        $Line = sourceline(i)                                                       00230326    9    26
+       1       354        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426    9    27
+   1   2       355           $Version = subword($Line,3,3)                                            00230526    9    28
+   1   2       356           Leave                                                                    00230726    9    29
+   1   1       357           End                                                                      00230826    9    30
+1===> Source Listing                              AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               358        End                                                                         00230926    9    31
+               359                                                                                    00231026    9    32
+               360     Say $ModN left("Version",pad,pc) $Version                                      00231426    9    33
+               361     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024    9    34
+               362     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024    9    35
+               363     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024    9    36
+               364     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024    9    37
+               365     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028    9    38
+               366     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024    9    39
+               367     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024    9    40
+               368                                                                                    00300016    9    41
+               369     Select                                                                         00310007    9    42
+           1   370        When $Condition.$Type = "ERROR",                                            00320024    9    43
+           1   371           ! $Condition.$Type = "FAILURE",                                          00330024    9    44
+           1   372        Then Do                                                                     00340024    9    45
+       1   2   373           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024    9    46
+       1   2   374           Say $ModN left("Return Code",pad,pc) RC                                  00360024    9    47
+           2   375           End                                                                      00370014    9    48
+           2   376                                                                                    00380014    9    49
+           1   377        When $Condition.$Type = "HALT",                                             00390024    9    50
+           1   378        Then Do                                                                     00400024    9    51
+       1   2   379           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024    9    52
+           2   380           End                                                                      00420014    9    53
+           2   381                                                                                    00430014    9    54
+           1   382        When $Condition.$Type = "SYNTAX",                                           00440024    9    55
+           1   383        Then Do                                                                     00450024    9    56
+       1   2   384           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024    9    57
+       1   2   385           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024    9    58
+           2   386           End                                                                      00480014    9    59
+           2   387                                                                                    00490014    9    60
+           1   388        When $Condition.$Type = "NOVALUE",                                          00500024    9    61
+           1   389        Then Do                                                                     00510024    9    62
+       1   2   390           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024    9    63
+           2   391           End                                                                      00530014    9    64
+           2   392                                                                                    00540014    9    65
+           1   393        Otherwise Do                                                                00550024    9    66
+       1   2   394           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024    9    67
+       1   2   395                                                                                    00570014    9    68
+       1   2   396           If symbol("RC") = "VAR",                                                 00580014    9    69
+       1   2   397           Then Do                                                                  00590024    9    70
+   1   2   2   398              Say $ModN left("Return Code",pad,pc) RC                               00600024    9    71
+   1   1   2   399              End                                                                   00610016    9    72
+           2   400           End                                                                      00620014    9    73
+               401        End /* select */                                                            00630014    9    74
+               402                                                                                    00640007    9    75
+               403     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024    9    76
+               404     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024    9    77
+               405     Return 16                                                                      00670014    9    78
+               406                                                                                    00680014    9    79
+               407   /* End of  AO$ERROR                                                */            00690011    9    80
+               408                                                                                    02070026        274
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   10
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ARG                            BUILT-IN   92(f)  93(f)  94(f)
+ BITAND                         BUILT-IN  166(f)
+ BUILDLINE                      LABEL     144(c) 170(c) 177(d)
+ CONDITION                      BUILT-IN  342(f) 343(f) 344(f)
+ COPIES                         BUILT-IN   72(f)
+ C2D                            BUILT-IN  129(f) 142(f) 143(f) 162(f) 163(f) 167(f) 179(f) 201(f) 202(f) 225(f) 265(f)
+                                          266(f) 268(f) 273(f) 275(f) 279(f) 281(f)
+ C2X                            BUILT-IN  264(f)
+ DATE                           BUILT-IN  335(f)
+ D2X                            BUILT-IN  142(f) 143(f) 162(f) 163(f) 165(f) 168(f) 179(f) 181(f) 182(f) 183(f) 185(f)
+                                          201(f) 202(f) 208(f) 224(f) 225(f) 263(f) 265(f) 266(f) 268(f) 273(f) 275(f)
+                                          277(f) 279(f) 281(f) 285(f) 286(f) 287(f) 288(f) 293(f) 313(f)
+ ERRORTEXT                      BUILT-IN  385(f)
+ HANDLEEXCEPTION                LABEL      34(S)  38(S)  42(S)  46(S) 333(d)
+ LEFT                           BUILT-IN   61(f)  69(f)  70(f)  77(f) 135(f) 136(f) 188(f) 189(f) 190(f) 191(f) 194(f)
+                                          195(f) 196(f) 197(f) 198(f) 199(f) 209(f) 210(f) 219(f) 235(f) 236(f) 237(f)
+                                          243(f) 244(f) 245(f) 246(f) 247(f) 248(f) 360(f) 361(f) 362(f) 363(f) 364(f)
+                                          365(f) 366(f) 367(f) 373(f) 374(f) 379(f) 384(f) 385(f) 390(f) 394(f) 398(f)
+ LENGTH                         BUILT-IN  149(f) 155(f) 160(f)
+ OVERLAY                        BUILT-IN   76(f)
+ POS                            BUILT-IN   75(f) 101(f) 147(f) 153(f) 261(f) 354(f)
+ SHARVGET                       EXT RTN    66(f)  67(f)
+ SOURCELINE                     BUILT-IN   74(f) 346(f) 353(f)
+ STORAGE                        SYSTM RTN 129(f) 142(f) 143(f) 162(f) 163(f) 165(f) 168(f) 179(f) 181(f) 182(f) 183(f)
+                                          185(f) 201(f) 202(f) 208(f) 224(f) 225(f) 263(f) 265(f) 266(f) 268(f) 273(f)
+                                          275(f) 277(f) 279(f) 281(f) 285(f) 286(f) 287(f) 288(f)
+ STRIP                          BUILT-IN   61(f) 346(f)
+ SUBSTR                         BUILT-IN  254(f) 258(f)
+ SUBWORD                        BUILT-IN   76(f) 355(f)
+ SYMBOL                         BUILT-IN   68(f) 396(f)
+ TIME                           BUILT-IN  335(f)
+ TRACE                          BUILT-IN   83(f) 336(f) 403(f)
+ TRANSLATE                      BUILT-IN   69(f)  70(f)  92(f)  93(f)  94(f) 184(f) 335(f)
+ VALUE                          BUILT-IN   69(f)
+ X2D                            BUILT-IN  179(f) 263(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   101    188    189    190    191    209    210    235    236    237    244   
+                                          245    246    247    248    269    270    271    272    341   
+ '00'X                          HEX STR   184   
+ '15'X                          HEX STR   125   
+ ' '                            LIT STR    76     76    184    311   
+ '  '                           LIT STR   313    335   
+ '.'                            LIT STR   100    101    350   
+ '.TraceOpt'                    LIT STR    67     68     69   
+ '++ '                          LIT STR   338   
+ '*'                            LIT STR   101    106    112    147    148    153    154    159   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   11
+ Item                           Attribute Line References
+  
+ '*LOGON*'                      LIT STR   243   
+ '-'                            LIT STR    72   
+ '---- Start of'                LIT STR    81   
+ '/*%Copyright'                 LIT STR    75    354   
+ ','                            LIT STR   385   
+ '>'                            LIT STR   292    292    292    292    293    293    294    294    294    295    295   
+                                          295    295    295   
+ '?'                            LIT STR   138    194    195    196    197    198    199    219   
+ ':'                            LIT STR   338   
+ 'õ'                            LIT STR    61   
+ '80'X                          HEX STR   166    166   
+ 'c'                            LIT STR   342   
+ 'd'                            LIT STR   343   
+ 's'                            LIT STR   344   
+ 't'                            LIT STR   346   
+ 'AFHOST'                       LIT STR    64     89   
+ 'AOM.Exec.'                    LIT STR    67     68     69   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    66   
+ 'ASCB'                         LIT STR   168   
+ 'ASCHINT'                      LIT STR   215   
+ 'ATX'                          LIT STR   215   
+ 'BPX'                          LIT STR   110    216   
+ 'BPXAS'                        LIT STR   216   
+ 'Check method'                 LIT STR   362   
+ 'COMMAND'                      LIT STR    89     91   
+ 'Description'                  LIT STR   394   
+ 'Error text'                   LIT STR   384   
+ 'Exception condition detected. LIT STR   362   
+ '                              
+ 'Exception state'              LIT STR   364   
+ 'Exception type'               LIT STR   363   
+ 'ERROR'                        LIT STR   370    404   
+ 'Failed cmd'                   LIT STR   373   
+ 'FAILURE'                      LIT STR   371   
+ 'FIFO'                         LIT STR   117    298   
+ 'FUNCTION'                     LIT STR   116    116    120    174    304    404   
+ 'Halt reqst'                   LIT STR   379   
+ 'HALT'                         LIT STR   377   
+ 'InitName InitStep InitPstp Co LIT STR   133   
+ mp Jobname  JobId    Userid'   
+ 'Invocation Mode'              LIT STR   361   
+ 'INIT'                         LIT STR   217   
+ 'JOB'                          LIT STR   109    217   
+ 'JSAB'                         LIT STR   278   
+ 'L'                            LIT STR   335   
+ 'LIFO'                         LIT STR   118    301   
+ 'Name     Stepname Procstep Ty LIT STR   132   
+ pe ASID Addr(ASCB)'            
+ 'NONE'                         LIT STR   119    122    131    307   
+ 'NOVALUE'                      LIT STR   388   
+ 'O'                            LIT STR    71    336   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   12
+ Item                           Attribute Line References
+  
+ 'Off'                          LIT STR    65   
+ 'Return Code'                  LIT STR   374    398   
+ 'RC'                           LIT STR   396   
+ 'REXX error'                   LIT STR   385   
+ 'S'                            LIT STR   335   
+ 'Source'                       LIT STR   367   
+ 'Source line #'                LIT STR   366   
+ 'STC'                          LIT STR   107    231   
+ 'SUBROUTINE'                   LIT STR    91   
+ 'SYNTAX'                       LIT STR   382   
+ 'SYSTEM'                       LIT STR    66     67   
+ 'Time of Error'                LIT STR   365   
+ 'TSU'                          LIT STR   108    227    242   
+ 'Variable'                     LIT STR   390   
+ 'Version'                      LIT STR    75    354    360   
+ 'VAR'                          LIT STR    68    396   
+ 0                              NUMBER     75    101    139    140    141    147    153    159    175    180    207   
+                                          223    226    240    241    253    257    261    261    274    280    284   
+                                          354   
+ 1                              NUMBER     69     70     73     92    164    254    258    275    281   
+ 10                             NUMBER    128    129   
+ 108                            NUMBER    265   
+ 12                             NUMBER    143   
+ '1234.56.78'                   LIT STR   335   
+ '12345678'                     LIT STR   335   
+ 127                            NUMBER    276   
+ 13                             NUMBER    275    281   
+ 16                             NUMBER     76    182    285    349    405   
+ 168                            NUMBER    273   
+ 172                            NUMBER    201   
+ 176                            NUMBER    202   
+ 2                              NUMBER     76     93    263   
+ 20                             NUMBER    287   
+ 200                            NUMBER    266   
+ 24                             NUMBER    263   
+ 28                             NUMBER    286   
+ 3                              NUMBER     94    219    355    355   
+ 32                             NUMBER    183   
+ 336                            NUMBER    268   
+ 38                             NUMBER    179   
+ 4                              NUMBER     76    129    142    143    162    163    165    165    168    179    201   
+                                          202    225    265    266    268    273    277    279    279    285    352   
+ 44                             NUMBER    288   
+ 5                              NUMBER     73    352   
+ 516                            NUMBER    163   
+ 524                            NUMBER    165   
+ 556                            NUMBER    162   
+ 60                             NUMBER    225   
+ 64                             NUMBER    185   
+ 67                             NUMBER     72     77   
+ 8                              NUMBER     61    135    136    151    157    181    181    182    183    185    188   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   13
+ Item                           Attribute Line References
+  
+                                          189    190    191    194    195    196    197    198    199    208    209   
+                                          210    224    235    236    237    243    244    245    246    247    248   
+                                          286    287    288    293    313   
+ 'FF'X                          HEX STR   347   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  340(d) 343    373    379    384    390    394   
+ $LINE                          SIMP VAR   74(s)  75     76    353(s) 354    355   
+ $LOCATION                      SIMPV+++  340(d) 345    366   
+ $MODE                          SIMP VAR  337(s) 361    404   
+ $MODN                          SIMP VAR  337(s) 338(s) 338    360    361    362    363    364    365    366    367   
+                                          373    374    379    384    385    390    394    398   
+ $SOURCE                        SIMPV+++  340(d) 346    367   
+ $STATE                         SIMPV+++  344    364   
+ $TIME                          SIMP VAR  335(s) 365   
+ $TR                            SIMP VAR   69(s)  70(s)  71     83   
+ $TRACEOPT                      SIMPV+++  336    403    403   
+ $TYPE                          SIMPV+++  340(d) 342    363    370    371    377    382    388   
+ $VERSION                       SIMP VAR   72(s)  76(s)  76     77(s)  77     81    355(s) 360   
+ ACEE                           SIMP VAR  266(s)
+ ASCB                           SIMP VAR  143(s) 144    167(s) 168    170    178(s) 179    201    202    225    263   
+                                          265    268    293    313   
+ ASCBJBNI                       SIMP VAR  201(s) 207    208    240   
+ ASCBJBNS                       SIMP VAR  202(s) 223    224    241   
+ ASID                           SIMP VAR  263(s) 264(s) 264    293    312   
+ ASIDNAME                       SIMP VAR   57     90(s)  92(s)  97(s) 100    101    102(s) 135(s) 135    138    147   
+                                          148    148(s) 149    254   
+ ASIDTYPE                       SIMP VAR   90(s)  93(s)  97(s) 106    107    108    109    110    112(s) 159    160   
+                                          261   
+ ASSB                           SIMP VAR  268(s) 273   
+ ASVT                           SIMP VAR  162(s) 163    165   
+ ASVTENTY                       SIMP VAR  165(s) 166    167   
+ ASVTMAXU                       SIMP VAR  163(s) 164   
+ ASXB                           SIMP VAR  265(s) 266   
+ CHCLS                          SIMP VAR  182(s) 189(s) 211    228   
+ CHKEY                          SIMP VAR  181(s) 188(s) 212    232   
+ CHPROCSN                       SIMP VAR  183(s) 184(s) 184    190(s) 213    234   
+ CHSTEP                         SIMP VAR  185(s) 191(s)
+ CMD                            SIMPV+++   56   
+ CSCB                           SIMP VAR  179(s) 180    181    182    183    185   
+ CVT                            SIMP VAR  129(s) 142    162   
+ DD                             SIMPV+++   56   
+ DSN                            SIMPV+++   56   
+ ENV                            SIMPV+++   55   
+ EXEC                           SIMPV+++   55     58     65     67     68     69     70     81   
+ FF                             SIMP VAR  347(s)
+ FUNCRESP                       SIMP VAR  126(s) 174    305(s) 305   
+ GLOBALEXEC                     SIMPV+++   65     70   
+ HOSTCMD                        SIMPV+++   56     64   
+ HOSTENV                        SIMP VAR   87(s)  89   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   14
+ Item                           Attribute Line References
+  
+ I                              SIMP VAR   73(s)  74    164(s) 165    352(s) 353   
+ IDENTIFIER                     SIMP VAR  100(s) 101    101(s) 136(s) 136    153    154    154(s) 155    258   
+ INITNAME                       SIMP VAR  197(s) 211(s) 215    216    217    235(s) 246(s) 294    314   
+ INITPSTP                       SIMP VAR  199(s) 213(s) 237(s) 248(s) 294    316   
+ INITSTEP                       SIMP VAR  198(s) 212(s) 236(s) 247(s) 294    315   
+ JOBNAME                        SIMP VAR  100(s) 102    194(s) 208(s) 224(s) 243(s) 254    292    308   
+ JSAB                           SIMP VAR  273(s) 274    275    277    279(s) 279    280    281    284    285    286   
+                                          287    288   
+ JSABCOMP                       SIMP VAR  269(s) 285(s) 295    317   
+ JSABFLG1                       SIMP VAR  275(s) 276    281(s)
+ JSABID                         SIMP VAR  277(s) 278   
+ JSABJBID                       SIMP VAR  271(s) 287(s) 295    319   
+ JSABJBNM                       SIMP VAR  270(s) 286(s) 295    318   
+ JSABUSID                       SIMP VAR  272(s) 288(s) 295    320   
+ LASIDNAME                      SIMP VAR  139(s) 149(s) 151(s) 253    254   
+ LASIDTYPE                      SIMP VAR  140(s) 159(s) 160(s) 261   
+ LIDENTIFIER                    SIMP VAR  141(s) 155(s) 157(s) 257    258   
+ LINE                           SIMP VAR  292(s) 299    302    305    308(s) 321   
+ MODE                           SIMP VAR   55     87(s)  89     91     91    116    174   
+ NL                             SIMP VAR  125(s) 126    305   
+ PAD                            SIMP VAR  349(s) 360    361    362    363    364    365    366    367    373    374   
+                                          379    384    385    390    394    398   
+ PC                             SIMP VAR  350(s) 360    361    362    363    364    365    366    367    373    374   
+                                          379    384    385    390    394    398   
+ PROCSTEP                       SIMP VAR  196(s) 210(s) 234(s) 245(s) 292    310   
+ RC                             SIMP VAR   66(s)  67(s)  83(s) 374    385    385    398   
+ RESOURCE                       SIMPV+++   58     61   
+ SIGL                           SIMP VAR  345    346   
+ STACKOPTION                    SIMP VAR   90(s)  94(s)  97(s) 116(s) 117    118    119    120    122(s) 131    298   
+                                          301    304    307   
+ STEPNAME                       SIMP VAR  195(s) 209(s) 228(s) 232(s) 244(s) 258    292    309   
+ TCBWORDS                       SIMP VAR  142(s) 143   
+ TOKEN                          SIMPV+++   57   
+ TRACEOPT                       SIMPV+++   65     70   
+ TRAPID                         SIMPV+++   61   
+ TSB                            SIMP VAR  225(s) 226   
+ TYPE                           SIMP VAR  215(s) 216(s) 217(s) 219(s) 227(s) 231(s) 242(s) 261    292    311   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      341(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  343(s) 373    379    384    390    394   
+   $CONDITION.$LOCATION         COMP VAR  345(s) 366   
+   $CONDITION.$SOURCE           COMP VAR  346(s) 367   
+   $CONDITION.$STATE            COMP VAR  344(s) 364   
+   $CONDITION.$TYPE             COMP VAR  342(s) 363    370    371    377    382    388   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  336(s) 403(s) 403   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   65(s)  70   
+ SRC.                           STEM     
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   15
+ Item                           Attribute Line References
+  
+   SRC.ASIDNAME                 COMP VAR   57(s)
+   SRC.CMD                      COMP VAR   56(s)
+   SRC.DD                       COMP VAR   56(s)
+   SRC.DSN                      COMP VAR   56(s)
+   SRC.ENV                      COMP VAR   55(s)
+   SRC.EXEC                     COMP VAR   55(s)  58     67     68     69     81   
+   SRC.HOSTCMD                  COMP VAR   56(s)  64   
+   SRC.MODE                     COMP VAR   55(s)
+   SRC.RESOURCE                 COMP VAR   58(s)  61   
+   SRC.TOKEN                    COMP VAR   57(s)
+   SRC.TRAPID                   COMP VAR   61(s)
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        66      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        67      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+               129   CVT      = c2d(storage(10,4))                                                    00360024         75
+                                    !
+   1   1       142      TCBWORDS = c2d(storage(d2x(CVT),4))          /* ADDR TCB WORDS     */         00480024         88
+                                       !
+   1   1       143      ASCB     = c2d(storage(d2x(TCBWORDS+12),4))  /* CURRENT ASCB     */           00490024         89
+                                       !
+   1   1       144      Call BuildLine ASCB                                                           00500024         90
+                             !
+   1   1       162      ASVT     = c2d(storage(d2x(CVT+556),4))     /* ADDR ASVT          */          00680024        108
+                                       !
+   1   1       163      ASVTMAXU = c2d(storage(d2x(ASVT+516),4))    /* ADDR ASCBCNT       */          00690024        109
+                                       !
+   1   2       165         ASVTENTY = storage(d2x(ASVT+524+i*4),4)  /* ADDR ASCB FROM ASVT*/          00710024        111
+                                      !
+   1   2       168         If storage(d2x(ASCB),4) /= 'ASCB'        /* IS IT ALLOCATED?   */          00740024        114
+                              !
+   1   2       170         Call BuildLine ASCB                                                        00760024        116
+                                !
+               177   BuildLine:                                                                       00830024        123
+                     !
+               179      CSCB  = c2d(storage(d2x(ASCB+x2d(38)),4))   /* LOAD CSCB Address  */          00850024        125
+                                    !
+   1   1       181         CHKEY = storage(d2x(CSCB+8),8)           /* GET PROC NAME      */          00870024        127
+                                   !
+   1   1       182         CHCLS = storage(d2x(CSCB+16),8)          /* GET STEP NAME      */          00880024        128
+                                   !
+   1   1       183         CHPROCSN = storage(d2x(CSCB+32),8)       /* GET STEP NAME      */          00890024        129
+                                      !
+   1   1       185         CHSTEP = storage(d2x(CSCB+64),8)         /* GET STEP NAME      */          00910024        131
+                                    !
+               201      ASCBJBNI = c2d(storage(d2x(ASCB+172),4))                                      01070024        147
+                                       !
+               202      ASCBJBNS = c2d(storage(d2x(ASCB+176),4))                                      01080024        148
+1===> Cross Reference Listing                     AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   16
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                       !
+       1   2   208            JOBNAME = storage(d2x(ASCBJBNI),8)                                      01140024        154
+                                        !
+       1   2   224            JOBNAME = storage(d2x(ASCBJBNS),8)                                      01300024        170
+                                        !
+       1   2   225            TSB = c2d(storage(d2x(ASCB+60),4))    /* LOAD TSB Address */            01310024        171
+                                        !
+               263      ASID  = storage(d2x(ASCB+x2d(24)),2)        /* LOAD ASID IN HEX   */          01690024        209
+                                !
+               265      ASXB  = c2d(storage(d2x(ASCB+108),4))       /* LOAD ASXB Address  */          01710024        211
+                                    !
+               266      ACEE  = c2d(storage(d2x(ASXB+200),4))       /* LOAD ACEE ADDR */              01720024        212
+                                    !
+               268      ASSB = c2d(storage(d2x(ASCB+336),4))                                          01740024        214
+                                   !
+               273      JSAB = c2d(storage(d2x(ASSB+168),4))                                          01781024        219
+                                   !
+   1   1       275         JSABFLG1  = c2d(storage(d2x(JSAB+13),1))                                   01783024        221
+                                           !
+   1   2       277            JSABID   = storage(d2x(JSAB),4)                                         01785024        223
+                                         !
+   2   3       279               JSAB  = c2d(storage(d2x(JSAB+4),4))                                  01787024        225
+                                             !
+   2   3       281               JSABFLG1  = c2d(storage(d2x(JSAB+13),1))                             01789024        227
+                                                 !
+   2   2       285            JSABCOMP  = storage(d2x(jsab+16),4)                                     01789424        231
+                                          !
+   2   2       286            JSABJBNM  = storage(d2x(jsab+28),8)                                     01789524        232
+                                          !
+   2   2       287            JSABJBID  = storage(d2x(jsab+20),8)                                     01789624        233
+                                          !
+   2   2       288            JSABUSID  = storage(d2x(jsab+44),8)                                     01789724        234
+                                          !
+               333   HandleException:                                                                 00060007    9     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(RXASCB)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:58       Date: 2008-03-11                    Page:   17
+                                                                                                                         
+  
+ REXX Lines  408
+  
+ Size of compiled program in bytes  35656
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:08:59

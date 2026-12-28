@@ -1,0 +1,949 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC(POVISEL))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC(POVISEL))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ(POVISEL))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST(POVISEL))                    RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(POVISEL))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00020000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00030000          3
+                 4   /*%Copyright Version 01.64  2008.04.24   11:15:28.428257 */                      00031063          4
+                 5   /*                                                                               00040000          5
+                 6                                                                                    00050000          6
+                 7        POVISEL:                                                                    00060000          7
+                 8                                                                                    00070000          8
+                 9        Setup a POVI environment and supply support for                             00080036          9
+                10        application specific security logon.                                        00081036         10
+                11                                                                                    00090000         11
+                12        Input:                                                                      00100000         12
+                13          arg1:     environment name (optional)                                     00110000         13
+                14          arg2:     appl name        (optional)                                     00120000         14
+                15          arg3:     option on the AF Logon stmt                                     00130038         15
+                16                       and/or                                                       00130138         16
+                17                    APPLID(applid)     APPLID of POVI application                   00130238         17
+                18                    RECONNECT(Y/N)     reuse existing environment                   00130338         18
+                19                                                                                    00131036         19
+                20               If arg1 & arg2 specified, full logon                                 00140036         20
+                21               If only arg1 - assumes already logged on                             00150036         21
+                22               If only arg2 - full logon, autoname                                  00160036         22
+                23                                                                                    00170000         23
+                24        Return Code:                                                                00180014         24
+                25          0      session was created                                                00190000         25
+                26          4      session was already active                                         00200000         26
+                27          8      Unable to logon to appl                                            00210000         27
+                28         12      Unable to logon to AFGATE                                          00220000         28
+                29                                                                                    00230000         29
+                30                                                                                    00231041         30
+                31        The following Rexx shared variables are used:                               00240041         31
+                32                                                                                    00240141         32
+                33           AOM.ENV.AFGATE.Applid                                                    00240254         33
+                34           AOM.ENV.AFGATE.DiagnoseLevel                                             00240354         34
+                35           AOM.ENV.AFGATE.ReturnOnError                                             00240454         35
+                36           AOM.ENV.xxxxxxxx.DiagnoseLevel                                           00240554         36
+                37           AOM.ENV.xxxxxxxx.ReturnOnError                                           00240654         37
+                38           AOM.ENV.xxxxxxxx.LogonScript                                             00240754         38
+                39           AOM.ENV.xxxxxxxx.Userid                                                  00240854         39
+                40           AOM.ENV.xxxxxxxx.Password                                                00240954         40
+                41                                                                                    00241041         41
+                42   */                                                                               00250000         42
+                43                                                                                    00260000         43
+                44   /*%INCLUDE AO$TRACE */                                                           00270000         44
+                45   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    1     1
+                46                         "Exec."execname".TraceOpt"                     */          00020000    1     2
+                47                                                                                    00030000    1     3
+                48   /*%INCLUDE AO$PARSE */                                                           00040000    1     4
+                49   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    2     1
+                50   parse source Src.Env Src.Mode Src.Exec,                                          00020000    2     2
+                51                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    2     3
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52                Src.Asidname Src.Token                                              00040000    2     4
+                53   Src.Resource = Src.Exec                                                          00050002    2     5
+                54   /*%INCLUDE AO$TRPID */                                                           00051008    2     6
+                55   /*         AO$TRPID - Assign unique Trapid                           */          00010000    3     1
+                56   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    3     2
+                57   /* End of  AO$TRPID                                                  */          00070000    3     3
+                58   /* End of  AO$PARSE                                                  */          00070000    2     7
+                59   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    1     5
+   1   1        60      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    1     6
+   1   1        61      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+   1   1        62      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+   1   1        63      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    1     9
+   1   1        64      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    1    10
+   1   1        65      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    1    11
+   1   1        66      If $TR >< 'O' Then Do                                                         00170112    1    12
+   2   2        67         $Version = copies('-',67)                                                  00170217    1    13
+   2   2        68         Do i = 1 To 5                                                              00170312    1    14
+   2   3        69            $Line = sourceline(i)                                                   00170512    1    15
+   2   3        70            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    1    16
+   3   4        71               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    1    17
+   3   4        72               $Version = left($Version, 67)                                        00170817    1    18
+   3   4        73               Leave                                                                00170915    1    19
+   3   3        74               End                                                                  00171015    1    20
+   2   2        75            End                                                                     00171115    1    21
+   2   2        76         Say '---- Start of' Src.Exec $Version                                      00171215    1    22
+   2   1        77         End                                                                        00171315    1    23
+   1   1        78      RC = trace($TR)                                                               00171415    1    24
+   1            79      End                                                                           00172006    1    25
+                80   /* End of  AO$TRACE                                                */            00180006    1    26
+                81   /*%INCLUDE AO$PARSE */                                                           00271000         45
+                82   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    4     1
+                83   parse source Src.Env Src.Mode Src.Exec,                                          00020000    4     2
+                84                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    4     3
+                85                Src.Asidname Src.Token                                              00040000    4     4
+                86   Src.Resource = Src.Exec                                                          00050002    4     5
+                87   /*%INCLUDE AO$TRPID */                                                           00051008    4     6
+                88   /*         AO$TRPID - Assign unique Trapid                           */          00010000    5     1
+                89   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    5     2
+                90   /* End of  AO$TRPID                                                  */          00070000    5     3
+                91   /* End of  AO$PARSE                                                  */          00070000    4     7
+                92                                                                                    00280000         46
+                93                                                                                    00290000         47
+                94   Parse Upper Arg EnvName, Appl, Option                                            00300032         48
+                95                                                                                    00301001         49
+                96   Retry = 0                                                                        00302055         50
+                97   RetryLimit = 1                                                                   00303055         51
+                98                                                                                    00304055         52
+                99   If Appl = '' Then Signal AlreadyLoggedOn                                         00430014         53
+               100                                                                                    00440000         54
+               101   /* check for APPLID keyword in Option                   */                       00450032         55
+               102   Parse Upper Var Option opt1 'APPLID(' POVIAPPL ')' opt2                          00460032         56
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103   If POVIAPPL <> '' Then Option = opt1 opt2                                        00470032         57
+               104                                                                                    00480000         58
+               105   If POVIAPPL = '' Then Do                                                         00500014         59
+   1   1       106      POVIAPPL = POVIRSVS("SYSTEM", "Applid")                                       00501042         60
+   1           107      End                                                                           00503014         61
+               108                                                                                    00510000         62
+               109   If POVIAPPL = '' Then Do                                                         00520014         63
+   1   1       110      Say '++ POVISEL:  Unable to Logon, AFGATE applid not defined'                 00530037         64
+   1   1       111      Exit 12                                                                       00550014         65
+   1           112      End                                                                           00560014         66
+               113                                                                                    00570000         67
+               114   Parse Upper Var Option opt1 'RECONNECT(' POVIRCON ')' opt2                       00571047         68
+               115   If POVIRCON <> '' Then Do                                                        00572047         69
+   1   1       116      Select                                                                        00572138         70
+   1   1   1   117         When POVIRCON = 'Y' Then Nop                                               00572247         71
+   1   1   1   118         When POVIRCON = 'N' Then Nop                                               00572347         72
+   1   1   1   119         Otherwise                                                                  00572438         73
+   1   1   2   120         POVIRCON = 'N'                                                             00572547         74
+   1   1       121         End                                                                        00572638         75
+   1   1       122      Option = opt1 opt2                                                            00572738         76
+   1           123      End                                                                           00572838         77
+               124   Else POVIRCON = 'N'                                                              00572947         78
+               125   Call 'GLBVPUT'('POVIRCON')                                                       00573047         79
+               126                                                                                    00574038         80
+               127   If EnvName = '' Then Do                                                          00580014         81
+   1   1       128      Call 'GLBVGET'('AOMATNUM')                                                    00581036         82
+   1   1       129      EnvName = 'MAT'right(AOMATNUM,5,'0')                                          00590036         83
+   1           130      End                                                                           00600014         84
+               131                                                                                    00610000         85
+               132   POVIENV = EnvName                 /* needed by POVI....  functions */            00620047         86
+               133   Call 'GLBVPUT'('POVIENV')                                                        00630047         87
+               134                                                                                    00640036         88
+               135   'AFADDR' EnvName                                                                 00670008         89
+               136   If RC = 0 Then Do                                                                00690040         90
+   1   1       137      If POVIRCON = 'Y' Then /*Return 4*/ Signal AlreadyLoggedOn                    00691055         91
+   1   1       138      Call POVIEND EnvName                                                          00693040         92
+   1   1       139      Call 'GLBVPUT'('POVIENV')                                                     00693147         93
+   1           140      End                                                                           00694040         94
+               141                                                                                    00700032         95
+               142   LogOn:                                                                           00720039         96
+               143   "LOGON AFGATE APPLID("POVIAPPL") NAME("EnvName")" Option                         00730036         97
+               144                                                                                    00770000         98
+               145   If RC > 0 Then Do                                                                00780032         99
+   1   1       146      If RC = 16 & Retry < RetryLimit Then Do                                       00790042        100
+   2   2       147         If POVIRCON = 'Y' Then Signal AlreadyLoggedOn                              00790147        101
+   2   2       148         Call POVIEND EnvName                                                       00790339        102
+   2   2       149         Retry = Retry + 1                                                          00790442        103
+   2   2       150         Signal LogOn                                                               00790539        104
+   2   1       151         End                                                                        00792038        105
+   1   1       152      Say '++ POVISEL:  Unable to logon to AFGATE' POVIAPPL 'RC='RC                 00800037        106
+   1   1       153      Call POVIEND EnvName                                                          00810014        107
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       154      Exit 12                                                                       00820014        108
+   1           155      End                                                                           00830014        109
+               156                                                                                    00831001        110
+               157   /* Try to get into the application */                                            00870000        111
+               158   "AFADDR" EnvName                                                                 00880008        112
+               159   Status = POVISTAT(Appl)                                                          00890036        113
+               160   If Status <> 'ACTIVE' Then Do                                                    00900032        114
+   1   1       161      /* refresh AOMPOVI Application status */                                      00901059        115
+   1   1       162      "OPER 'RO *ALL,F AOMPOVI,NTD KABGSTAT'"                                       00901159        116
+   1   1       163      "WAIT SECONDS(10)"                                                            00902050        117
+   1   1       164      Status = POVISTAT(Appl)                                                       00903050        118
+   1   1       165      If Status <> 'ACTIVE' Then Do                                                 00904050        119
+   2   2       166         Say '++ POVISEL:  Unable to logon to appl',                                00910050        120
+   2   2       167             Appl', status is 'Status                                               00911050        121
+   2   2       168         Call POVIEND EnvName                                                       00920050        122
+   2   2       169         Exit 8                                                                     00930050        123
+   2   1       170         End                                                                        00940050        124
+   1           171      End                                                                           00941050        125
+               172                                                                                    00950000        126
+               173   /* Now logged onto OVIAO.  Select an application               */                00960014        127
+               174   /* Examine screen before and after 'S' to make sure appl is up */                00970000        128
+               175   Call 'GLBVGET' 'LINE1', 'NOTRUNC'   /* get POVI/Menu top line? */                00980015        129
+               176   PoviMenu = LINE1                                                                 00990032        130
+               177   Call 'SYSVGET'('AOPOVITG')                                                       00991036        131
+               178   AOPOVITG"S" Appl                                                                 01000036        132
+               179                                                                                    01000157        133
+               180   SelAppl:                                                                         01001057        134
+               181   Call 'GLBVGET' 'LINE1', 'NOTRUNC'   /* Is this unchanged?      */                01010015        135
+               182   If PoviMenu = LINE1 Then Do         /* yes? Then Error         */                01020032        136
+   1   1       183      Say '++ POVISEL:  Unable to logon to' Appl                                    01030037        137
+   1   1       184      Call ZRESPBUF                                                                 01032050        138
+   1   1       185      Call POVIEND EnvName                                                          01040014        139
+   1   1       186      Return 16                                                                     01050014        140
+   1           187      End                                                                           01090014        141
+               188                                                                                    01100000        142
+               189   Call 'GLBVGET'('AOMATNUM')                                                       01101048        143
+               190   Call POVIVPUT 'AOMATNUM', AOMATNUM                                               01102548        144
+               191                                                                                    01103441        145
+               192   TYPE = POVIRSVS("SYSTEM", EnvName, "Type")                                       01103558        146
+               193   If TYPE = '' Then Do                                                             01103658        147
+   1   1       194      Say '++ POVISEL:  Warning .........................................'          01103758        148
+   1   1       195      Say '++ POVISEL:  AOM.ENV.'EnvName'.Type not defined, check AOM$RSV'          01103858        149
+   1   1       196      Say '++ POVISEL:  .................................................'          01103958        150
+   1           197      End                                                                           01104058        151
+               198                                                                                    01104158        152
+               199   KABLOG = POVIRSVS("SYSTEM", EnvName, "DiagnoseLevel")                            01104258        153
+               200   If KABLOG >< '' Then Call POVIVPUT 'KABLOG', KABLOG                              01104358        154
+               201                                                                                    01104458        155
+               202   KABRMENU = POVIRSVS("SYSTEM", EnvName, "ReturnOnError")                          01104558        156
+               203   If KABRMENU >< '' Then Call POVIVPUT 'KABRMENU', KABRMENU                        01104658        157
+               204                                                                                    01104758        158
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               205   LogonScr = POVIRSVS("SYSTEM", EnvName, "LogonScript")                            01104858        159
+               206   If LogonScr >< '' Then Do                                                        01104958        160
+   1   1       207      Uid = POVIRSVS("SYSTEM", EnvName, "Userid")                                   01105058        161
+   1   1       208      Psw = POVIRSVS("SYSTEM", EnvName, "Password")                                 01105158        162
+   1   1       209      Select                                                                        01105258        163
+   1   1   1   210         When LogonScr = 'TSO'      Then RC = LogonTSO(Uid, Psw)                    01105358        164
+   1   1   1   211         When LogonScr = 'CICS'     Then RC = LogonCICS(Uid, Psw)                   01105458        165
+   1   1   1   212         When LogonScr = 'CADS'     Then RC = LogonCADS(Uid, Psw)                   01105558        166
+   1   1   1   213         When LogonScr = 'CA7'      Then RC = LogonCA7(Uid, Psw)                    01105658        167
+   1   1   1   214         Otherwise                                                                  01105758        168
+   1   1   2   215            Say '++ POVISEL:  Logon Script 'LogonScr' is not available'             01105858        169
+   1   1   2   216            RC = 16                                                                 01105958        170
+   1   1       217         End                                                                        01106041        171
+   1           218      End                                                                           01109532        172
+               219   Else RC = 8                                                                      01109632        173
+               220                                                                                    01109732        174
+               221   Return RC                                                                        01130025        175
+               222                                                                                    01140000        176
+               223                                                                                    01150001        177
+               224   LogonTSO:                                                                        01151008        178
+               225                                                                                    01152008        179
+               226      Parse Arg Userid, Password                                                    01152141        180
+               227                                                                                    01152241        181
+               228      MAXCC = 0                                                                     01152353        182
+               229      Call POVIVPUT 'USERID', Userid                                                01154044        183
+               230      Call POVIVPUT 'PASSWORD', Password                                            01154144        184
+               231      Call POVIKEY                                                                  01154244        185
+               232      Call POVITYPE 'HERE', 'VAR USERID'                                            01154344        186
+               233      Call POVIKEY 'ENTER'                                                          01155014        187
+               234      Call POVITYPE 'HERE', 'VAR PASSWORD'                                          01156144        188
+               235      Call POVIKEY 'ENTER'                                                          01157014        189
+               236   /*                                                                               01157151        190
+               237   IKJ56425I LOGON rejected, UserId ... already logged on to system ...             01157251        191
+               238   IKJ56400A ENTER LOGON OR LOGOFF-                                                 01157351        192
+               239   */                                                                               01157451        193
+               240      If pos('IKJ56400A', ZRESPBUF()) > 0 Then Do                                   01157551        194
+   1   1       241         Say '++ POVISEL:  TSO Logon failed'                                        01157851        195
+   1   1       242         Call ZRESPBUF                                                              01157951        196
+   1   1       243         Call POVITYPE 'HERE', 'LOGOFF'                                             01158051        197
+   1   1       244         Call POVIKEY 'ENTER'                                                       01158152        198
+   1   1       245         MAXCC = 8                                                                  01158251        199
+   1           246         End                                                                        01158351        200
+               247      Return MAXCC                                                                  01158453        201
+               248                                                                                    01159008        202
+               249                                                                                    01161008        203
+               250   LogonCICS:                                                                       01162018        204
+               251                                                                                    01163010        205
+               252      Parse Arg Userid, Password                                                    01163141        206
+               253                                                                                    01163241        207
+               254      Call POVIKEY 'CLEAR'                                                          01164024        208
+               255      If pos('Signon to CICS',POVILINE(,1)) > 0 Then Do                             01164120        209
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       256         /* GMTRAN=CSNE is specified in SIT, then a                                 01164220        210
+   1   1       257            BMS MAP is displayed at the screen */                                   01164320        211
+   1   1       258         Call POVIVPUT 'USERID', Userid                                             01164444        212
+   1   1       259         Call POVIVPUT 'PASSWORD', Password                                         01164544        213
+   1   1       260         Call POVITYPE 'FIELD# 1', 'VAR USERID'                                     01164644        214
+   1   1       261         Call POVITYPE 'FIELD# 3', 'VAR PASSWORD'                                   01164744        215
+   1   1       262         Call POVIKEY 'ENTER'                                                       01164824        216
+   1   1       263         If pos('DFHCE3549', ZRESPBUF()) > 0 Then MAXCC = 0                         01164925        217
+   1   1       264         Else Do                                                                    01165025        218
+   2   2       265            Say '++ POVISEL:  CESN failed'                                          01165137        219
+   2   2       266            Call ZRESPBUF                                                           01165222        220
+   2   2       267            Call POVIKEY 'PF3'                                                      01165324        221
+   2   2       268            MAXCC = 8                                                               01165425        222
+   2   1       269            End                                                                     01165522        223
+   1           270         End                                                                        01165619        224
+               271      Else Do                                                                       01165719        225
+   1   1       272         Call POVIVPUT 'PASSWORD', "CESN USERID="Userid",PS="Password               01165849        226
+   1   1       273         Call POVITYPE 'HERE', "VAR PASSWORD"                                       01166149        227
+   1   1       274         Call POVIKEY 'ENTER'                                                       01166344        228
+   1   1       275         If pos('DFHCE3549', ZRESPBUF()) > 0 Then MAXCC = 0                         01166425        229
+   1   1       276         Else Do                                                                    01166525        230
+   2   2       277            Say '++ POVISEL:  CESN failed'                                          01166637        231
+   2   2       278            Call ZRESPBUF                                                           01166722        232
+   2   2       279            MAXCC = 8                                                               01166825        233
+   2   1       280            End                                                                     01166922        234
+   1           281         End                                                                        01168222        235
+               282      Call POVIKEY 'CLEAR'                                                          01168346        236
+               283      Return MAXCC                                                                  01169025        237
+               284                                                                                    01169110        238
+               285                                                                                    01169210        239
+               286   LogonCICS410:                                                                    01169318        240
+               287                                                                                    01169418        241
+               288      Parse Arg Userid, Password                                                    01169541        242
+               289                                                                                    01169641        243
+               290      Call POVIKEY 'CLEAR'                                                          01169718        244
+               291      Call POVIVPUT 'PASSWORD', "CESN USERID="Userid",PS="Password                  01169849        245
+               292      Call POVITYPE 'HERE', "VAR PASSWORD"                                          01169949        246
+               293      Call POVIKEY 'ENTER'                                                          01170218        247
+               294      Return 0                                                                      01170325        248
+               295                                                                                    01170418        249
+               296                                                                                    01170518        250
+               297   LogonCADS:                                                                       01170624        251
+               298                                                                                    01170724        252
+               299      Parse Arg Userid, Password                                                    01170841        253
+               300                                                                                    01170941        254
+               301      Call POVIVPUT 'PASSWORD',"LOGON" Userid Password                              01172249        255
+               302      Call POVITYPE 'HOME', "VAR PASSWORD"                                          01172349        256
+               303      Screen = POVIKEY('ENTER')                                                     01172445        257
+               304      If pos('DC258003', POVILINE(Screen,1)) > 0 Then MAXCC = 0                     01172545        258
+               305      Else Do                                                                       01172645        259
+   1   1       306         Say '++ POVISEL:  Logon to CADS failed'                                    01172745        260
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       307         Call ZRESPBUF                                                              01172845        261
+   1   1       308         MAXCC = 8                                                                  01172945        262
+   1           309         End                                                                        01173045        263
+               310      Return MAXCC                                                                  01173525        264
+               311                                                                                    01173624        265
+               312                                                                                    01173724        266
+               313   LogonCA7:                                                                        01173833        267
+               314                                                                                    01173933        268
+               315      Parse Arg Userid, Password                                                    01174041        269
+               316                                                                                    01174141        270
+               317      Call POVIVPUT 'USERID', Userid                                                01174244        271
+               318      Call POVIVPUT 'PASSWORD', Password                                            01174344        272
+               319      Call POVITYPE 'FIELD# 1', 'VAR USERID'                                        01174444        273
+               320      Call POVITYPE 'FIELD# 2', 'VAR PASSWORD'                                      01174544        274
+               321      Screen = POVIKEY('ENTER')                                                     01174644        275
+               322   /* CA-7.023 LOGON ACCEPTED, PRESS ENTER FOR MENU OR ENTER COMMAND */             01174744        276
+               323      Token = "CA-7.023 LOGON ACCEPTED"                                             01174844        277
+               324      If pos(Token, POVILINE(Screen,4)) > 0 Then MAXCC = 0                          01174944        278
+               325      Else Do                                                                       01175044        279
+   1   1       326         Say '++ POVISEL:  Logon to CA7 failed'                                     01175144        280
+   1   1       327         Call ZRESPBUF                                                              01175244        281
+   1   1       328         MAXCC = 8                                                                  01175344        282
+   1           329         End                                                                        01175444        283
+               330      Return MAXCC                                                                  01175544        284
+               331                                                                                    01175644        285
+               332                                                                                    01175744        286
+               333   AlreadyLoggedOn:                                                                 01176033        287
+               334                                                                                    01180000        288
+               335      POVIENV = EnvName                 /* needed by POVIVGET */                    01190047        289
+               336      Call 'GLBVPUT'('POVIENV')                                                     01200055        290
+               337                                                                                    01210036        291
+               338      "AFADDR" EnvName                                                              01220008        292
+               339      If RC = 0 Then Do                                                             01240032        293
+   1   1       340         If Appl >< '' Then Do                                                      01240156        294
+   2   2       341            Status = POVISTAT(Appl)                                                 01241056        295
+   2   2       342            If Status = 'ACTIVE' Then Do                                            01242056        296
+   3   3       343               Screen = ZRESPBUF(,,'LINE')                                          01243057        297
+   3   3       344               PanelId = POVILINE(Screen, 3)                                        01243157        298
+   3   3       345               Token = "KABGMAIN"                                                   01243257        299
+   3   3       346               If pos(Token, PanelId) > 0 Then Do                                   01243357        300
+   4   4       347   /*             PoviMenu = POVILINE(Screen, 1)                                    01243457        301
+   4   4       348                  Call POVIKEY 'HOME'                                               01244057        302
+   4   4       349                  Call POVIKEY 'BACKTAB'                                            01245057        303
+   4   4       350                  Call POVITYPE 'HERE', "S" Appl                                    01246057        304
+   4   4       351                  Call POVIKEY 'ENTER'                                              01246157        305
+   4   4       352                  Signal SelAppl*/                                                  01247057        306
+   4   4       353                  "LOGOFF" EnvName                                                  01247157        307
+   4   4       354                  Signal LogOn                                                      01247257        308
+   4   3       355                  End                                                               01248057        309
+   3   3       356               Exit 4                                                               01250456        310
+   3   2       357               End                                                                  01250556        311
+1===> Source Listing                              AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   2       358                                                                                    01250856        312
+   2   2       359            Else Do                                                                 01250956        313
+   3   3       360               Screen = ZRESPBUF(,,'LINE')                                          01251057        314
+   3   3       361   /**/        Token = "TERMINAL INPUT ERROR. PRESS ENTER TO RECOVER."              01251162        315
+   3   3       362               If pos(Token, Screen) > 0 Then Do                                    01252257        316
+   4   4       363   /*             Screen = POVIKEY('F1')  */                                        01252362        317
+   4   4       364                  Screen = POVIKEY('ENTER')                                         01252461        318
+   4   4       365                  PoviMenu = POVILINE(Screen, 3)                                    01252561        319
+   4   4       366                  Token = "KABGMAIN"                                                01252657        320
+   4   4       367                  If pos(Token, PoviMenu) > 0 Then Do                               01252757        321
+   5   5       368                     "LOGOFF" EnvName                                               01252857        322
+   5   5       369                     Signal LogOn                                                   01252957        323
+   5   4       370                     End                                                            01253061        324
+   4   3       371                  End                                                               01253257        325
+   3   3       372               Token = "KABGMAIN"                                                   01253861        326
+   3   3       373               PoviMenu = POVILINE(Screen, 3)                                       01253961        327
+   3   3       374               If pos(Token, PoviMenu) > 0 Then Do                                  01254061        328
+   4   4       375                  "LOGOFF" EnvName                                                  01254161        329
+   4   4       376                  Say '++ POVISEL:  Reconnect to' EnvName 'failed'                  01254463        330
+   4   4       377                  Say '++ POVISEL:  Screen Buffer'                                  01254563        331
+   4   4       378                  Say Screen                                                        01254663        332
+   4   4       379                  Signal LogOn                                                      01254763        333
+   4   3       380                  End  /**/                                                         01254863        334
+   3   3       381               Exit 4                                                               01254963        335
+   3   2       382               End                                                                  01255061        336
+   2   1       383            End                                                                     01256061        337
+   1           384         End                                                                        01260032        338
+               385                                                                                    01270000        339
+               386      Exit 16                                                                       01300057        340
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   10
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ALREADYLOGGEDON                LABEL      99(s) 137(s) 147(s) 333(d)
+ COPIES                         BUILT-IN   67(f)
+ GLBVGET                        EXT RTN   128(c) 175(c) 181(c) 189(c)
+ GLBVPUT                        EXT RTN   125(c) 133(c) 139(c) 336(c)
+ LEFT                           BUILT-IN   56(f)  64(f)  65(f)  72(f)  89(f)
+ LOGON                          LABEL     142(d) 150(s) 354(s) 369(s) 379(s)
+ LOGONCADS                      LABEL     212(f) 297(d)
+ LOGONCA7                       LABEL     213(f) 313(d)
+ LOGONCICS                      LABEL     211(f) 250(d)
+ LOGONCICS410                   LABEL     286(d)
+ LOGONTSO                       LABEL     210(f) 224(d)
+ OVERLAY                        BUILT-IN   71(f)
+ POS                            BUILT-IN   70(f) 240(f) 255(f) 263(f) 275(f) 304(f) 324(f) 346(f) 362(f) 367(f) 374(f)
+ POVIEND                        EXT RTN   138(c) 148(c) 153(c) 168(c) 185(c)
+ POVIKEY                        EXT RTN   231(c) 233(c) 235(c) 244(c) 254(c) 262(c) 267(c) 274(c) 282(c) 290(c) 293(c)
+                                          303(f) 321(f) 364(f)
+ POVILINE                       EXT RTN   255(f) 304(f) 324(f) 344(f) 365(f) 373(f)
+ POVIRSVS                       EXT RTN   106(f) 192(f) 199(f) 202(f) 205(f) 207(f) 208(f)
+ POVISTAT                       EXT RTN   159(f) 164(f) 341(f)
+ POVITYPE                       EXT RTN   232(c) 234(c) 243(c) 260(c) 261(c) 273(c) 292(c) 302(c) 319(c) 320(c)
+ POVIVPUT                       EXT RTN   190(c) 200(c) 203(c) 229(c) 230(c) 258(c) 259(c) 272(c) 291(c) 301(c) 317(c)
+                                          318(c)
+ RIGHT                          BUILT-IN  129(f)
+ SELAPPL                        LABEL     180(d)
+ SHARVGET                       EXT RTN    61(f)  62(f)
+ SOURCELINE                     BUILT-IN   69(f)
+ STRIP                          BUILT-IN   56(f)  89(f)
+ SUBWORD                        BUILT-IN   71(f)
+ SYMBOL                         BUILT-IN   63(f)
+ SYSVGET                        EXT RTN   177(c)
+ TRACE                          BUILT-IN   78(f)
+ TRANSLATE                      BUILT-IN   64(f)  65(f)
+ VALUE                          BUILT-IN   64(f)
+ ZRESPBUF                       EXT RTN   184(c) 240(f) 242(c) 263(f) 266(c) 275(f) 278(c) 307(c) 327(c) 343(f) 360(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    99    103    105    109    115    127    193    200    203    206    340   
+ ' '                            LIT STR    71     71   
+ ' is not available'            LIT STR   215   
+ '.TraceOpt'                    LIT STR    62     63     64   
+ '.Type not defined, check AOM$ LIT STR   195   
+ RSV'                           
+ '++ POVISEL:  ................ LIT STR   196   
+ .............................. 
+ ...'                           
+ '++ POVISEL:  AOM.ENV.'        LIT STR   195   
+ '++ POVISEL:  CESN failed'     LIT STR   265    277   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   11
+ Item                           Attribute Line References
+  
+ '++ POVISEL:  Logon to CADS fa LIT STR   306   
+ iled'                          
+ '++ POVISEL:  Logon to CA7 fai LIT STR   326   
+ led'                           
+ '++ POVISEL:  Logon Script '   LIT STR   215   
+ '++ POVISEL:  Reconnect to'    LIT STR   376   
+ '++ POVISEL:  Screen Buffer'   LIT STR   377   
+ '++ POVISEL:  TSO Logon failed LIT STR   241   
+ '                              
+ '++ POVISEL:  Unable to logon  LIT STR   183   
+ to'                            
+ '++ POVISEL:  Unable to logon  LIT STR   166   
+ to appl'                       
+ '++ POVISEL:  Unable to logon  LIT STR   152   
+ to AFGATE'                     
+ '++ POVISEL:  Unable to Logon, LIT STR   110   
+  AFGATE applid not defined'    
+ '++ POVISEL:  Warning ........ LIT STR   194   
+ .............................. 
+ ...'                           
+ ')'                            LIT STR   102    114    143   
+ ') NAME('                      LIT STR   143   
+ '-'                            LIT STR    67   
+ '---- Start of'                LIT STR    76   
+ '/*%Copyright'                 LIT STR    70   
+ ', status is '                 LIT STR   167   
+ ',PS='                         LIT STR   272    291   
+ 'õ'                            LIT STR    56     89   
+ 'failed'                       LIT STR   376   
+ 'Applid'                       LIT STR   106   
+ 'ACTIVE'                       LIT STR   160    165    342   
+ 'AFADDR'                       LIT STR   135    158    338   
+ 'AFHOST'                       LIT STR    59   
+ 'AOM.Exec.'                    LIT STR    62     63     64   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    61   
+ 'AOMATNUM'                     LIT STR   128    189    190   
+ 'AOPOVITG'                     LIT STR   177   
+ 'APPLID('                      LIT STR   102   
+ 'CA-7.023 LOGON ACCEPTED'      LIT STR   323   
+ 'CADS'                         LIT STR   212   
+ 'CA7'                          LIT STR   213   
+ 'CESN USERID='                 LIT STR   272    291   
+ 'CICS'                         LIT STR   211   
+ 'CLEAR'                        LIT STR   254    282    290   
+ 'DiagnoseLevel'                LIT STR   199   
+ 'DC258003'                     LIT STR   304   
+ 'DFHCE3549'                    LIT STR   263    275   
+ 'ENTER'                        LIT STR   233    235    244    262    274    293    303    321    364   
+ 'FIELD# 1'                     LIT STR   260    319   
+ 'FIELD# 2'                     LIT STR   320   
+ 'FIELD# 3'                     LIT STR   261   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   12
+ Item                           Attribute Line References
+  
+ 'HERE'                         LIT STR   232    234    243    273    292   
+ 'HOME'                         LIT STR   302   
+ 'IKJ56400A'                    LIT STR   240   
+ 'KABGMAIN'                     LIT STR   345    366    372   
+ 'KABLOG'                       LIT STR   200   
+ 'KABRMENU'                     LIT STR   203   
+ 'LogonScript'                  LIT STR   205   
+ 'LINE'                         LIT STR   343    360   
+ 'LINE1'                        LIT STR   175    181   
+ 'LOGOFF'                       LIT STR   243    353    368    375   
+ 'LOGON'                        LIT STR   301   
+ 'LOGON AFGATE APPLID('         LIT STR   143   
+ 'MAT'                          LIT STR   129   
+ 'N'                            LIT STR   118    120    124   
+ 'NOTRUNC'                      LIT STR   175    181   
+ 'O'                            LIT STR    66   
+ 'Off'                          LIT STR    60   
+ 'OPER ''RO *ALL,F AOMPOVI,NTD  LIT STR   162   
+ KABGSTAT'''                    
+ 'Password'                     LIT STR   208   
+ 'PASSWORD'                     LIT STR   230    259    272    291    301    318   
+ 'PF3'                          LIT STR   267   
+ 'POVIENV'                      LIT STR   133    139    336   
+ 'POVIRCON'                     LIT STR   125   
+ 'ReturnOnError'                LIT STR   202   
+ 'RC='                          LIT STR   152   
+ 'RECONNECT('                   LIT STR   114   
+ 'S'                            LIT STR   178   
+ 'Signon to CICS'               LIT STR   255   
+ 'SYSTEM'                       LIT STR    61     62    106    192    199    202    205    207    208   
+ 'Type'                         LIT STR   192   
+ 'TERMINAL INPUT ERROR. PRESS E LIT STR   361   
+ NTER TO RECOVER.'              
+ 'TSO'                          LIT STR   210   
+ 'Userid'                       LIT STR   207   
+ 'USERID'                       LIT STR   229    258    317   
+ 'Version'                      LIT STR    70   
+ 'VAR'                          LIT STR    63   
+ 'VAR PASSWORD'                 LIT STR   234    261    273    292    302    320   
+ 'VAR USERID'                   LIT STR   232    260    319   
+ 'WAIT SECONDS(10)'             LIT STR   163   
+ 'Y'                            LIT STR   117    137    147   
+ 0                              NUMBER     70     96    136    145    228    240    255    263    263    275    275   
+                                          294    304    304    324    324    339    346    362    367    374   
+ '0'                            LIT STR   129   
+ 1                              NUMBER     64     65     68     97    149    255    304   
+ 12                             NUMBER    111    154   
+ 16                             NUMBER     71    146    186    216    386   
+ 2                              NUMBER     71   
+ 3                              NUMBER    344    365    373   
+ 4                              NUMBER     71    324    356    381   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   13
+ Item                           Attribute Line References
+  
+ 5                              NUMBER     68    129   
+ 67                             NUMBER     67     72   
+ 8                              NUMBER     56     89    169    219    245    268    279    308    328   
+  
+ ----- Simple Variables -----
+  
+ $LINE                          SIMP VAR   69(s)  70     71   
+ $TR                            SIMP VAR   64(s)  65(s)  66     78   
+ $VERSION                       SIMP VAR   67(s)  71(s)  71     72(s)  72     76   
+ AOMATNUM                       SIMPV+++  129    190   
+ AOPOVITG                       SIMPV+++  178   
+ APPL                           SIMP VAR   94(s)  99    159    164    167    178    183    340    341   
+ ASIDNAME                       SIMPV+++   52     85   
+ CMD                            SIMPV+++   51     84   
+ DD                             SIMPV+++   51     84   
+ DSN                            SIMPV+++   51     84   
+ ENV                            SIMPV+++   50     83   
+ ENVNAME                        SIMP VAR   94(s) 127    129(s) 132    135    138    143    148    153    158    168   
+                                          185    192    195    199    202    205    207    208    335    338    353   
+                                          368    375    376   
+ EXEC                           SIMPV+++   50     53     60     62     63     64     65     76     83     86   
+ GLOBALEXEC                     SIMPV+++   60     65   
+ HOSTCMD                        SIMPV+++   51     59     84   
+ I                              SIMP VAR   68(s)  69   
+ KABLOG                         SIMP VAR  199(s) 200    200   
+ KABRMENU                       SIMP VAR  202(s) 203    203   
+ LINE1                          SIMPV+++  176    182   
+ LOGONSCR                       SIMP VAR  205(s) 206    210    211    212    213    215   
+ MAXCC                          SIMP VAR  228(s) 245(s) 247    263(s) 268(s) 275(s) 279(s) 283    304(s) 308(s) 310   
+                                          324(s) 328(s) 330   
+ MODE                           SIMPV+++   50     83   
+ OPTION                         SIMP VAR   94(s) 102    103(s) 114    122(s) 143   
+ OPT1                           SIMP VAR  102(s) 103    114(s) 122   
+ OPT2                           SIMP VAR  102(s) 103    114(s) 122   
+ PANELID                        SIMP VAR  344(s) 346   
+ PASSWORD                       SIMP VAR  226(s) 230    252(s) 259    272    288(s) 291    299(s) 301    315(s) 318   
+ POVIAPPL                       SIMP VAR  102(s) 103    105    106(s) 109    143    152   
+ POVIENV                        SIMP VAR  132(s) 335(s)
+ POVIMENU                       SIMP VAR  176(s) 182    365(s) 367    373(s) 374   
+ POVIRCON                       SIMP VAR  114(s) 115    117    118    120(s) 124(s) 137    147   
+ PSW                            SIMP VAR  208(s) 210    211    212    213   
+ RC                             SIMP VAR   61(s)  62(s)  78(s) 136    145    146    152    210(s) 211(s) 212(s) 213(s)
+                                          216(s) 219(s) 221    339   
+ RESOURCE                       SIMPV+++   53     56     86     89   
+ RETRY                          SIMP VAR   96(s) 146    149(s) 149   
+ RETRYLIMIT                     SIMP VAR   97(s) 146   
+ SCREEN                         SIMP VAR  303(s) 304    321(s) 324    343(s) 344    360(s) 362    364(s) 365    373   
+                                          378   
+ STATUS                         SIMP VAR  159(s) 160    164(s) 165    167    341(s) 342   
+ TOKEN                          SIMP VAR   52     85    323(s) 324    345(s) 346    361(s) 362    366(s) 367    372(s)
+                                          374   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   14
+ Item                           Attribute Line References
+  
+ TRACEOPT                       SIMPV+++   60     65   
+ TRAPID                         SIMPV+++   56     89   
+ TYPE                           SIMP VAR  192(s) 193   
+ UID                            SIMP VAR  207(s) 210    211    212    213   
+ USERID                         SIMP VAR  226(s) 229    252(s) 258    272    288(s) 291    299(s) 301    315(s) 317   
+  
+ ----- Stems and Compound Variables -----
+  
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   60(s)  65   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   52(s)  85(s)
+   SRC.CMD                      COMP VAR   51(s)  84(s)
+   SRC.DD                       COMP VAR   51(s)  84(s)
+   SRC.DSN                      COMP VAR   51(s)  84(s)
+   SRC.ENV                      COMP VAR   50(s)  83(s)
+   SRC.EXEC                     COMP VAR   50(s)  53     62     63     64     76     83(s)  86   
+   SRC.HOSTCMD                  COMP VAR   51(s)  59     84(s)
+   SRC.MODE                     COMP VAR   50(s)  83(s)
+   SRC.RESOURCE                 COMP VAR   53(s)  56     86(s)  89   
+   SRC.TOKEN                    COMP VAR   52(s)  85(s)
+   SRC.TRAPID                   COMP VAR   56(s)  89(s)
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               135   'AFADDR' EnvName                                                                 00670008         89
+               143   "LOGON AFGATE APPLID("POVIAPPL") NAME("EnvName")" Option                         00730036         97
+               158   "AFADDR" EnvName                                                                 00880008        112
+   1   1       162      "OPER 'RO *ALL,F AOMPOVI,NTD KABGSTAT'"                                       00901159        116
+   1   1       163      "WAIT SECONDS(10)"                                                            00902050        117
+               178   AOPOVITG"S" Appl                                                                 01000036        132
+               338      "AFADDR" EnvName                                                              01220008        292
+   4   4       353                  "LOGOFF" EnvName                                                  01247157        307
+   5   5       368                     "LOGOFF" EnvName                                               01252857        322
+   4   4       375                  "LOGOFF" EnvName                                                  01254161        329
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        61      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+                             !
+   1   1        62      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+                             !
+   1   1       106      POVIAPPL = POVIRSVS("SYSTEM", "Applid")                                       00501042         60
+                                   !
+               125   Call 'GLBVPUT'('POVIRCON')                                                       00573047         79
+                          !
+   1   1       128      Call 'GLBVGET'('AOMATNUM')                                                    00581036         82
+                             !
+               133   Call 'GLBVPUT'('POVIENV')                                                        00630047         87
+                          !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   15
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               135   'AFADDR' EnvName                                                                 00670008         89
+                     !
+   1   1       138      Call POVIEND EnvName                                                          00693040         92
+                             !
+   1   1       139      Call 'GLBVPUT'('POVIENV')                                                     00693147         93
+                             !
+               142   LogOn:                                                                           00720039         96
+                     !
+               143   "LOGON AFGATE APPLID("POVIAPPL") NAME("EnvName")" Option                         00730036         97
+                     !
+   2   2       148         Call POVIEND EnvName                                                       00790339        102
+                                !
+   1   1       153      Call POVIEND EnvName                                                          00810014        107
+                             !
+               158   "AFADDR" EnvName                                                                 00880008        112
+                     !
+               159   Status = POVISTAT(Appl)                                                          00890036        113
+                              !
+   1   1       162      "OPER 'RO *ALL,F AOMPOVI,NTD KABGSTAT'"                                       00901159        116
+                        !
+   1   1       163      "WAIT SECONDS(10)"                                                            00902050        117
+                        !
+   1   1       164      Status = POVISTAT(Appl)                                                       00903050        118
+                                 !
+   2   2       168         Call POVIEND EnvName                                                       00920050        122
+                                !
+               175   Call 'GLBVGET' 'LINE1', 'NOTRUNC'   /* get POVI/Menu top line? */                00980015        129
+                          !
+               177   Call 'SYSVGET'('AOPOVITG')                                                       00991036        131
+                          !
+               178   AOPOVITG"S" Appl                                                                 01000036        132
+                     !
+               181   Call 'GLBVGET' 'LINE1', 'NOTRUNC'   /* Is this unchanged?      */                01010015        135
+                          !
+   1   1       184      Call ZRESPBUF                                                                 01032050        138
+                             !
+   1   1       185      Call POVIEND EnvName                                                          01040014        139
+                             !
+               189   Call 'GLBVGET'('AOMATNUM')                                                       01101048        143
+                          !
+               190   Call POVIVPUT 'AOMATNUM', AOMATNUM                                               01102548        144
+                          !
+               192   TYPE = POVIRSVS("SYSTEM", EnvName, "Type")                                       01103558        146
+                            !
+               199   KABLOG = POVIRSVS("SYSTEM", EnvName, "DiagnoseLevel")                            01104258        153
+                              !
+               200   If KABLOG >< '' Then Call POVIVPUT 'KABLOG', KABLOG                              01104358        154
+                                               !
+               202   KABRMENU = POVIRSVS("SYSTEM", EnvName, "ReturnOnError")                          01104558        156
+                                !
+               203   If KABRMENU >< '' Then Call POVIVPUT 'KABRMENU', KABRMENU                        01104658        157
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   16
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                                 !
+               205   LogonScr = POVIRSVS("SYSTEM", EnvName, "LogonScript")                            01104858        159
+                                !
+   1   1       207      Uid = POVIRSVS("SYSTEM", EnvName, "Userid")                                   01105058        161
+                              !
+   1   1       208      Psw = POVIRSVS("SYSTEM", EnvName, "Password")                                 01105158        162
+                              !
+   1   1   1   210         When LogonScr = 'TSO'      Then RC = LogonTSO(Uid, Psw)                    01105358        164
+                                                                !
+   1   1   1   211         When LogonScr = 'CICS'     Then RC = LogonCICS(Uid, Psw)                   01105458        165
+                                                                !
+   1   1   1   212         When LogonScr = 'CADS'     Then RC = LogonCADS(Uid, Psw)                   01105558        166
+                                                                !
+   1   1   1   213         When LogonScr = 'CA7'      Then RC = LogonCA7(Uid, Psw)                    01105658        167
+                                                                !
+               224   LogonTSO:                                                                        01151008        178
+                     !
+               229      Call POVIVPUT 'USERID', Userid                                                01154044        183
+                             !
+               230      Call POVIVPUT 'PASSWORD', Password                                            01154144        184
+                             !
+               231      Call POVIKEY                                                                  01154244        185
+                             !
+               232      Call POVITYPE 'HERE', 'VAR USERID'                                            01154344        186
+                             !
+               233      Call POVIKEY 'ENTER'                                                          01155014        187
+                             !
+               234      Call POVITYPE 'HERE', 'VAR PASSWORD'                                          01156144        188
+                             !
+               235      Call POVIKEY 'ENTER'                                                          01157014        189
+                             !
+               240      If pos('IKJ56400A', ZRESPBUF()) > 0 Then Do                                   01157551        194
+                                            !
+   1   1       242         Call ZRESPBUF                                                              01157951        196
+                                !
+   1   1       243         Call POVITYPE 'HERE', 'LOGOFF'                                             01158051        197
+                                !
+   1   1       244         Call POVIKEY 'ENTER'                                                       01158152        198
+                                !
+               250   LogonCICS:                                                                       01162018        204
+                     !
+               254      Call POVIKEY 'CLEAR'                                                          01164024        208
+                             !
+               255      If pos('Signon to CICS',POVILINE(,1)) > 0 Then Do                             01164120        209
+                                                !
+   1   1       258         Call POVIVPUT 'USERID', Userid                                             01164444        212
+                                !
+   1   1       259         Call POVIVPUT 'PASSWORD', Password                                         01164544        213
+                                !
+   1   1       260         Call POVITYPE 'FIELD# 1', 'VAR USERID'                                     01164644        214
+                                !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   17
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       261         Call POVITYPE 'FIELD# 3', 'VAR PASSWORD'                                   01164744        215
+                                !
+   1   1       262         Call POVIKEY 'ENTER'                                                       01164824        216
+                                !
+   1   1       263         If pos('DFHCE3549', ZRESPBUF()) > 0 Then MAXCC = 0                         01164925        217
+                                               !
+   2   2       266            Call ZRESPBUF                                                           01165222        220
+                                   !
+   2   2       267            Call POVIKEY 'PF3'                                                      01165324        221
+                                   !
+   1   1       272         Call POVIVPUT 'PASSWORD', "CESN USERID="Userid",PS="Password               01165849        226
+                                !
+   1   1       273         Call POVITYPE 'HERE', "VAR PASSWORD"                                       01166149        227
+                                !
+   1   1       274         Call POVIKEY 'ENTER'                                                       01166344        228
+                                !
+   1   1       275         If pos('DFHCE3549', ZRESPBUF()) > 0 Then MAXCC = 0                         01166425        229
+                                               !
+   2   2       278            Call ZRESPBUF                                                           01166722        232
+                                   !
+               282      Call POVIKEY 'CLEAR'                                                          01168346        236
+                             !
+               290      Call POVIKEY 'CLEAR'                                                          01169718        244
+                             !
+               291      Call POVIVPUT 'PASSWORD', "CESN USERID="Userid",PS="Password                  01169849        245
+                             !
+               292      Call POVITYPE 'HERE', "VAR PASSWORD"                                          01169949        246
+                             !
+               293      Call POVIKEY 'ENTER'                                                          01170218        247
+                             !
+               297   LogonCADS:                                                                       01170624        251
+                     !
+               301      Call POVIVPUT 'PASSWORD',"LOGON" Userid Password                              01172249        255
+                             !
+               302      Call POVITYPE 'HOME', "VAR PASSWORD"                                          01172349        256
+                             !
+               303      Screen = POVIKEY('ENTER')                                                     01172445        257
+                                 !
+               304      If pos('DC258003', POVILINE(Screen,1)) > 0 Then MAXCC = 0                     01172545        258
+                                           !
+   1   1       307         Call ZRESPBUF                                                              01172845        261
+                                !
+               313   LogonCA7:                                                                        01173833        267
+                     !
+               317      Call POVIVPUT 'USERID', Userid                                                01174244        271
+                             !
+               318      Call POVIVPUT 'PASSWORD', Password                                            01174344        272
+                             !
+               319      Call POVITYPE 'FIELD# 1', 'VAR USERID'                                        01174444        273
+                             !
+               320      Call POVITYPE 'FIELD# 2', 'VAR PASSWORD'                                      01174544        274
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   18
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                             !
+               321      Screen = POVIKEY('ENTER')                                                     01174644        275
+                                 !
+               324      If pos(Token, POVILINE(Screen,4)) > 0 Then MAXCC = 0                          01174944        278
+                                      !
+   1   1       327         Call ZRESPBUF                                                              01175244        281
+                                !
+               333   AlreadyLoggedOn:                                                                 01176033        287
+                     !
+               336      Call 'GLBVPUT'('POVIENV')                                                     01200055        290
+                             !
+               338      "AFADDR" EnvName                                                              01220008        292
+                        !
+   2   2       341            Status = POVISTAT(Appl)                                                 01241056        295
+                                       !
+   3   3       343               Screen = ZRESPBUF(,,'LINE')                                          01243057        297
+                                          !
+   3   3       344               PanelId = POVILINE(Screen, 3)                                        01243157        298
+                                           !
+   4   4       353                  "LOGOFF" EnvName                                                  01247157        307
+                                    !
+   3   3       360               Screen = ZRESPBUF(,,'LINE')                                          01251057        314
+                                          !
+   4   4       364                  Screen = POVIKEY('ENTER')                                         01252461        318
+                                             !
+   4   4       365                  PoviMenu = POVILINE(Screen, 3)                                    01252561        319
+                                               !
+   5   5       368                     "LOGOFF" EnvName                                               01252857        322
+                                       !
+   3   3       373               PoviMenu = POVILINE(Screen, 3)                                       01253961        327
+                                            !
+   4   4       375                  "LOGOFF" EnvName                                                  01254161        329
+                                    !
+1===> Compilation Statistics                      AOM.LIB.EXEC(POVISEL)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:15:29       Date: 2008-04-24                    Page:   19
+                                                                                                                         
+  
+ REXX Lines  386
+  
+ Size of compiled program in bytes  33904
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:15:29

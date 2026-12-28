@@ -1,0 +1,506 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.41  2009.04.17   15:57:37.336865 */
+/*
+<help>
+
+    Enables and processes requests from AOM Remote Services
+    stations.
+
+    Available activities
+       START
+       START   LINK
+       STOP    LINK
+       ENABLE
+       DISABLE
+      [EXEC    ON] linkid  execname
+       STOP
+
+    Available activities for AOTTYPE = 'COM'
+       HEARTBEAT
+       PING
+       START LINK
+       CMDRSP
+       WTOR
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'
+
+If AOTTYPE = 'WTO' Then Do
+   Return
+   End
+
+If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do
+   Parse Upper Var Arg arg1 arg2 arg3 arg4
+
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+      When arg3 = 'COM1' ! arg3 = '' Then Do
+         COM.Linkid    = 'COM1'
+/*       COM.IPaddress = 'V0057226.vie.aua.com'*/
+/*       COM.IPaddress = 'V0065916.vie.aua.com'*/
+/*       COM.IPaddress = '10.8.255.250' */
+/*       COM.IPaddress = '10.1.194.20' */
+/*       COM.IPaddress = '10.1.193.10' */
+/*       COM.IPaddress = 'wvie057226.gate01.skylines.global' */
+/*       COM.IPaddress = '10.8.255.197' */
+         COM.IPaddress = '10.207.46.233'
+         COM.IPport    = 1604
+         arg3 = COM.LinkId
+         End
+      Otherwise
+      arg3 = ''
+      COM.Linkid = ''
+      COM.IPaddress = ''
+      COM.IPport = ''
+      End
+
+   Select
+      /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         Signal Off Error
+         "LINK STOP    LINKID("COM.LinkId")"
+         "LINK DELETE  LINKID("COM.LinkId")"
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+
+/* šAOP3783 COM('EXEC AOM$RS ''HEARTBEAT''') */
+         "TRAP ADD("Src.Trapid"AOP3783)",
+          "WTO('šAOP3783 * AOM$RS *HEARTBEAT*')",
+          "AOTRAP SUPPRESS",
+          "NOLOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.Trapid"CMD"COM.LinkId")",
+          "CMD('"AOSUBSYS COM.LinkId" *CMD')",
+          "ACTION('EX "Src.Exec" ''EXEC ON "COM.LinkId" &&CMD''')",
+          "AOTRAP SUPPRESS",
+          "LOG",
+          "ENABLE"
+
+         Call DefineLinkAndStart COM.LinkId,,
+                                 COM.IPaddress,,
+                                 COM.IPport
+         End
+
+      When activity = 'START LINK' Then Do
+         "LINK START   LINKID("COM.LinkId")"
+         "LINK DISPLAY LINKID("COM.LinkId")"
+         End
+
+      When activity = 'STOP LINK' Then Do
+         "LINK STOP    LINKID("COM.LinkId")"
+         End
+
+      When activity = 'ENABLE' Then Do
+         "TRAP CHANGE("Src.Exec"*) ENABLE"
+         End
+
+      When activity = 'DISABLE' Then Do
+         "TRAP CHANGE("Src.Exec"*) DISABLE"
+         End
+
+      When activity = 'EXEC ON' Then Do
+         Data = "Call REXX "arg4
+         RC = LNKCHECK(COM.Linkid)
+         IF RC = -4 Then Do
+            "LINK START LINKID("COM.Linkid")"
+            RC = LNKCHECK('COM1')
+            End
+         If RC = 0 Then Do
+            RC = COMSDRCV(COM.Linkid, Data, 'USRDATA',4096)
+            If RC = 0 ! RC = 4 Then Do
+               Parse Var COMDATA.1 dlm 2 lines.0 (dlm) lines
+               Do lines.0
+                  Parse Var lines line (dlm) lines
+                  Queue line
+                  End
+               End
+            Else Do
+               Queue "++" Src.Exec "COMSDRCV RC="RC,
+                                   " LinkId("COM.Linkid") "
+               End
+            End
+         Else Do
+            Queue "++" Src.Exec "LINK "COM.Linkid" is inactive !!!!!"
+            Return 12
+            End
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+          "LINK STOP    LINKID("COM.LinkId")"
+          "LINK DELETE  LINKID("COM.LinkId")"
+         End
+
+      Otherwise
+      Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+If AOTTYPE = 'COM' Then Do
+
+   Call GLBVGET 'AOCLNTID', 'AOMATNUM'
+   Parse Upper Var Arg arg1 arg2 Data
+
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+
+      When activity = 'HEARTBEAT' Then Do
+         Line.0 = 1
+         Line.1 = 'BEAT'
+         end
+
+      When activity = 'PING' Then Do
+
+         parse value Socket('Initialize',,
+                            'AFRSEND'),
+                with API_rc,
+                     API_Data
+
+         if API_rc = 0 then do
+            parse value API_Data,
+                   with Socket.SubTaskId,
+                        Socket.MaxDesc,
+                        Socket.Service
+            end
+         else do
+            parse value API_Data,
+                   with Error.Name,
+                        Error.Socket,
+                        Error.Description
+            queue Src.Exec ": Socket(Initialze) failed,"
+            queue Src.Exec ":  Error Number" API_rc
+            queue Src.Exec ":  Message Name" Error.Name
+            queue Src.Exec ":  Socket Type " Error.Socket
+            queue Src.Exec ":  Description " Error.Description
+            return API_rc
+            end
+
+         parse value Socket('GetHostId'),
+                with API_rc,
+                     Socket.Host
+
+         parse value Socket('GetHostName'),
+                with API_rc,
+                     Socket.HostName
+
+         parse value Socket('GetDomainName'),
+                with API_rc,
+                     Socket.DomainName
+
+         parse value Socket('Terminate',,
+                             Socket.SubTaskId),
+                with API_rc,
+                     API_Data
+
+         Line.0 = 1
+         Line.1 = "Reply from" Socket.HostName"."Socket.DomainName,
+                  "("Socket.Host"), Client:"AOCLNTID "Match:"AOMATNUM
+         End
+
+      When activity = 'START LINK' Then Do
+         Parse Var Data dlm 2 AOMRS.LinkId (dlm),
+                              AOMRS.ClientId (dlm),
+                              AOMRS.IPaddress (dlm),
+                              AOMRS.IPport (dlm)
+
+         Call DefineLinkAndStart AOMRS.LinkId,,
+                                 AOMRS.IPaddress,,
+                                 AOMRS.IPport
+
+         Line.0 = 1
+         Line.1 = "Link started, Client:"AOCLNTID "Match:"AOMATNUM
+         End
+
+      When activity = 'CMDRSP' Then Do
+         RC = REDIRECT("Line.", "*")
+         "OPER '"ZQUOTE(Data)"' RESP"
+         Do l = 1 to Line.0
+            Line.l = strip(Line.l,'T')
+            End
+         End
+
+      When activity = 'WTOR' Then Do
+         Parse Var Data dlm 2 WTOR.Text (dlm),
+                              WTOR.Rout (dlm),
+                              WTOR.Desc (dlm),
+                              WTOR.Timeout (dlm),
+                              WTOR.DefaultReply (dlm),
+                              WTOR.ValidReplies (dlm)
+         WTOR.Text = ZQUOTE(WTOR.Text)
+         if WTOR.Rout >< '' then
+            WTOR.Rout = "ROUT("WTOR.Rout")"
+         if WTOR.Desc >< '' then
+            WTOR.Desc = "DESC("WTOR.Desc")"
+         if WTOR.Timeout >< '' then do
+            WTOR.Timeout = "TIMEOUT("WTOR.Timeout
+            if WTOR.DefaultReply >< '' then
+               WTOR.Timeout = WTOR.Timeout",'",
+                  ZQUOTE(WTOR.DefaultReply)"'"
+            WTOR.Timeout = WTOR.Timeout")"
+            End
+
+         WTOR.Status = '?'
+         Do Until WTOR.Status = 'ok'
+            drop REPLY
+            "WTOR '"WTOR.Text"' REPLY(REPLY)",
+                WTOR.Rout,
+                WTOR.Desc,
+                WTOR.Timeout
+            Call GLBVGET 'REPLY'
+            Upper REPLY
+            if WTOR.Status = 'bad' then "DOM &WTONR"
+
+            Select
+               When wordpos(REPLY, WTOR.ValidReplies) > 0 then
+                  WTOR.Status = 'ok'
+               When REPLY == WTOR.DefaultReply then
+                  WTOR.Status = 'ok'
+               Otherwise
+               WTOR.Status = 'bad'
+               "WTO 'Invalid Reply, expected one of (" !! ,
+                  WTOR.ValidReplies")'",
+                  "WTONO(WTONR)",
+                  WTOR.Rout,
+                  WTOR.DESC
+               End
+            End
+
+         Line.0 = 1
+         Line.1 = REPLY
+         End
+
+      Otherwise
+      Line.0 = 1
+      Line.1 = "Exec" Src.Exec "does not support activity" activity
+      End
+
+   dlm = '00'x
+   COMReply = dlm !! line.0 !! dlm
+   Do l = 1 To Line.0
+      COMReply = COMReply !! length(line.l) !! dlm !! line.l !! dlm
+      End
+   RC = COMSDRCV(, COMReply, 'DATARPLY')
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+DefineLinkAndStart: procedure
+
+   Parse Arg LinkId, IPaddress, IPport
+
+   Signal off Error
+   "LINK DEFINE  LINKID("LinkId")",
+                "HOSTNAME("IPaddress") PORT("IPport")",
+                "RECOVER"
+   "LINK START   LINKID("LinkId")"
+   "LINK DISPLAY LINKID("LinkId")"
+   return 0
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

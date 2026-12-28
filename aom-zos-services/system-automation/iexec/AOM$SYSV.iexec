@@ -1,0 +1,529 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.14  2005.10.11   18:05:16.907756 */
+/*
+<help>
+
+   Use this REXX EXEC to change the modifiable System Variables.
+
+   Valid AF/Operator System Variables
+
+      AOASCII
+      AOCONUSE
+      AOCPULIM
+      AOEBCDIC
+      AOMSGLIM
+
+   Activities:    START
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Select
+   /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+   When activity = 'START' Then Do
+
+      AOASCII = ''
+      AOEBCDIC = ''
+      Call XL "04" "37"  /*       */
+      Call XL "05" "2D"  /*       */
+      Call XL "06" "2E"  /*       */
+      Call XL "07" "2F"  /*       */
+      Call XL "08" "16"  /*       */
+      Call XL "09" "05"  /*       */
+      Call XL "0A" "25"  /*       */
+      Call XL "14" "3C"  /*       */
+      Call XL "15" "3D"  /*       */
+      Call XL "16" "32"  /*       */
+      Call XL "17" "26"  /*       */
+      Call XL "1A" "3F"  /*       */
+      Call XL "1B" "27"  /*       */
+      Call XL "20" "40"  /*       */
+      Call XL "21" "4F"  /*   !   */
+      Call XL "22" "7F"  /*   "   */
+      Call XL "23" "7B"  /*   #   */
+      Call XL "24" "5B"  /*   $   */
+      Call XL "25" "6C"  /*   %   */
+      Call XL "26" "50"  /*   &   */
+      Call XL "27" "7D"  /*   '   */
+      Call XL "28" "4D"  /*   (   */
+      Call XL "29" "5D"  /*   )   */
+      Call XL "2A" "5C"  /*   *   */
+      Call XL "2B" "4E"  /*   +   */
+      Call XL "2C" "6B"  /*   ,   */
+      Call XL "2D" "60"  /*   -   */
+      Call XL "2E" "4B"  /*   .   */
+      Call XL "2F" "61"  /*   /   */
+      Call XL "30" "F0"  /*   0   */
+      Call XL "31" "F1"  /*   1   */
+      Call XL "32" "F2"  /*   2   */
+      Call XL "33" "F3"  /*   3   */
+      Call XL "34" "F4"  /*   4   */
+      Call XL "35" "F5"  /*   5   */
+      Call XL "36" "F6"  /*   6   */
+      Call XL "37" "F7"  /*   7   */
+      Call XL "38" "F8"  /*   8   */
+      Call XL "39" "F9"  /*   9   */
+      Call XL "3A" "7A"  /*   :   */
+      Call XL "3B" "5E"  /*   ;   */
+      Call XL "3C" "4C"  /*   <   */
+      Call XL "3D" "7E"  /*   =   */
+      Call XL "3E" "6E"  /*   >   */
+      Call XL "3F" "6F"  /*   ?   */
+      Call XL "40" "B5"  /*   @   */
+      Call XL "41" "C1"  /*   A   */
+      Call XL "42" "C2"  /*   B   */
+      Call XL "43" "C3"  /*   C   */
+      Call XL "44" "C4"  /*   D   */
+      Call XL "45" "C5"  /*   E   */
+      Call XL "46" "C6"  /*   F   */
+      Call XL "47" "C7"  /*   G   */
+      Call XL "48" "C8"  /*   H   */
+      Call XL "49" "C9"  /*   I   */
+      Call XL "4A" "D1"  /*   J   */
+      Call XL "4B" "D2"  /*   K   */
+      Call XL "4C" "D3"  /*   L   */
+      Call XL "4D" "D4"  /*   M   */
+      Call XL "4E" "D5"  /*   N   */
+      Call XL "4F" "D6"  /*   O   */
+      Call XL "50" "D7"  /*   P   */
+      Call XL "51" "D8"  /*   Q   */
+      Call XL "52" "D9"  /*   R   */
+      Call XL "53" "E2"  /*   S   */
+      Call XL "54" "E3"  /*   T   */
+      Call XL "55" "E4"  /*   U   */
+      Call XL "56" "E5"  /*   V   */
+      Call XL "57" "E6"  /*   W   */
+      Call XL "58" "E7"  /*   X   */
+      Call XL "59" "E8"  /*   Y   */
+      Call XL "5A" "E9"  /*   Z   */
+      Call XL "5B" "63"  /*   [   */
+      Call XL "5C" "EC"  /*   \   */
+      Call XL "5D" "FC"  /*   ]   */
+      Call XL "5E" "5F"  /*   ^   */
+      Call XL "5F" "6D"  /*   _   */
+      Call XL "60" "79"  /*   `   */
+      Call XL "61" "81"  /*   a   */
+      Call XL "62" "82"  /*   b   */
+      Call XL "63" "83"  /*   c   */
+      Call XL "64" "84"  /*   d   */
+      Call XL "65" "85"  /*   e   */
+      Call XL "66" "86"  /*   f   */
+      Call XL "67" "87"  /*   g   */
+      Call XL "68" "88"  /*   h   */
+      Call XL "69" "89"  /*   i   */
+      Call XL "6A" "91"  /*   j   */
+      Call XL "6B" "92"  /*   k   */
+      Call XL "6C" "93"  /*   l   */
+      Call XL "6D" "94"  /*   m   */
+      Call XL "6E" "95"  /*   n   */
+      Call XL "6F" "96"  /*   o   */
+      Call XL "70" "97"  /*   p   */
+      Call XL "71" "98"  /*   q   */
+      Call XL "72" "99"  /*   r   */
+      Call XL "73" "A2"  /*   s   */
+      Call XL "74" "A3"  /*   t   */
+      Call XL "75" "A4"  /*   u   */
+      Call XL "76" "A5"  /*   v   */
+      Call XL "77" "A6"  /*   w   */
+      Call XL "78" "A7"  /*   x   */
+      Call XL "79" "A8"  /*   y   */
+      Call XL "7A" "A9"  /*   z   */
+      Call XL "7B" "43"  /*   {   */
+      Call XL "7C" "BB"  /*   |   */
+      Call XL "7D" "DC"  /*   }   */
+      Call XL "7E" "59"  /*   ~   */
+      Call XL "7F" "07"  /*       */
+      Call XL "80" "20"  /*       */
+      Call XL "81" "21"  /*       */
+      Call XL "82" "22"  /*       */
+      Call XL "83" "23"  /*       */
+      Call XL "84" "24"  /*       */
+      Call XL "85" "15"  /*       */
+      Call XL "86" "06"  /*       */
+      Call XL "87" "17"  /*       */
+      Call XL "88" "28"  /*       */
+      Call XL "89" "29"  /*       */
+      Call XL "8A" "2A"  /*       */
+      Call XL "8B" "4C"  /*   <   */
+      Call XL "8C" "2C"  /*       */
+      Call XL "8D" "09"  /*       */
+      Call XL "8E" "0A"  /*       */
+      Call XL "8F" "1B"  /*       */
+      Call XL "90" "30"  /*       */
+      Call XL "91" "31"  /*       */
+      Call XL "92" "1A"  /*       */
+      Call XL "93" "33"  /*       */
+      Call XL "94" "34"  /*       */
+      Call XL "95" "35"  /*       */
+      Call XL "96" "36"  /*       */
+      Call XL "97" "08"  /*       */
+      Call XL "98" "59"  /*   ~   */
+      Call XL "99" "39"  /*       */
+      Call XL "9A" "3A"  /*       */
+      Call XL "9B" "6E"  /*   >   */
+      Call XL "9C" "04"  /*       */
+      Call XL "9D" "14"  /*       */
+      Call XL "9E" "3E"  /*       */
+      Call XL "9F" "FF"  /*   Ÿ   */
+      Call XL "A0" "41"  /*   ÿ   */
+      Call XL "A1" "AA"  /*   ­   */
+      Call XL "A2" "B0"  /*   ½   */
+      Call XL "A3" "B1"  /*   œ   */
+      Call XL "A4" "9F"  /*   Ï   */
+      Call XL "A5" "B2"  /*   ¾   */
+      Call XL "A6" "CC"  /*   Ý   */
+      Call XL "A7" "7C"  /*   õ   */
+      Call XL "A8" "BD"  /*   ù   */
+      Call XL "A9" "B4"  /*   ¸   */
+      Call XL "AA" "9A"  /*   ¦   */
+      Call XL "AB" "8A"  /*   ®   */
+      Call XL "AC" "BA"  /*   ª   */
+      Call XL "AD" "CA"  /*   ð   */
+      Call XL "AE" "AF"  /*   ©   */
+      Call XL "AF" "BC"  /*   î   */
+      Call XL "B0" "90"  /*   ø   */
+      Call XL "B1" "8F"  /*   ñ   */
+      Call XL "B2" "EA"  /*   ý   */
+      Call XL "B3" "FA"  /*   ü   */
+      Call XL "B4" "BE"  /*   ï   */
+      Call XL "B5" "A0"  /*   æ   */
+      Call XL "B7" "B3"  /*   ú   */
+      Call XL "B8" "9D"  /*   ÷   */
+      Call XL "B9" "DA"  /*   û   */
+      Call XL "BA" "9B"  /*   §   */
+      Call XL "BB" "8B"  /*   ¯   */
+      Call XL "BC" "B7"  /*   ¬   */
+      Call XL "BD" "B8"  /*   «   */
+      Call XL "BE" "B9"  /*   ó   */
+      Call XL "BF" "AB"  /*   ¨   */
+      Call XL "C0" "64"  /*   ·   */
+      Call XL "C1" "65"  /*   µ   */
+      Call XL "C2" "62"  /*   ¶   */
+      Call XL "C3" "66"  /*   Ç   */
+      Call XL "C4" "4A"  /*   Ž   */
+      Call XL "C5" "67"  /*      */
+      Call XL "C6" "9E"  /*   ’   */
+      Call XL "C7" "68"  /*   €   */
+      Call XL "C8" "74"  /*   Ô   */
+      Call XL "C9" "71"  /*      */
+      Call XL "CA" "72"  /*   Ò   */
+      Call XL "CB" "73"  /*   Ó   */
+      Call XL "CC" "78"  /*   Þ   */
+      Call XL "CD" "75"  /*   Ö   */
+      Call XL "CE" "76"  /*   ×   */
+      Call XL "CF" "77"  /*   Ø   */
+      Call XL "D0" "AC"  /*   Ñ   */
+      Call XL "D1" "69"  /*   ¥   */
+      Call XL "D2" "ED"  /*   ã   */
+      Call XL "D3" "EE"  /*   à   */
+      Call XL "D4" "EB"  /*   â   */
+      Call XL "D5" "EF"  /*   å   */
+      Call XL "D6" "E0"  /*   ™   */
+      Call XL "D7" "BF"  /*   ž   */
+      Call XL "D8" "80"  /*      */
+      Call XL "D9" "FD"  /*   ë   */
+      Call XL "DA" "FE"  /*   é   */
+      Call XL "DB" "FB"  /*   ê   */
+      Call XL "DC" "5A"  /*   š   */
+      Call XL "DD" "AD"  /*   í   */
+      Call XL "DE" "AE"  /*   è   */
+      Call XL "DF" "A1"  /*   á   */
+      Call XL "E0" "44"  /*   …   */
+      Call XL "E1" "45"  /*       */
+      Call XL "E2" "42"  /*   ƒ   */
+      Call XL "E3" "46"  /*   Æ   */
+      Call XL "E4" "C0"  /*   „   */
+      Call XL "E5" "47"  /*   †   */
+      Call XL "E6" "9C"  /*   ‘   */
+      Call XL "E7" "48"  /*   ‡   */
+      Call XL "E8" "54"  /*   Š   */
+      Call XL "E9" "51"  /*   ‚   */
+      Call XL "EA" "52"  /*   ˆ   */
+      Call XL "EB" "53"  /*   ‰   */
+      Call XL "EC" "58"  /*      */
+      Call XL "ED" "55"  /*   ¡   */
+      Call XL "EE" "56"  /*   Œ   */
+      Call XL "EF" "57"  /*   ‹   */
+      Call XL "F0" "8C"  /*   Ð   */
+      Call XL "F1" "49"  /*   ¤   */
+      Call XL "F2" "CD"  /*   •   */
+      Call XL "F3" "CE"  /*   ¢   */
+      Call XL "F4" "CB"  /*   “   */
+      Call XL "F5" "CF"  /*   ä   */
+      Call XL "F6" "6A"  /*   ”   */
+      Call XL "F7" "E1"  /*   ö   */
+      Call XL "F8" "70"  /*   ›   */
+      Call XL "F9" "DD"  /*   —   */
+      Call XL "FA" "DE"  /*   £   */
+      Call XL "FB" "DB"  /*   –   */
+      Call XL "FC" "D0"  /*      */
+      Call XL "FD" "8D"  /*   ì   */
+      Call XL "FE" "8E"  /*   ç   */
+      Call XL "FF" "DF"  /*   ˜   */
+      RC = SHARVPUT("SYSTEM", "AOASCII")
+      RC = SHARVPUT("SYSTEM", "AOEBCDIC")
+      End
+
+   Otherwise
+   /*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+XL: Procedure Expose AOASCII AOEBCDIC
+
+   Parse Arg ASCII EBCDIC
+
+   AOASCII = AOASCII !! x2c(ASCII)
+   AOEBCDIC = AOEBCDIC !! x2c(EBCDIC)
+
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

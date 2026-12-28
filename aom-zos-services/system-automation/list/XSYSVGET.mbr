@@ -1,0 +1,169 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(XSYSVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:23       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(XSYSVGET))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(XSYSVGET))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(XSYSVGET))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(XSYSVGET))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(XSYSVGET))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(XSYSVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:23       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx */                                                                                  00010000
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                                    00020000
+                 3   /*%Copyright All Rights Reserved.  */                                                       00030000
+                 4   /*                                                                                          00031000
+                 5   */                                                                                          00032000
+                 6   trace 'I'                                                                                   00033000
+                 7   Parse Source . Mode Exec .                                                                  00033200
+                 8   If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do                                           00033300
+   1   1         9      VarName = translate(arg(1))                                                              00033400
+   1   1        10      SysName = translate(arg(2))                                                              00033500
+   1            11      End                                                                                      00033600
+                12   Else Parse Upper Arg VarName, SysName, .                                                    00033700
+                13                                                                                               00033800
+                14   Call SYSVGET 'AOSYSID'                                                                      00033900
+                15   Call GLBVGET 'AOTTYPE'                                                                      00034000
+                16                                                                                               00034200
+                17   If AOTTYPE = 'COM' Then Do                                                                  00034300
+   1   1        18      RC = SYSVGET(VarName)                                                                    00035000
+   1   1        19      If RC = 1 Then Data = value(VarName)                                                     00035100
+   1   1        20      RC = COMSDRCV(, Data, 'DATARPLY')                                                        00036000
+   1            21      End                                                                                      00037000
+   1            22                                                                                               00038000
+                23   Else Do                                                                                     00039000
+   1   1        24      If AOSYSID = SysName Then Do                                                             00039100
+   2   2        25         RC = SYSVGET(VarName)                                                                 00039200
+   2   2        26         If RC = 1 Then RV = value(VarName)                                                    00039300
+   2   2        27                   Else RV = ''                                                                00039400
+   2   1        28         End                                                                                   00039500
+   1   1        29      Else Do                                                                                  00039600
+   2   2        30         RC = LNKCHECK(SysName)                                                                00039701
+   2   2        31         If RC = 0 Then Do                                                                     00039901
+   3   3        32            CMD = "EX "Exec "'"VarName SysName"'"                                              00040001
+   3   3        33            RC = COMSDRCV(SysName, CMD, 'EXEC', 256)                                           00040101
+   3   3        34            If RC > 4 Then RV = ''                                                             00040201
+   3   3        35                      Else RV = COMDATA.1                                                      00040301
+   3   2        36            End                                                                                00040401
+   2   2        37         Else RV = ''                                                                          00040501
+   2   1        38         End                                                                                   00060100
+   1   1        39      If Mode = "FUNCTION" Then Return RV                                                      00061000
+   1   1        40      Say VarName 'on' SysName '=' RV                                                          00062000
+   1   1        41      Return 0                                                                                 00063000
+   1            42      End                                                                                      00080000
+1===> Cross Reference Listing                    AOM.LIB.EXEC(XSYSVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:23       Date: 2008-03-11                    Page:    3
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ARG                            BUILT-IN   9(f) 10(f)
+ COMSDRCV                       EXT RTN   20(f) 33(f)
+ GLBVGET                        EXT RTN   15(c)
+ LNKCHECK                       EXT RTN   30(f)
+ SYSVGET                        EXT RTN   14(c) 18(f) 25(f)
+ TRANSLATE                      BUILT-IN   9(f) 10(f)
+ VALUE                          BUILT-IN  19(f) 26(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   27    34    37   
+ ''''                           LIT STR   32    32   
+ '='                            LIT STR   40   
+ 'on'                           LIT STR   40   
+ 'AOSYSID'                      LIT STR   14   
+ 'AOTTYPE'                      LIT STR   15   
+ 'COM'                          LIT STR   17   
+ 'COMMAND'                      LIT STR    8   
+ 'DATARPLY'                     LIT STR   20   
+ 'EX '                          LIT STR   32   
+ 'EXEC'                         LIT STR   33   
+ 'FUNCTION'                     LIT STR   39   
+ 'I'                            LIT STR    6   
+ 'SUBROUTINE'                   LIT STR    8   
+ 0                              NUMBER    31    41   
+ 1                              NUMBER     9    19    26    35   
+ 2                              NUMBER    10   
+ 256                            NUMBER    33   
+ 4                              NUMBER    34   
+  
+ ----- Simple Variables -----
+  
+ AOSYSID                        SIMPV+++  24   
+ AOTTYPE                        SIMPV+++  17   
+ CMD                            SIMP VAR  32(s) 33   
+ DATA                           SIMP VAR  19(s) 20   
+ EXEC                           SIMP VAR   7(s) 32   
+ MODE                           SIMP VAR   7(s)  8     8    39   
+ RC                             SIMP VAR  18(s) 19    20(s) 25(s) 26    30(s) 31    33(s) 34   
+ RV                             SIMP VAR  26(s) 27(s) 34(s) 35(s) 37(s) 39    40   
+ SYSNAME                        SIMP VAR  10(s) 12(s) 24    30    32    33    40   
+ VARNAME                        SIMP VAR   9(s) 12(s) 18    19    25    26    32    40   
+  
+ ----- Stems and Compound Variables -----
+  
+ COMDATA.                       STEM     
+   COMDATA.1                    COMP VAR  35   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(XSYSVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:23       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+  
+ ----- Optimizing Stoppers -----
+  
+                14   Call SYSVGET 'AOSYSID'                                                                      00033900
+                          !
+                15   Call GLBVGET 'AOTTYPE'                                                                      00034000
+                          !
+   1   1        18      RC = SYSVGET(VarName)                                                                    00035000
+                             !
+   1   1        20      RC = COMSDRCV(, Data, 'DATARPLY')                                                        00036000
+                             !
+   2   2        25         RC = SYSVGET(VarName)                                                                 00039200
+                                !
+   2   2        30         RC = LNKCHECK(SysName)                                                                00039701
+                                !
+   3   3        33            RC = COMSDRCV(SysName, CMD, 'EXEC', 256)                                           00040101
+                                   !
+1===> Compilation Statistics                     AOM.LIB.EXEC(XSYSVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:23       Date: 2008-03-11                    Page:    5
+                                                                                                                         
+  
+ REXX Lines  42
+  
+ Size of compiled program in bytes  6336
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:11:24

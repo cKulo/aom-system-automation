@@ -1,0 +1,62 @@
+/* Rexx */
+/*%Copyright Copyright (c)  2004.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.01  2004.08.12   11:43:14.169717 */
+
+Parse Source . Mode .
+If Mode = 'COMMAND' Then Parse Upper Arg /* arg1 arg2 */ StackOption
+                    Else Parse Upper Arg /* arg1, arg2, */ StackOption
+
+Select
+   When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'
+   When StackOption = 'FIFO' Then Nop
+   When StackOption = 'LIFO' Then Nop
+   When StackOption = 'NONE' Then Nop
+   When StackOption = 'FUNCTION' Then Nop
+   Otherwise
+   StackOption = 'NONE'
+   End
+
+Numeric digits 10                     /* allow for fullword addr */
+CVT      = c2d(storage(10,4))
+JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */
+SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */
+MPNAME = ''
+Do While SSCT > 0
+   SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */
+   If SSCTSNAM = 'JES3' Then Do
+      SSCTSSVT = c2d(storage(d2x(SSCT+16),4))
+      MPC = c2d(storage(d2x(SSCTSSVT+780),4))
+      Do While MPC > 0
+         Main = ''
+         MPSYSTEM = storage(d2x(MPC+90),1)
+         If bitand(MPSYSTEM,'10'x) = '10'x Then Main = 'GLOBAL'
+         If bitand(MPSYSTEM,'08'x) = '08'x Then Main = 'LOCAL'
+         If Main = 'GLOBAL' Then Do
+            MPNAME = strip(storage(d2x(MPC+56),8))
+            Leave
+            End
+         MPC = c2d(storage(d2x(mpc),4))
+         End
+      Leave
+      End
+   SSCT = c2d(storage(SSCT+4),4)
+   End
+
+Select
+   When StackOption = 'FIFO' Then Do
+      Queue MPNAME
+      End
+   When StackOption = 'LIFO' Then Do
+      Push MPNAME
+      End
+   When StackOption = 'FUNCTION' Then Do
+      Return MPNAME
+      End
+   When StackOption = 'NONE' Then Do
+      Say 'Name of JES3 Global Main is' MPNAME
+      End
+   Otherwise
+   End
+Return 0
+

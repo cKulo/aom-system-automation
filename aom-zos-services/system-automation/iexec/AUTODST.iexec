@@ -1,0 +1,1096 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.34  2009.04.21   09:22:03.674053 */
+/*
+<help>
+
+   Automate switch to or from Daylight Saving Time
+
+   Available activities
+      START     Start monitoring for DST transitions
+      STATUS    Display date, time and TRAP information
+      INFO    [ DST | ST ]
+                Display setup values for the Sysplex Timer
+                Console application for transition to DST or ST
+                rescpectifely.
+      DOM       Delete Operator Message issued from AUTODST
+      STOP      Stop monitoring for DST transitions
+
+      ....   internal use only
+
+      PREPARE [ DST | ST ] level
+      CHECK   [ DST | ST ]
+      SET     [ DST | ST ]
+      PASSED  ST
+
+
+ mfg Kulovits/ITSOC
+
+</help>
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOREPID'
+Call SYSVGET 'AOSYSID'
+
+
+RXJID = "EXEC."Src.Exec".JOB"
+JNL. = ''
+
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'IEA271I' Then Call IEA271I
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+
+   Call DOMLM
+
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/* START >>>  Setup for CET/CEST */
+
+         TZST     = "CET  (UTC +01:00)  Central European Time"
+         TZSTOFF  = 1
+         TZDST    = "CEST (UTC +02:00)  Central European Summer Time"
+         TZDSTOFF = 2
+
+/* END   >>>  Setup for CET/CEST */
+
+         RC = value("AOM.Exec."Src.Exec".TZ.ST", TZST)
+         RC = value("AOM.Exec."Src.Exec".TZ.STOFF", TZSTOFF)
+         RC = value("AOM.Exec."Src.Exec".TZ.DST", TZDST)
+         RC = value("AOM.Exec."Src.Exec".TZ.DSTOFF", TZDSTOFF)
+         RC = SHARVPUT("SYSTEM", "AOM.Exec."Src.Exec".TZ.")
+
+         RC = SHARVDEL("SYSTEM", "AOM.Exec."Src.Exec".Job.")
+         RC = SHARVDEL("SYSTEM", "AOM.Exec."Src.Exec".TOD.")
+
+/*       Call SetResource 'DFHSM',   'RSM', 'DST ST'*/
+/*       Call SetResource 'AFOP*',   'RSM', 'DST ST'*/
+         Call SetResource 'OMHIST',  'RSM', 'ST'
+         Call SetResource 'CADSI1',  'RSM', 'DST ST'
+/*       Call SetResource 'SASSRV*', 'RSM', 'DST ST'*/
+
+         Select
+            When AOSYSID = 'SY1' Then Do
+/*             Call SetResource 'DSNA',    'RSM', 'ST' */
+/* now TS1.3   Call SetResource 'TCICS*',  'STC', 'ST' */
+/*             Call SetResource 'ECICS*',  'STC', 'ST' */
+               Call SetResource 'CA72',    'RSM', 'DST ST'
+               End
+            When AOSYSID = 'SY2' Then Do
+/* now TS1.3   Call SetResource 'PCICS*',  'STC', 'ST' */
+/*             Call SetResource 'DSNB',    'RSM', 'ST' */
+               Call SetResource 'CA71',    'RSM', 'DST ST'
+               Call SetResource 'CA72',    'RSM', 'DST ST'
+               End
+            When AOSYSID = 'SY3' Then Do
+/*             Call SetResource 'TCICS*',  'STC', 'ST'*/
+/*             Call SetResource 'DSNC',    'RSM', 'ST'*/
+               Call SetResource 'CA72',    'RSM', 'DST ST'
+               End
+            When AOSYSID = 'SY5' Then Do
+               Call SetResource 'X01CI',    'RSM', 'ST'
+               Call SetResource 'Y01CI',    'RSM', 'ST'
+               End
+            Otherwise
+            End
+
+         CurrentYear = left(date('S'), 4)
+         DST2ST = GetLastSundayOfMonth(CurrentYear, 10)
+         /* if current date beyond DST2ST
+            perform next year processing */
+         If date('B') >= date('B', DST2ST, 'Usa') Then Do
+            If time('S') > 00+60*(00+60*03) Then Do
+               CurrentYear = left(CurrentYear+1, 4)
+               DST2ST = GetLastSundayOfMonth(CurrentYear, 10)
+               End
+            End
+         ST2DST = GetLastSundayOfMonth(CurrentYear, 3)
+         RC = value("AOM.Exec."Src.Exec".TOD.ST", DST2ST)
+         RC = value("AOM.Exec."Src.Exec".TOD.DST", ST2DST)
+         RC = SHARVPUT("SYSTEM", "AOM.Exec."Src.Exec".TOD.")
+
+         "TRAP ADD("Src.TrapId"PREPAREDST)",
+              "TOD(00:05:00  "ST2DST")",
+              "ACTION('EX "Src.Exec" ''PREPARE DST'' ')"
+         Do i = 1 to 1
+            "TRAP ADD("Src.TrapId"INFODST"i")",
+                 "TOD(09:00:00  ",
+                  date('U',date('B',ST2DST,'U')-7+i,'B')")",
+                 "ACTION('EX "Src.Exec" ''INFO DST'' ')"
+            End
+         "TRAP ADD("Src.TrapId"PREPAREST)",
+              "TOD(00:05:00  "DST2ST")",
+              "ACTION('EX "Src.Exec" ''PREPARE ST'' ')"
+         Do i = 1 to 1
+            "TRAP ADD("Src.TrapId"INFOST"i")",
+                 "TOD(09:00:00  ",
+                  date('U',date('B',DST2ST,'U')-7+i,'B')")",
+                 "ACTION('EX "Src.Exec" ''INFO ST'' ')"
+            End
+         "TRAP ADD("Src.TrapId"IEA271I)",
+              "WTO('IEA271I ETR TIME OFFSET CHANGES HAVE OCCURRED*')",
+              "ACTION('EX "Src.Exec"')",
+              "LOG ENABLE"
+
+         Call DisplayTime
+         Call DisplayTraps
+         End
+
+      When activity = 'DOM' Then Do
+         End
+
+      When activity = 'STATUS' Then Do
+         Call DisplayTime
+         Call DisplayTraps
+         End
+
+      When activity = 'INFO DST' Then Do
+         Call InfoDaylightSavingTime
+         If AOTTYPE = 'TOD' Then "TRAP DEL("Src.TrapId"INFODST*)"
+         End
+
+      When activity = 'PREPARE DST' Then Do
+         Call GetST2DST
+         If arg3 = '' Then Do
+            RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+            Do i = 1 to AOM.RXJID.0
+               If pos('DST', AOM.RXJID.i.JobFlag) = 0 Then Iterate
+               Trap = Src.TrapId"PREPAREDST"
+               "TRAP DEL("Trap"*)"
+               "TRAP ADD("Trap"01) TOD(01:00:00 "ST2DST")",
+                    "INTERVAL(00:10:00) MATCHLIM(5)",
+                    "ACTION('EX "Src.Exec" ''PREPARE DST 1''')",
+                    "ALTACT('TRAP DEL(&&AOTRAP)')"
+               "TRAP ADD("Trap"02) TOD(01:45:00 "ST2DST")",
+                    "ACTION('EX "Src.Exec" ''PREPARE DST 2''')"
+               "TRAP ADD("Trap"03) TOD(01:55:00 "ST2DST")",
+                    "ACTION('EX "Src.Exec" ''PREPARE DST 3''')"
+               "TRAP ADD("Trap"04) TOD(01:58:00 "ST2DST")",
+                    "ACTION('EX "Src.Exec" ''PREPARE DST 3''')"
+               "TRAP ADD("Trap"05) TOD(03:01:00 "ST2DST")",
+                    "ACTION('EX "Src.Exec" ''CHECK DST''')"
+               "TRAP ADD("Trap"99)",
+                    "WTO('IEA271I ETR TIME OFFSET CHANGES *')",
+                    "ACTION('TRAP ADD("Trap"99T) TOD(*)",
+                            "ACTION(''EX "Src.Exec" ''''SET DST'''''')",
+                            "LOG ENABLE')",
+                    "LOG ENABLE"
+               Leave
+               End
+            End
+         Else Call PrepareDaylightSavingTime arg3
+         End
+
+      When activity = 'CHECK DST' Then Do
+         Call GetST2DST
+         Call CheckOffsetChange 'DST'
+         "TRAP ADD("Src.TrapId"CHECKDSTDOM) TOD("time('S')+30")",
+              "ACTION('EX "Src.Exec" ''DOM''')"
+         End
+
+      When activity = 'SET DST' Then Do
+         Call GetST2DST
+         Call SetDaylightSavingTime
+         "TRAP ADD("Src.TrapId"START) TOD("time('S')+120")",
+              "ACTION('EX "Src.Exec" ''START''')"
+         End
+
+
+
+      When activity = 'INFO ST' Then Do
+         Call InfoStandardTime
+         If AOTTYPE = 'TOD' Then "TRAP DEL("Src.TrapId"INFOST*)"
+         End
+
+      When activity = 'PREPARE ST' Then Do
+         Call GetDST2ST
+         If arg3 = '' Then Do
+            RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+            Do i = 1 to AOM.RXJID.0
+               If pos('ST', AOM.RXJID.i.JobFlag) = 0 Then Iterate
+               Trap = Src.TrapId"PREPAREST"
+               "TRAP DEL("Trap"*)"
+               "TRAP ADD("Trap"01) TOD(01:00:00 "DST2ST")",
+                    "INTERVAL(00:10:00) MATCHLIM(5)",
+                    "ACTION('EX "Src.Exec" ''PREPARE ST 1''')",
+                    "ALTACT('TRAP DEL(&&AOTRAP)')"
+               "TRAP ADD("Trap"02) TOD(01:45:00 "DST2ST")",
+                    "ACTION('EX "Src.Exec" ''PREPARE ST 2''')"
+               "TRAP ADD("Trap"03) TOD(01:55:00 "DST2ST")",
+                    "ACTION('EX "Src.Exec" ''PREPARE ST 3''')"
+               "TRAP ADD("Trap"04) TOD(01:58:00 "DST2ST")",
+                    "ACTION('EX "Src.Exec" ''PREPARE ST 3''')"
+               "TRAP ADD("Trap"05) TOD(03:01:00 "DST2ST")",
+                    "ACTION('EX "Src.Exec" ''CHECK ST''')"
+               "TRAP ADD("Trap"99)",
+                    "WTO('IEA271I ETR TIME OFFSET CHANGES *')",
+                    "ACTION('TRAP ADD("Trap"99T) TOD(*)",
+                            "ACTION(''EX "Src.Exec" ''''SET ST'''''')",
+                            "LOG ENABLE')",
+                    "LOG ENABLE"
+               Leave
+               End
+            End
+         Else Call PrepareStandardTime arg3
+         End
+
+      When activity = 'CHECK ST' Then Do
+         Call GetDST2ST
+      /* Call CheckStandardTime */
+         Call CheckOffsetChange 'ST'
+         End
+
+      When activity = 'SET ST' Then Do
+         Call GetDST2ST
+         "TRAP ADD("Src.TrapId"STARTST) TOD(03:01:00 "DST2ST")",
+              "ACTION('EX "Src.Exec" ''PASSED ST''')"
+         Call SetStandardTime
+         "WAIT SECONDS(300)"
+         Call DOMLM
+         End
+
+      When activity = 'PASSED ST' Then Do
+         Call GetDST2ST
+         Call StartStandardTime
+         "WAIT SECONDS(120)"
+         Call DOMLM
+
+         "TRAP ADD("Src.TrapId"SETDST02) TOD(*)",
+              "ACTION('EX "Src.Exec" ''START''')"
+         End
+
+      When activity = 'TEST' Then Do
+         Trap = Src.Exec"TEST"
+         Call IEA271I
+/*
+         "TRAP ADD("Trap"99)",
+              "TOD(*)",
+              "ACTION('TRAP ADD("Trap"99T) TOD(*)",
+                      "ACTION(''EX "Src.Exec" ''''SET DST'''''')",
+                      "LOG ENABLE')",
+              "LOG ENABLE"
+*/
+/*
+            "TRAP ADD("Src.TrapId"01) TOD(*)",
+                 "INTERVAL(00:05:00) MATCHLIM(5)",
+                 "ACTION('EX "Src.Exec" ''PREPARE DST 1'' ')",
+                 "ALTACT('TRAP DEL(&&AOTRAP)')"
+*/
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         RC = SHARVDEL("SYSTEM", "AOM.Exec."Src.Exec".Job.")
+         RC = SHARVDEL("SYSTEM", "AOM.Exec."Src.Exec".TOD.")
+         End
+
+      Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+
+GetVars:
+   RC = SHARVGET("SYSTEM", "AOM.Exec."Src.Exec".TOD.")
+   DST2ST = value("AOM.Exec."Src.Exec".TOD.ST")
+   ST2DST = value("AOM.Exec."Src.Exec".TOD.DST")
+
+   RC = SHARVGET("SYSTEM", "AOM.Exec."Src.Exec".TZ.")
+   TZST = value("AOM.Exec."Src.Exec".TZ.ST")
+   TZSTOFF = value("AOM.Exec."Src.Exec".TZ.STOFF")
+   TZDST = value("AOM.Exec."Src.Exec".TZ.DST")
+   TZDSTOFF = value("AOM.Exec."Src.Exec".TZ.DSTOFF")
+
+   CVT = C2d(Storage(10,4))
+   CVTTZ = c2d(Storage(D2x(CVT + 304),4))
+   CVTTZ = format(CVTTZ * 1.048576 / 3600,, 0)
+   Return
+
+
+DisplayTime:
+
+   Call GetVars
+
+   Select
+      When CVTTZ = TZSTOFF Then TZ = TZST
+      When CVTTZ = TZDSTOFF Then TZ = TZDST
+      Otherwise
+      TZ = 'LCL  (UTC 'O2C(CVTTZ)')  Local Time'
+      End
+
+   Queue '         ' TZ
+   Queue ' '
+   Queue '                 Time Zone: ' O2C(TZSTOFF)
+   Queue '      Daylight Saving Time: ' O2C(CVTTZ-TZSTOFF)
+   Queue ' '
+   Queue '        Current Local Date: ' date('N')
+   Queue '        Current Local Time: ' time('N')
+   Queue '             Offset to UTC: ' O2C(CVTTZ)
+
+   Queue ' '
+   Queue ' Daylight Saving Time from: ',
+          date('N', ST2DST, 'Usa')', 02:00  Local Time'
+
+   Queue '                        to: ',
+          date('N', DST2ST, 'Usa')', 03:00  Local Time'
+   Queue '   Offset to Standard Time: ' O2C(TZDSTOFF-TZSTOFF)
+   If CVTTZ = TZDSTOFF Then,
+   Queue '                             DST is active'
+
+   Return
+
+
+DisplayTraps:
+
+   RC = AFSHOW("SHOW TRAP("Src.Exec"*)",
+               "TITLE('')",
+               "FORMAT('&&TYPE &&NAME &&STATUS  &&TEXT')")
+   If RC = 0 Then Do
+      Queue ' '
+      P = ' Trap Status: '
+      Do i = 1 To AFSHOW.0-1
+         Parse Var AFSHOW.i msgid tType tName tStat tText
+         Queue P left(tName,24) tStat
+         If i = 1 Then P = left(' ',length(P))
+         Queue P '  ' tType  tText
+         End
+      End
+
+   Return
+
+
+InfoStandardTime:
+
+   Call GetVars
+
+   P = "(Info) "
+
+   Queue P"Attn:  Time Offset Change from DST to ST at",
+         date('N', DST2ST, 'Usa')", 03:00"
+   Queue P"Verify setup of Sysplex Timer Console Application"
+   Queue P"  in Configure Offsets dialog box !"
+   Queue P
+   Queue P"   Current Offsets"
+   Queue P"     Time Zone:                " O2C(TZSTOFF)
+   Queue P"     Daylight Savings Time:    " O2C(TZDSTOFF-TZSTOFF)
+   Queue P"     Leap Seconds:              +0"
+   Queue P
+   Queue P"   New Offsets"
+   Queue P"     Daylight Savings Time:    " O2C(0)
+   Queue P"     Leap Seconds:"
+   Queue P
+   Queue P"     Change offsets immediately"
+   Queue P"   * Change offsets on schedule"
+   Queue P
+   Queue P"   Offset Change Schedule"
+   Queue P"     Daylight Savings Time  Date:       ",
+   translate('78.56.1234',date('S', DST2ST, 'Usa'),'12345678')
+   Queue P"                            Local Time:  03:00:00"
+
+   Call DoWTO
+   Return
+
+
+PrepareStandardTime:
+
+   parse arg Stage
+
+   RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+
+   P = "("Stage") "
+   TransTo = "ST"
+
+   Queue P"Attn:  Time Offset Change from DST to ST at",
+         date('N', DST2ST, 'Usa')", 03:00"
+   Call PrepareTransition
+
+   Return
+
+
+SetStandardTime:
+
+   RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+
+   P = "(ST) "
+
+   Queue P"Attn:  Time Offset Change from DST to ST has occured"
+   Queue P"       Transition from DST to ST has started"
+   Queue P"  Status of Systems with special handling requirements:"
+   Call VerifyJobs P, 0, 'ST'
+   Queue P"  *** End of list"
+   Queue P
+   Queue P"Note: Listed Tasks may not be started before 03:00:00 ST"
+
+   Call DoWTO
+   Return
+
+
+StartStandardTime:
+
+   RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+
+   P = "(ST) "
+
+   Queue P"Attn:  Time Offset Change from DST to ST has occured"
+   Queue P"       Transition from DST to ST has completed"
+   Queue P"  Status of Systems with special handling requirements:"
+   Call VerifyJobs P, 0, 'ST'
+   Queue P"  *** End of list"
+   Queue P
+   Queue P"System Automation will start now any listed RSM Tasks"
+   Do j = 1 To AOM.RXJID.0
+      JN = AOM.RXJID.j.JobName
+      JT = AOM.RXJID.j.JobType
+      JF = AOM.RXJID.j.JobFlag
+      If pos('ST', JF) > 0 Then Do
+         JS = AOM.RXJID.j.JobState
+         If JT = 'RSM' Then Do
+            If JS = 0 Then "OPER 'RCF START "JN"'"
+            End
+         End
+      End
+
+   Call DoWTO
+   Return
+
+
+InfoDaylightSavingTime:
+
+   Call GetVars
+
+   P = "(Info) "
+
+   Queue P"Attn:  Time Offset Change from ST to DST at",
+         date('N', ST2DST, 'Usa')", 02:00"
+   Queue P"Verify setup of Sysplex Timer Console Application"
+   Queue P"  in Configure Offsets dialog box !"
+   Queue P
+   Queue P"   Current Offsets"
+   Queue P"     Time Zone:                " O2C(TZSTOFF)
+   Queue P"     Daylight Savings Time:    " O2C(0)
+   Queue P"     Leap Seconds:              +0"
+   Queue P
+   Queue P"   New Offsets"
+   Queue P"     Daylight Savings Time:    " O2C(TZDSTOFF-TZSTOFF)
+   Queue P"     Leap Seconds:"
+   Queue P
+   Queue P"     Change offsets immediately"
+   Queue P"   * Change offsets on schedule"
+   Queue P
+   Queue P"   Offset Change Schedule"
+   Queue P"     Daylight Savings Time  Date:       ",
+   translate('78.56.1234',date('S', ST2DST, 'Usa'),'12345678')
+   Queue P"                            Local Time:  02:00:00"
+
+   Call DoWTO
+   Return
+
+
+PrepareDaylightSavingTime:
+
+   parse arg Stage
+
+   RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+
+   P = "("Stage") "
+   TransTo = "DST"
+
+   Queue P"Attn:  Time Offset Change from ST to DST at",
+         date('N', ST2DST, 'Usa')", 02:00"
+   Call PrepareTransition
+
+   Return
+
+
+SetDaylightSavingTime:
+
+   RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+
+   P = "(DST) "
+
+   Queue P"Attn:  Time Offset Change from ST to DST has occured"
+   Queue P"  Status of Systems with special handling requirements:"
+   Call VerifyJobs P, 0, 'DST'
+   Queue P"  *** End of list"
+   Queue P
+   Queue P"System Automation will start now any listed RSM Tasks"
+   Do j = 1 To AOM.RXJID.0
+      JN = AOM.RXJID.j.JobName
+      JT = AOM.RXJID.j.JobType
+      JF = AOM.RXJID.j.JobFlag
+      If pos('DST', JF) > 0 Then Do
+         JS = AOM.RXJID.j.JobState
+         If JT = 'RSM' Then Do
+            If JS = 0 Then "OPER 'RCF START "JN"'"
+            End
+         End
+      End
+
+   Call DoWTO
+   Return
+
+
+PrepareTransition:
+
+   Queue P"  Following Systems have to be stopped:"
+   Call VerifyJobs P, 1, TransTo
+   Queue P"  *** End of list"
+   Queue P
+
+   Select
+      When Stage = 1 Then Do
+         Queue P"System Automation will NOT stop any tasks in Stage(1)"
+         Queue P"System Automation will     stop RSM tasks in Stage(2)"
+         Queue P"System Automation will cancel other tasks in Stage(3)"
+         End
+
+      When Stage = 2 Then Do
+         Queue P"System Automation will stop now any listed RSM Tasks"
+         Queue P"System Automation will cancel other tasks in Stage(3)"
+         Do j = 1 To AOM.RXJID.0
+            JN = AOM.RXJID.j.JobName
+            JT = AOM.RXJID.j.JobType
+            JF = AOM.RXJID.j.JobFlag
+            If pos(TransTo, JF) > 0 Then Do
+               JS = AOM.RXJID.j.JobState
+               If JT = 'RSM' Then Do
+                  If JS = 1 Then "OPER 'RCF STOP "JN"'"
+                  End
+               End
+            End
+         End
+
+      When Stage = 3 Then Do
+         Queue P"System Automation will cancel NOW any active Tasks"
+         Do j = 1 To AOM.RXJID.0
+            JN = AOM.RXJID.j.JobName
+            JT = AOM.RXJID.j.JobType
+            JF = AOM.RXJID.j.JobFlag
+            If pos(TransTo, JF) > 0 Then Do
+               JS = AOM.RXJID.j.JobState
+               If JS = 1 Then Do
+                  If JT = 'STC' Then Do l = 1 to AOM.RXJID.j.Jobs.0
+                     Call ZCANCEL AOM.RXJID.j.Jobs.l.JobName
+                     End
+                  If JT = 'RSM' Then Do
+                     "OPER 'RCF STOP "JN" CANCEL'"
+                     End
+                  End
+               End
+            End
+         End
+
+      Otherwise
+      Queue P"Invalid stage count specified !!"
+      End
+
+   Call DoWTO
+   Return
+
+
+CheckOffsetChange:
+
+   parse arg TransTo
+
+   RC = SHARVGET("SYSTEM", "AOM."RXJID".")
+
+   P = "(CK) "
+
+   Queue P"Attn:  Time Offset Change Status Check"
+   Queue P"  Status of Systems with special handling requirements:"
+   Call VerifyJobs P, ' ', TransTo
+   Queue P"  *** End of list"
+
+   Call DoWTO
+   Return
+
+
+VerifyJobs:
+
+   Parse Arg P, SS, TransTo
+
+   Do j = 1 To AOM.RXJID.0
+      JN = AOM.RXJID.j.JobName
+      JT = AOM.RXJID.j.JobType
+      JF = AOM.RXJID.j.JobFlag
+      If pos(TransTo, JF) > 0 Then Do
+         JS = QueryJobStatus(JN, JT)
+         AOM.RXJID.j.JobState = JS
+         If JS = 0 Then AOM.RXJID.j.Jobs.0 = 0
+                   Else AOM.RXJID.j.Jobs.0 = JNL.0
+         Do l = 1 to JNL.0
+            If l = 1 Then Do
+               If JS = SS Then S = '>>'
+                          Else S = '  '
+               Queue P" "S" "left(JN,8)" ("JT"):" JNL.l
+               End
+            Else Queue P"                  :" JNL.l
+            If JS = 1 Then ,
+               AOM.RXJID.j.Jobs.l.JobName = word(JNL.l, 1)
+            End
+         End
+      End
+
+   Return
+
+
+QueryJobStatus: Procedure expose JNL.
+
+   Parse Arg JN, JT
+
+   JNL.0 = 0
+   JNL.1 = ''
+
+   Select
+      When JT = "STC" Then Do
+         j = 0
+         ASCB = RxASCB(JN, JT)
+         If length(ASCB) > 1 Then Do
+            Parse Var ASCB NL 2 ASCB
+            Do Until length(ASCB) = 0
+               Parse Var ASCB dlm 2 ASCB.JobName,
+                             (dlm)  ASCB.StepName,
+                             (dlm)  ASCB.ProcStep,
+                             (dlm)  ASCB.JobType,
+                             (dlm)  ASCB.Asid,
+                             (dlm)  ASCB.aASCB (dlm) . (NL) ASCB
+               j = j + 1
+               JNL.j =        ASCB.JobName,
+                       "Step("strip(ASCB.StepName)")",
+                       "Proc("strip(ASCB.ProcStep)")",
+                       "A("ASCB.Asid")"
+               End
+            End
+         If j > 0 Then Do
+            JNL.0 = j
+            Status = 1
+            End
+         Else Do
+            JNL.0 = 1
+            JNL.1 = "not found"
+            Status = 0
+            End
+         End
+
+      When JT = "RSM" Then Do
+         RC = REDIRECT("Line.", "*")
+/*>>>>>  "OPER 'RCF CHECK "JN"' RESP TIMEOUT(3,0) ENDMSG('   ') "*/
+         "OPER 'RCF STATUS "JN"' RESP TIMEOUT(3,0) ENDMSG('   ') "
+         j = 0
+         Status = 0
+         Do l = 1 To Line.0
+            Skip = left(word(Line.l,1),3)
+            If Skip = 'RCF' Then Iterate
+            If Skip = 'KAO' Then Iterate
+            If Skip = 'Pro' Then Iterate
+            If Skip = 'Res' Then Iterate
+            If Skip = 'Nam' Then Iterate
+            Parse Var Line.l Name 14 Group,
+                                  27 Desired Actual Traps Recovery .
+            j = j + 1
+            JNL.j = left(strip(Name), 12),
+                    "Status("Actual") Desired("Desired")"
+            If Actual = 'START' Then Status = 1
+            End
+         If j = 0 Then Do
+            JNL.1 = "Resource/Group name is invalid"
+            j = 1
+            Status = 0
+            End
+         JNL.0 = j
+         End
+
+      Otherwise
+      JNL.0
+      JNL.1 = " n/a "
+      Status = 0
+      End
+
+   Return Status
+
+
+IEA271I: Procedure expose Src. RXJID
+
+   RC = CCMD('CMS',    'TIME RESET')
+   RC = CCMD('OCCUA',  'TIME RESET')
+   RC = CCMD('OC5',    'TIME RESET')
+   RC = CCMD('OM',     'TIME RESET')
+   RC = CCMD('OM3',    'TIME RESET')
+   RC = CCMD('ON',     'TIME RESET')
+   RC = CCMD('ON3',    'TIME RESET')
+   RC = CCMD('OS',     'TIME RESET')
+   RC = CCMD('O2',     'TIME RESET')
+   RC = CCMD('O25',    'TIME RESET')
+   RC = CCMD('OVW',    'TIME RESET')
+   RC = CCMD('AOMPOVI','TIME RESET')
+   RC = CCMD('NMP',    'TIME')
+   RC = CCMD('NM',     'TIME')
+   RC = CCMD('ECICS*', 'CEMT PERFORM RESET')
+   RC = CCMD('PCICS*', 'CEMT PERFORM RESET')
+   RC = CCMD('TCICS*', 'CEMT PERFORM RESET')
+/* Call CheckOffsetChange*/
+
+
+   Return
+
+
+CCMD: Procedure
+
+   Parse Arg Name, Command
+
+   ASCB = RxASCB(left(Name,8), 'STC')
+   If length(ASCB) > 1 Then Do
+      Parse Var ASCB NL 2 ASCB
+      Do Until length(ASCB) = 0
+         Parse Var ASCB dlm 2 ASCB.JobName,
+                       (dlm)  ASCB.StepName,
+                       (dlm)  ASCB.ProcStep,
+                       (dlm)  ASCB.JobType,
+                       (dlm)  ASCB.Asid,
+                       (dlm)  ASCB.aASCB (dlm) . (NL) ASCB
+         "OPER 'F "strip(ASCB.StepName)","Command"'"
+         End
+      End
+
+   Return 0
+
+
+SetResource: Procedure expose Src. RXJID
+
+   Parse Arg JN, JT, JF
+
+   SrcExec = Src.Exec
+   RC = SHARVGET("SYSTEM", "AOM."RXJID".0")
+   If RC = 8 Then AOM.RXJID.0 = 0
+
+   j = AOM.RXJID.0 + 1
+   AOM.RXJID.0 = j
+   AOM.RXJID.j.JobName = JN
+   AOM.RXJID.j.JobType = JT
+   AOM.RXJID.j.JobFlag = JF
+
+   RC = SHARVPUT("SYSTEM", "AOM."RXJID".")
+
+   Return
+
+
+GetDST2ST:
+
+   RC = SHARVGET("SYSTEM", "AOM.Exec."Src.Exec".TOD.")
+   DST2ST = value("AOM.Exec."Src.Exec".TOD.ST")
+   Return
+
+
+GetST2DST:
+
+   RC = SHARVGET("SYSTEM", "AOM.Exec."Src.Exec".TOD.")
+   ST2DST = value("AOM.Exec."Src.Exec".TOD.DST")
+   Return
+
+
+GetLastSundayOfMonth: Procedure
+
+   Parse Arg yyyy, Month
+
+   Month = right(Month, 2, '0')
+   If Month = 12 Then Do
+      NextMonth = '01'
+      yyyy = yyyy + 1
+      End
+   Else NextMonth = right(Month+1, 2, '0')
+   lom = date('S', date('B', yyyy !! NextMonth !! '01', 'S')-1, 'B')
+   completeDays = date('B', lom, 'S') + 1
+   DayOfWeek = completeDays // 7
+   lsom = date('Usa', completeDays - DayOfWeek - 1, 'B')
+
+   Return lsom
+
+
+O2C: Procedure
+
+   Parse Arg Offset
+
+   cOffset = right(format(Offset*sign(Offset),, 0),2,'0')":00"
+   If Offset >= 0 Then cOffset = '+'cOffset
+                  Else cOffset = '-'cOffset
+
+   Return cOffset
+
+
+DoWTO:
+
+   Call ZINFO " ", "ROUT(1) DESC(2,11,12)"
+   RC = value('AOM.Exec.'Src.Exec'.WTONR', RESULT)
+   RC = SHARVPUT("SYSTEM", "AOM.Exec."Src.Exec".WTONR")
+
+   Return
+
+
+DOMLM: Procedure expose Src.
+
+   RC = SHARVGET("SYSTEM", "AOM.Exec."Src.Exec".WTONR")
+   If RC = 0 Then Do
+      "DOM" value("AOM.Exec."Src.Exec".WTONR")
+      RC = SHARVDEL("SYSTEM", "AOM.Exec."Src.Exec".WTONR")
+      End
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

@@ -1,0 +1,970 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.60  2009.01.08   14:00:10.142512 */
+/*
+   Uses TCP/IP REXX Socket API to send SMTP Messages to the
+   Connection Server.
+
+   Arg1:   From
+   Arg2:   To
+   Arg3:   Cc
+   Arg4:   BCc
+   Arg5:   Subject
+   Arg6:   Data
+
+   Usage:    Call aom$smtp 'B48835A@sysa.s390.vie.aua.com',,
+                           'First@aua.com Second@aua.com',,
+                           'eMail(ITSOC) SMS(KUL)',,
+                           ,,
+                           'Any Subject information',,
+                           'Any Data of any length' / 'Queue'
+
+             RC = aom$smtp( ....)
+
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+Parse Arg MailFrom, MailTo, MailCc, MailBCc, MailSubject, MailData
+
+RC = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT')
+
+Socket. = ''
+Call SYSVGET 'AOSYSID', 'AOTASK'
+AOM.SMTP.Socket.HostName = AOSYSID
+AOM.SMTP.Socket.DomainName = 's390.vie.aua.com'
+
+RC = SHARVGET("SYSTEM","AOM.PhoneBook.PoolName")
+PoolName = AOM.PhoneBook.PoolName
+RC = SHARVGET("SYSTEM","AOM.SMTP.")
+RC = SHARVGET(PoolName,"AOM.Group.")
+RC = SHARVGET(PoolName,"AOM.User.")
+
+If MailFrom = "" Then Do
+/* MailFrom = AOSYSID'%'AOTASK'@AUA.COM' */
+   MailFrom = AOTASK'@AUA.COM'
+   End
+
+MailBCc = VerifyEmailDestination(MailBCc)
+MailCc = VerifyEmailDestination(MailCc)
+MailTo = VerifyEmailDestination(MailTo)
+
+DLM = 'FF'x
+
+If words(MailTo) > 0 Then Do
+   If translate(MailData) <> translate("Queue") Then Do
+      Address MVS "NEWSTACK"
+   /* Do i = 1 to queued()
+         Pull
+         End */
+      Do Until MailData == ""
+         Parse Var MailData Line (DLM) MailData
+         Queue Line
+         End
+      End
+
+   Push ""
+   Push "Subject:" MailSubject
+   Do i = 1 to words(MailBCc)
+      Push "BCc:   <"word(MailBCc,i)">"
+      End
+   Do i = 1 to words(MailCc)
+      Push "Cc:   <"word(MailCc,i)">"
+      End
+   Do i = 1 to words(MailTo)
+      Push "To:   <"word(MailTo,i)">"
+      End
+   Push "From:     "MailFrom
+   /*Push "Date:     "date() time() 'MEZ'*/
+   Push "Date:     "gmtime()
+
+   RC = StartConnection(AOM.SMTP.IPAddress, AOM.SMTP.Port)
+   RC = RecvMessage("220")
+   RC = SendMessage("HELO "AOSYSID".S390.VIE.AUA.COM")
+   RC = RecvMessage("250")
+   RC = SendMessage("MAIL FROM:<"MailFrom">")
+   RC = RecvMessage("250")
+   Do i = 1 to words(MailTo)
+      RC = SendMessage("RCPT TO:<"word(MailTo,i)">")
+      RC = RecvMessage("250")
+      End
+   Do i = 1 to words(MailCc)
+      RC = SendMessage("RCPT TO:<"word(MailCc,i)">")
+      RC = RecvMessage("250")
+      End
+   Do i = 1 to words(MailBcc)
+      RC = SendMessage("RCPT TO:<"word(MailBcc,i)">")
+      RC = RecvMessage("250")
+      End
+
+   RC = SendMessage("DATA")
+   RC = RecvMessage("354")
+
+   Do i = 1 to queued()
+      Parse Pull smtp.i
+      RC = SendMessage(smtp.i)
+      End
+   If translate(MailData) <> translate("Queue") Then Do
+      Address MVS "DELSTACK"
+      End
+
+   RC = SendMessage(x2c(0d25)".")
+   RC = RecvMessage("250")
+   RC = SendMessage("QUIT")
+   RC = RecvMessage("221")
+   RC = StopConnection()
+   End
+Else Do
+   Say "++" Src.Exec ":",
+       "No recipients available for SMTP request, request canceled"
+   End
+
+Return 0
+
+
+StartConnection:
+
+   Parse Arg ConnectHostName, ConnectPort
+
+   API_RC = SockInit()
+   If API_RC = 0 Then Do
+/*    API_RC = SockConnect(ConnectHostName, ConnectPort,, 'SO_ASCII')*/
+      API_RC = SockConnect(ConnectHostName,,
+                           ConnectPort,,
+                           ,,
+                           'SO_ASCII(OFF)')
+      RC = SHARVPUT("SYSTEM","AOM.SMTP.SOCKET.","CKPT")
+      End
+   If API_RC > 0 Then Exit API_RC
+   Return 0
+
+
+SendMessage:
+
+   Parse Arg Message
+
+   Message = strip(Message,'T') !! x2c(0D25)
+   API_RC = SockSendData(e2a(Message))
+
+   If AOM.SMTP.Trace = "Y" Then,
+      Say Src.Exec left(API_RC,2)'>' Message
+   If API_RC > 0 Then Exit API_RC
+
+   Return 0
+
+
+RecvMessage:
+
+   Parse Arg ResponseCode
+
+   Parse Value SockReceive(),
+          With API_RC,
+               API_Data
+
+   If API_RC = 0 Then Do
+      Parse Value API_Data,
+             With Data.Length,
+                  Data.ASCII
+
+      Parse Value a2e(Data.ASCII),
+             With Data.Code,
+                  Data.Text
+
+      If AOM.SMTP.Trace = "Y" Then,
+         Say Src.Exec left(API_RC,2)'<' Data.Text
+
+      If wordpos(Data.Code, ResponseCode) = 0 Then Do
+         Say "++" Src.Exec ": Unexpected Response Code " Data.Code
+         Say "++" Src.Exec  ":    <" Data.Text
+         RC = StopConnection()
+         Exit Data.Code
+         End
+      End
+   If API_RC > 0 Then Exit API_RC
+
+   Return 0
+
+
+StopConnection:
+
+   RC = SockDisconnect()
+   If RC = 0 Then RC = SockTerminate()
+   Return RC
+
+
+VerifyEmailDestination: Procedure Expose AOM. Src.
+
+   Parse Arg NameList
+
+   w = words(NameList)
+   If w = 0 Then Return ''
+/* If w > 1 Then */Do
+      NameList = space(NameList,,',')
+      NameList = ChangeAll(NameList, ',(', '(')
+      NameList = ChangeAll(NameList, '),', ') ')
+      NameList = ChangeAll(NameList, ',,', ',')
+
+      cp = 1
+      Do forever
+         bb = pos('(', substr(NameList,cp))
+         If bb = 0 Then Do
+            Namelist = substr(Namelist,1,cp-1) !! ,
+                       translate(substr(NameList,cp),' ',',')
+            Leave
+            End
+         eb = pos(')', substr(NameList,bb))
+         sc = pos(',', substr(NameList,cp))
+         Select
+            When sc = 0 Then Leave
+            When sc < bb Then Do
+               Namelist = overlay(' ', Namelist, cp+sc-1)
+               End
+            When sc+cp-1 > bb+eb Then Do
+               Namelist = overlay(' ', Namelist, cp+sc-1)
+               cp = cp+sc
+               End
+            Otherwise
+            cp = bb+eb
+            End
+         If cp >= length(Namelist) Then Leave
+         End
+      End
+
+   namel = ''
+   Do Until length(NameList) = 0
+      Parse Var NameList p1 NameList
+      If pos('@', p1) > 0 Then Do
+         namel = namel p1
+         End
+      Else Do
+         Parse Var p1 p1o '(' p1p ')' .
+         If p1o = '' Then p1o = 'eMail'
+         If p1p = '' Then Do
+            p1p = p1o
+            p1o = 'eMail'
+            End
+
+         p1o = translate(p1o)
+         If p1o = 'EMAIL' Then p1o = 'eMailAddr'
+/*       If p1o = 'SMS' Then p1o = 'Office.1.eMail'*/
+
+         p1p = translate(p1p, ' ', ',')
+         Do i = 1 to words(p1p)
+            iGrp = Searchlist("AOM.Group.", "Name", word(p1p,i))
+            If iGrp > 0 Then Do
+               UserList = ExpandGroup(iGrp, '')
+               Do i = 1 to words(UserList)
+                  iUsr = word(Userlist,i)
+                  If symbol("AOM.User."iUsr"."p1o) = "VAR" Then Do
+                     n = value("AOM.User."iUsr"."p1o)
+                     namel = namel n
+                     End
+                  Else Do
+                     Say "++" Src.Exec ":",
+                         "Requested Service" p1o,
+                         "is not available for User",
+                          AOM.User.iUsr.LastName
+                     End
+                  End
+               End
+            Else Do
+               iUsr = SearchList("AOM.User.", "NickName", word(p1p,i))
+               If iUsr > 0 Then Do
+                  If symbol("AOM.User."iUsr"."p1o) = "VAR" Then Do
+                     n = value("AOM.User."iUsr"."p1o)
+                     namel = namel n
+                     End
+                  Else Do
+                     Say "++" Src.Exec ":",
+                         "Requested Service" p1o,
+                         "is not available for User",
+                          AOM.User.iUsr.LastName
+                     End
+                  End
+               End
+            End
+         End
+      End
+
+/* Now delete all duplicates from the list */
+
+   Do i = 1 to words(namel)
+      w = word(namel,i)
+      Do forever
+         j = wordpos(w, subword(namel,i+1))
+         If j = 0 Then Leave
+                  Else namel = delword(namel,i+j,1)
+         End
+      End
+
+   Namelist = space(namel)
+   Return NameList
+
+
+ChangeAll: Procedure
+
+   Parse Arg String, From, To
+   Do forever
+      i = pos(From,String)
+      If i = 0 Then Leave
+      String = substr(String,1,i-1) !! ,
+               To !! substr(String,i+length(From))
+      End
+   Return String
+
+
+SearchList: Procedure Expose AOM.
+
+   Parse Arg List, Key, String
+   Do i = 1 to value(List"0")
+      If translate(value(List""i"."Key)) = translate(String) Then Do
+         Return i
+         End
+      End
+   Return 0
+
+
+ExpandGroup: Procedure Expose AOM.
+
+   Parse Arg g UserList
+
+   Do m = 1 To AOM.Group.g.Member.0
+      mToken = AOM.Group.g.Member.m.Token
+      Type = left(mToken,1)
+      Select
+         When Type = 'U' Then Do
+            If AOM.Group.g.CheckOnDuty = '1' Then Do
+               If AOM.Group.g.Member.m.Status = 'OnDuty' Then
+               UserList = space(Userlist AOM.User.mToken)
+               End
+            Else UserList = space(Userlist AOM.User.mToken)
+            End
+         When Type = 'G' Then Do
+            UserList = space(Userlist ExpandGroup(AOM.Group.mToken,,
+                                                  Userlist))
+            End
+         Otherwise
+         End
+      End
+
+   Return UserList
+
+
+GmTime: Procedure
+
+   DD = mvsvar('SYMDEF','DAY')
+   MM = mvsvar('SYMDEF','MON')
+   YYYY = mvsvar('SYMDEF','YR4')
+   T = mvsvar('SYMDEF','HHMMSS')
+
+   MON = word('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec', MM)
+   HHMMSS = substr(t,1,2)':'substr(t,3,2)':'substr(t,5,2)
+   GMT = DD MON YYYY'  'HHMMSS 'GMT'
+   Return GMT
+
+
+/*-INCLUDE AO$SOCK  */
+/*         AO$SOCK - TCPIP Socket Client Connection to AF/Operator    */
+/*                   for use in Environments where COMSDRCV is        */
+/*                   unavailable                                      */
+/* ------------------------------------------------------------------ */
+
+/*
+On Entry:
+      Socket. = ''
+      Socket.SubTaskId = 'AO/BATCH'
+      Socket.ConnectHostName = 'LOCALHOST'
+      Socket.ConnectPort = 2087
+
+      Socket.LinkId            for SendId
+      Socket.ClientId          for SendId
+
+On Return:
+      Socket.Version
+      Socket.HostId
+      Socket.HostName
+      Socket.Domain
+*/
+
+SockInit: Procedure expose Socket. Src.
+
+   If Socket.SubTaskId = '' Then,
+      Socket.SubTaskId = left(translate('123456789ABXYZ',,
+                              time('L'),'12X34Y56Z789AB'),8)
+
+   Parse Value Socket('Version'),
+          With API_RC,
+               Socket.Version
+
+   Parse Value Socket('Initialize',,
+                      Socket.SubTaskId),
+          With API_RC,
+               API_Data
+
+   If API_RC = 0 Then Do
+      Parse Value API_Data,
+             With Socket.SubTaskId,
+                  Socket.MaxDesc,
+                  Socket.Service
+      End
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockInit:"
+      Say E "Socket(Initialize) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Parse Value Socket('GetHostId'),
+          With API_RC,
+               Socket.HostId
+
+   Parse Value Socket('GetHostName'),
+          With API_RC,
+               Socket.HostName
+
+   Parse Value Socket('GetDomainName'),
+          With API_RC,
+               Socket.Domain
+
+   Return API_RC
+
+
+SockConnect: Procedure expose Socket. Src.
+
+/*----------------------------------------------------------------*/
+/*                                                                */
+/* Connect to the server                                          */
+/*                                                                */
+/* If connect fails (ETIMEDOUT), we must close the socket,        */
+/* get a new one and try to connect to the next IP Address        */
+/* in the list, we received on the gethostbyname Call.            */
+/*                                                                */
+/*----------------------------------------------------------------*/
+
+   Parse Arg ConnectHostName, ConnectPort, Retries, Option
+
+   If words(Retries) > 1 Then Do
+      Delay = word(Retries,2)
+      Retries = word(Retries,1)
+      End
+   If Retries = '' Then Do
+      Retries = 1
+      Delay = ''
+      End
+   Else Do
+      If verify(Retries,'0123456789') > 0 Then Retries = 1
+      If Retries > 5 Then Retries = 5
+      Delay = ''
+      End
+   If Delay = '' Then Delay = 20
+   Else Do
+      If verify(Delay,'0123456789') > 0 Then Delay = 20
+      If Delay > 120  Then Delay = 120
+      End
+
+   connected = 0
+   E = "++" Src.Exec ":"
+
+   Parse Value Socket('GetHostByName', ConnectHostName),
+          With API_RC,
+               ConnectHostIpAddressList
+
+   If API_RC = 0 Then Do
+      ips = words(ConnectHostIpAddressList)
+      Do i = 1 to ips
+         ConnectHostIpAddress.i = word(ConnectHostIpAddressList,i)
+         End
+      ConnectHostIpAddress.0 = ips
+      End
+   Else Do
+      ConnectHostIpAddress.1 = ConnectHostName
+      ConnectHostIpAddress.0 = 1
+      End
+
+   Do r = 1 To Retries Until(connected)
+      Do i = 1 To ConnectHostIpAddress.0 Until(connected)
+
+         Parse Value Socket('Socket',,
+                            'AF_INET',,
+                            'SOCK_STREAM'),
+                With API_RC,
+                     API_Data
+         If API_RC = 0 Then Do
+            Parse Value API_Data,
+                   With Socket.SocketId
+            End
+         Else Do
+            Parse Value API_Data,
+                   With Error.Name,
+                        Error.Socket,
+                        Error.Description
+            Say E "SockConnect:"
+            Say E "Socket(Socket) failed at" stck()","
+            Say E "   Error Number" API_RC
+            Say E "   Message Name" Error.Name
+            Say E "   Socket Type " Error.Socket
+            Say E "   Description " Error.Description
+            Exit API_RC
+            End
+
+         If API_RC = 0 & Option >< '' Then Do until Option = ''
+            Parse Var Option OptName '(' OptVal ')' Option
+            OptName = strip(OptName)
+            OptVal = strip(OptVal)
+            Parse Value Socket('SetSockOpt',,
+                                Socket.SocketId,,
+                               'SOL_SOCKET',,
+                                OptName,,
+                                OptVal),
+                   With API_RC,
+                        API_Data
+            If API_RC > 0 Then Do
+               Parse Value API_Data,
+                      With Error.Name,
+                           Error.Socket,
+                           Error.Description
+               Say E "SockConnect:"
+               Say E "Socket(SetSockOpt) failed at" stck()","
+               Say E "   Error Number" API_RC
+               Say E "   Message Name" Error.Name
+               Say E "   Socket Type " Error.Socket
+               Say E "   Description " Error.Description
+               Exit API_RC
+               End
+            End
+
+         Parse Value Socket('Connect',,
+                             Socket.SocketId,,
+                            'AF_INET',
+                             ConnectPort,
+                             ConnectHostIpAddress.i),
+                With API_RC,
+                     API_Data
+         If API_RC = 0 Then Do
+            connected = 1
+            End
+         Else Do
+            Parse Value API_Data,
+                   With Error.Name,
+                        Error.Socket,
+                        Error.Description
+            Say E "SockConnect:"
+            Say E "Socket(Connect) failed at" stck()","
+            Say E "   Error Number" API_RC
+            Say E "   Message Name" Error.Name
+            Say E "   Socket Type " Error.Socket
+            Say E "   Description " Error.Description
+            Say E "   Socket Id   " Socket.SocketId
+            Say E "   Port Number " ConnectPort
+            Say E "   Host Address" ConnectHostIpAddress.i
+
+            Parse Value Socket('Close',,
+                                Socket.SocketId),
+                   With CLAPI_RC,
+                        CLAPI_Data
+            Socket.SocketId = ''
+            If CLAPI_RC > 0 Then Do
+               Parse Value CLAPI_Data,
+                      With Error.Name,
+                           Error.Socket,
+                           Error.Description
+               Say E "SockConnect:"
+               Say E "Socket(Close) failed at" stck()","
+               Say E "   Error Number" CLAPI_RC
+               Say E "   Message Name" Error.Name
+               Say E "   Socket Type " Error.Socket
+               Say E "   Description " Error.Description
+               Exit CLAPI_RC
+               End
+            If r < Retries Then Do
+               If syscalls('ON') = 0 Then Do
+                  Address SYSCALL "sleep " Delay
+                  RC = syscalls('OFF')
+                  End
+               End
+            End
+         End
+      End
+
+   Return API_RC
+
+
+SockSendId: Procedure expose Socket. Src.
+
+   dType = "ID"
+   lReply = 4096
+   Data = "NAME=AO/SOCKET;" !! ,
+          "Version=1;" !! ,
+          "MAINTENANCE=INITIAL," !! ,
+                      " (c) Copyright Christian Kulovits 2004;" !! ,
+          "DATA=EBCDIC;" !! ,
+          "CLIENTID="Socket.ClientId";" !! ,
+          "REPLY=YES;"
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Socket.LinkId, Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,2), Buffer, 17, 2)
+   Buffer = overlay(d2c(lSend,2),  Buffer, 19, 2)
+   Buffer = overlay(Data,          Buffer, 21)
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockSendId:"
+      Say E "Socket(Send) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+   Return API_RC
+
+
+SockReceive: Procedure expose Socket. Src.
+
+   Parse Value Socket('Recv',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockReceive:"
+      Say E "Socket(Recv) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+   Return API_RC API_Data
+
+
+SockReceiveId: Procedure expose Socket. Src.
+   Parse Value SockReceive(),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      E = "++" Src.Exec ":"
+      Say E "SockReceiveId:"
+      Say E "Socket(Recv) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Error Text  " API_Data
+      End
+   Return API_RC
+
+
+SockSendData: Procedure expose Socket. Src.
+
+   Parse Arg Buffer
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockSendData:"
+      Say E "Socket(Send) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+   Return API_RC
+
+
+SockReceiveData: Procedure expose Socket. Src.
+
+   Packet = ''
+   lSend = 0
+   Do While length(Packet) < lSend + 20
+      Parse Value Socket('Recv',,
+                          Socket.SocketId),
+             With API_RC,
+                  API_Data
+
+      If API_RC = 0 Then Do
+         Parse Var API_Data lData Data
+         If Packet = '' Then Do
+            Parse Var Data 1 LinkId 9 dType 17 lReply 19 lSend 21 .
+            lSend = c2d(lSend)
+            Packet = Data
+            End
+         Else Packet = Packet !! Data
+         End
+      Else Do
+         E = "++" Src.Exec ":"
+         Say E "SockReceiveData:"
+         Say E "Socket(Recv) failed at" stck()","
+         Say E "   Error Number" API_RC
+         Say E "   Error Text  " API_Data
+         Leave
+         End
+      End
+
+   Return API_RC Packet
+
+
+SockSendRequest: Procedure expose Socket. Src.
+
+   Parse Arg Request
+
+   dType = "EXEC"
+   lReply = 32767
+   Data = Request
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Socket.LinkId, Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,2), Buffer, 17, 2)
+   Buffer = overlay(d2c(lSend,2),  Buffer, 19, 2)
+   Buffer = overlay(Data,          Buffer, 21)
+
+   RC = SockSendData(Buffer)
+   Return RC
+
+
+SockDisconnect: Procedure expose Socket. Src.
+
+   Parse Value Socket('Close',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC = 0 Then Socket.SocketId = ''
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockDisconnect:"
+      Say E "Socket(Close) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+
+   Return API_RC
+
+
+SockTerminate: Procedure expose Socket. Src.
+
+
+   Parse Value Socket('Terminate',,
+                       Socket.SubTaskId),
+          With API_RC,
+               API_Data
+   If API_RC = 0 Then Socket.SubTaskId = ''
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "SockTerminate:"
+      Say E "Socket(Terminate) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Return API_RC
+
+
+a2e: Procedure
+
+   RC = SHARVGET("SYSTEM", "AOASCII")
+   RC = SHARVGET("SYSTEM", "AOEBCDIC")
+   Return translate(arg(1), AOEBCDIC, AOASCII)
+
+
+e2a: Procedure
+
+   RC = SHARVGET("SYSTEM", "AOASCII")
+   RC = SHARVGET("SYSTEM", "AOEBCDIC")
+   Return translate(arg(1), AOASCII, AOEBCDIC)
+
+
+stck: Procedure
+
+  Return translate('1234.56.78',date('S'),'12345678')"  "time('L')
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

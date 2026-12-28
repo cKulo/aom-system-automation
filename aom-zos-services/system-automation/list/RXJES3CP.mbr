@@ -1,0 +1,184 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(RXJES3CP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:18       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(RXJES3CP))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(RXJES3CP))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(RXJES3CP))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(RXJES3CP))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(RXJES3CP))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(RXJES3CP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:18       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx */                                                                                  00010000
+                 2   /*%Copyright Copyright (c)  2004.  Christian Kulovits  */                                   00011002
+                 3   /*%Copyright All Rights Reserved.  */                                                       00012002
+                 4   /*%Copyright Version 01.02  2004.08.12   11:42:43.580457 */                                 00013002
+                 5                                                                                               00020000
+                 6   Parse Source . Mode .                                                                       00030000
+                 7   If Mode = 'COMMAND' Then Parse Upper Arg /* arg1 arg2 */ StackOption                        00031001
+                 8                       Else Parse Upper Arg /* arg1, arg2, */ StackOption                      00031101
+                 9                                                                                               00032000
+                10   Select                                                                                      00033000
+           1    11      When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'                                     00034000
+           1    12      When StackOption = 'FIFO' Then Nop                                                       00035000
+           1    13      When StackOption = 'LIFO' Then Nop                                                       00036000
+           1    14      When StackOption = 'NONE' Then Nop                                                       00037000
+           1    15      When StackOption = 'FUNCTION' Then Nop                                                   00038000
+           1    16      Otherwise                                                                                00039000
+           2    17      StackOption = 'NONE'                                                                     00040000
+                18      End                                                                                      00050000
+                19                                                                                               00060000
+                20   Numeric digits 10                         /* allow for fullword addr */                     00070000
+                21   CVT      = c2d(storage(10,4))                                                               00080000
+                22   JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */                                  00090000
+                23   SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */                                   00100000
+                24   Do While SSCT > 0                                                                           00110000
+       1        25      SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */                         00120000
+       1        26      If SSCTSNAM = 'JES3' Then Do                                                             00130000
+   1   2        27         SSCTSSVT = c2d(storage(d2x(SSCT+16),4))                                               00140000
+   1   2        28         SVTSYSTS = c2d(storage(d2x(SSCTSSVT+996),4))                                          00150000
+   1   2        29         SVTPLEXS = c2d(storage(d2x(SSCTSSVT+1000),4))                                         00160000
+   1   2        30         SystemPrefix = strip(storage(d2x(SVTSYSTS+1),8))                                      00170000
+   1   2        31         SysplexPrefix = strip(storage(d2x(SVTPLEXS+1),8))                                     00180000
+   1   2        32         Select                                                                                00181000
+   1   2   1    33            When StackOption = 'FIFO' Then Do                                                  00182000
+   1   3   2    34               Queue SystemPrefix                                                              00182100
+   1   3   2    35               Queue SysplexPrefix                                                             00182200
+   1   2   2    36               End                                                                             00182300
+   1   2   1    37            When StackOption = 'LIFO' Then Do                                                  00182400
+   1   3   2    38               Push SystemPrefix                                                               00182500
+   1   3   2    39               Push SysplexPrefix                                                              00182600
+   1   2   2    40               End                                                                             00182700
+   1   2   1    41            When StackOption = 'FUNCTION' Then Do                                              00182800
+   1   3   2    42               FuncResp = SystemPrefix SysplexPrefix                                           00182900
+   1   3   2    43               Return FuncResp                                                                 00183000
+   1   2   2    44               End                                                                             00183100
+   1   2   1    45            When StackOption = 'NONE' Then Do                                                  00183200
+   1   3   2    46               Say SystemPrefix                                                                00183300
+   1   3   2    47               Say SysplexPrefix                                                               00183400
+   1   2   2    48               End                                                                             00183500
+   1   2   1    49            Otherwise                                                                          00183600
+   1   2        50            End                                                                                00183700
+   1   2        51         Leave                                                                                 00183800
+1===> Source Listing                             AOM.LIB.EXEC(RXJES3CP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:18       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   1   1        52         End                                                                                   00184000
+       1        53      SSCT = c2d(storage(SSCT+4),4)                                                            00185000
+                54      End                                                                                      00186000
+                55                                                                                               00187000
+                56   Return 0                                                                                    00470002
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXJES3CP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:18       Date: 2008-03-11                    Page:    4
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ C2D                            BUILT-IN  21(f) 22(f) 23(f) 27(f) 28(f) 29(f) 53(f)
+ D2X                            BUILT-IN  22(f) 23(f) 25(f) 27(f) 28(f) 29(f) 30(f) 31(f)
+ STORAGE                        SYSTM RTN 21(f) 22(f) 23(f) 25(f) 27(f) 28(f) 29(f) 30(f) 31(f) 53(f)
+ STRIP                          BUILT-IN  30(f) 31(f)
+  
+ ----- Constants -----
+  
+ 'COMMAND'                      LIT STR    7   
+ 'FIFO'                         LIT STR   12    33   
+ 'FUNCTION'                     LIT STR   11    11    15    41   
+ 'JES3'                         LIT STR   26   
+ 'LIFO'                         LIT STR   13    37   
+ 'NONE'                         LIT STR   14    17    45   
+ 0                              NUMBER    24    56   
+ 1                              NUMBER    30    31   
+ 10                             NUMBER    20    21   
+ 1000                           NUMBER    29   
+ 16                             NUMBER    27   
+ 24                             NUMBER    23   
+ 296                            NUMBER    22   
+ 4                              NUMBER    21    22    23    25    27    28    29    53    53   
+ 8                              NUMBER    25    30    31   
+ 996                            NUMBER    28   
+  
+ ----- Simple Variables -----
+  
+ CVT                            SIMP VAR  21(s) 22   
+ FUNCRESP                       SIMP VAR  42(s) 43   
+ JESCT                          SIMP VAR  22(s) 23   
+ MODE                           SIMP VAR   6(s)  7    11   
+ SSCT                           SIMP VAR  23(s) 24    25    27    53(s) 53   
+ SSCTSNAM                       SIMP VAR  25(s) 26   
+ SSCTSSVT                       SIMP VAR  27(s) 28    29   
+ STACKOPTION                    SIMP VAR   7(s)  8(s) 11(s) 12    13    14    15    17(s) 33    37    41    45   
+ SVTPLEXS                       SIMP VAR  29(s) 31   
+ SVTSYSTS                       SIMP VAR  28(s) 30   
+ SYSPLEXPREFIX                  SIMP VAR  31(s) 35    39    42    47   
+ SYSTEMPREFIX                   SIMP VAR  30(s) 34    38    42    46   
+  
+ ----- Optimizing Stoppers -----
+  
+                21   CVT      = c2d(storage(10,4))                                                               00080000
+                                    !
+                22   JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */                                  00090000
+                                    !
+                23   SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */                                   00100000
+                                    !
+       1        25      SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */                         00120000
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXJES3CP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:18       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                                   !
+   1   2        27         SSCTSSVT = c2d(storage(d2x(SSCT+16),4))                                               00140000
+                                          !
+   1   2        28         SVTSYSTS = c2d(storage(d2x(SSCTSSVT+996),4))                                          00150000
+                                          !
+   1   2        29         SVTPLEXS = c2d(storage(d2x(SSCTSSVT+1000),4))                                         00160000
+                                          !
+   1   2        30         SystemPrefix = strip(storage(d2x(SVTSYSTS+1),8))                                      00170000
+                                                !
+   1   2        31         SysplexPrefix = strip(storage(d2x(SVTPLEXS+1),8))                                     00180000
+                                                 !
+       1        53      SSCT = c2d(storage(SSCT+4),4)                                                            00185000
+                                   !
+1===> Compilation Statistics                     AOM.LIB.EXEC(RXJES3CP)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:18       Date: 2008-03-11                    Page:    6
+                                                                                                                         
+  
+ REXX Lines  56
+  
+ Size of compiled program in bytes  7496
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:09:18

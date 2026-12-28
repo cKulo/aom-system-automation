@@ -1,0 +1,1086 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.51  2008.02.29   17:35:47.955451 */
+/*
+<help>
+
+   JES3
+
+   Available Activities
+
+     START
+     START   INIT
+     START   SUCCESS
+     CLEAN   SPOOL
+     STATUS  SPOOL
+     MONITOR DSI
+     STOP
+     STOP    INIT
+     STOP    SUCCESS
+
+     mfg Kulovits/ITSOC
+
+</help>
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Parse Value RXJES3CP(),
+       With lcrc,
+            gcrc
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT', 'AOJNAME'
+Call SHARVGET "SYSTEM","SYS."
+AOJ3GLBL = GetJes3GlobalSysName()
+
+If AOTTYPE = 'WTO' Then Do
+
+   /* Wait max 30 seconds for exclusive REXX Exec enqueue */
+   enqrc = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT', 30)
+
+   RC = SHARVGET("SYSTEM","AOM.JES3.")
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'IAT3011' Then Call SpecifyJES3StartType
+      When msgid = 'IAT3012' Then Call SelectJES3InishOrigin
+      When msgid = 'IAT3027' Then Call SetJES3StartType 'CANCEL'
+      When msgid = 'IAT3040' Then Call StatusOfJES3Processors
+      When msgid = 'IAT3042' Then Call SetJES3StartType 'W'
+      When msgid = 'IAT3045' Then Call ThisIsTheGlobal
+      When msgid = 'IAT3048' Then Call SetJES3StartType 'H'
+      When msgid = 'IAT3049' Then Call SetJES3StartType 'W' /*'L'*/
+      When msgid = 'IAT3100' Then Call JES3Started arg1
+      When msgid = 'IAT3807' Then Call ConfirmReturnCommand
+      When msgid = 'IEF404I' Then Call JES3Ended
+      When msgid = 'IAT1017' Then Call JES3SpoolFull
+      When msgid = 'IAT1600' Then Call LimitExceeded
+      When msgid = 'IAT0900' Then Call DSIMonitorOldGlobal arg1
+/*    When msgid = 'IAT0905' Then Call DSIMonitorOldGlobal arg1*/
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+   /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         RC = SHARVDEL("SYSTEM", "AOM.JES3.ReplyID")
+         If arg3 >< '' Then Do
+            Select
+               When arg3 = 'C'   Then Nop
+               When arg3 = 'L'   Then Nop
+               When arg3 = 'H'   Then Nop
+               When arg3 = 'HA'  Then Nop
+               When arg3 = 'HR'  Then Nop
+               When arg3 = 'HAR' Then Nop
+               When arg3 = 'W'   Then Nop
+               When arg3 = 'WA'  Then Nop
+               When arg3 = 'WR'  Then Nop
+               When arg3 = 'WAR' Then Nop
+               Otherwise
+               arg3 = ''
+               End
+            End
+         If arg3 = '' Then AOM.JES3.StartType = '?'
+                      Else AOM.JES3.StartType = arg3
+         RC = SHARVPUT("SYSTEM", "AOM.JES3.")
+/*
+   IAT3011 SPECIFY JES3 START TYPE
+   IAT3011 (C, L, H, HA, HR, HAR, W, WA, WR, WAR, OR CANCEL)
+*/
+         "TRAP ADD("Src.TrapId"IAT3011)",
+          "WTO('## IAT3011 *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+03 IAT3012 SELECT JES3 INISH ORIGIN (N M= OR U=), AND OPTIONAL EXIT PARM
+*/
+         "TRAP ADD("Src.TrapId"IAT3012)",
+          "WTO('## IAT3012 SELECT JES3 INISH ORIGIN *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IAT3027 IPL REQUIRED FOR WARM OR COLD START
+*/
+         "TRAP ADD("Src.TrapId"IAT3027)",
+          "WTO('IAT3027 IPL REQUIRED FOR WARM OR COLD START')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+01 IAT3033 CONFIRM JES3 COLD START REQUEST (U) OR CANCEL
+*/
+         "TRAP ADD("Src.TrapId"IAT3033)",
+          "WTO('## IAT3033 CONFIRM JES3 COLD START REQUEST *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IAT3040 STATUS OF JES3 PROCESSORS IN COMPLEX
+   IAT3040 SY1     (  ), SY2     (  ), SY3     <  >, SY4     (  )
+   IAT3040 SY5     (  )
+*/
+         "TRAP ADD("Src.TrapId"IAT3040)",
+          "WTO('IAT3040 *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IAT3042 COLD OR WARM START REQUIRED, INITIALIZATION CKPT RECORD NOT
+   VALID
+*/
+         "TRAP ADD("Src.TrapId"IAT3042)",
+          "WTO('IAT3042 *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IAT3045 THIS PROCESSOR IS THE GLOBAL; START TYPE
+           MUST BE COLD [OR WARM [OR HOT/REFRESH]]
+*/
+         "TRAP ADD("Src.TrapId"IAT3045)",
+          "WTO('IAT3045 *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IAT3048 'L' INVALID, THIS SYSTEM IS THE GLOBAL PROCESSOR
+*/
+         "TRAP ADD("Src.TrapId"IAT3048)",
+          "WTO('IAT3048 *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IAT3049 'H' INVALID, THE MAIN NAME OF THIS SYSTEM DOES NOT MATCH
+           MAIN NAME OF THE PREVIOUS GLOBAL
+*/
+         "TRAP ADD("Src.TrapId"IAT3049)",
+          "WTO('IAT3049 *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IAT3100 JES3 OS130 SYSTEM WARMSTART ON 1998.075 AS SY3
+   IAT3100 JES3 OS130 SYSTEM  HOTSTART ON 1998.083 AS SY3
+   IAT3100 JES3 OS130    LOCAL   START ON 1998.076 AS SY1
+*/
+         "TRAP ADD("Src.TrapId"IAT3100)",
+          "WTO('IAT3100 *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         "OPER 'S JES3'"
+         End
+
+      When activity = 'START INIT' Then Do
+         "OPER '"gcrc"F,G,"AOSYSID",Select,MODE,ON'"
+         End
+
+/*    When activity = 'START GLOBAL' Then Do
+         Call DSIStartGlobal arg3
+         End*/
+
+      When activity = 'START SUCCESS' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+/*
+    *IAT1017 SPOOL PARTITION JES3PART HAS LESS THAN 20% SPACE REMAINING.
+             JOB SELECTION HAS
+    *IAT1017 BEEN SUSPENDED
+*/
+         "TRAP ADD("Src.TrapId"IAT1017)",
+          "WTO('IAT1017 SPOOL PARTITION *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"CLEANSPOOL)",
+          "TOD(23:30:00)",
+          "INTERVAL(24:00:00)",
+          "ACTION('EX "Src.Exec" ''CLEAN SPOOL''')",
+          "LOG",
+          "ENABLE"
+/*
+    IAT1600 JOB PCICS3   (JOB03513) LINES EXCEEDED BY 110,000
+    IAT1600 JOB PCICS3   (JOB03513) BYTES EXCEEDED BY 42,000K
+*/
+         "TRAP ADD("Src.TrapId"IAT1600)",
+          "WTO('IAT1600 * LINES EXCEEDED BY 3,000,000')",
+          "ACTION('EX "Src.Exec"')",
+          "WAIT",
+          "LOG",
+          "ENABLE"
+
+/*
+         Select
+            When AOSYSID = "SY1" Then Do
+               End
+            When AOSYSID = "SY2" Then Do
+               End
+            When AOSYSID = "SY3" Then Do
+               End
+            When AOSYSID = "SY4" Then Do
+               End
+            When AOSYSID = "SY5" Then Do
+               End
+            Otherwise
+            End */
+
+         Call AOM$SYS 'START' /* reevaluate SYS. variables */
+         End
+
+      When activity = 'CLEAN SPOOL' Then Do
+         If AOJ3GLBL = AOSYSID Then Call JES3SpoolFull arg3
+         End
+
+      When activity = 'STATUS SPOOL' Then Do
+         If AOJ3GLBL = AOSYSID Then Call JES3SpoolStatus arg3
+         End
+
+      When activity = 'MONITOR DSI' Then Do
+         OldGlobal = arg3
+         "TRAP DEL("Src.TrapId"DSI*)"
+
+         "TRAP ADD("Src.TrapId"DSIIAT0900)",
+          "WTO('IAT0900 DSI - SWITCH GLOBAL DEVICES')",
+          "ACTION('EX "Src.Exec" ''"OldGlobal"''')",
+          "LOG",
+          "ENABLE"
+
+/*       "TRAP ADD("Src.TrapId"DSIIAT0905)",
+          "WTO('IAT0905 DSI - STARTED*')",
+          "ACTION('EX "Src.Exec" ''"OldGlobal"''')",
+          "LOG",
+          "ENABLE" */
+
+/*
+         *IAT3100 JES3 z1.9.0   SYSTEM  HOTSTART ON 2008.057 AS SY3
+*/
+         "TRAP ADD("Src.TrapId"IAT3100)",
+          "WTO('IAT3100 *')",
+          "ACTION('EX "Src.Exec" ''"OldGlobal"''')",
+          "LOG",
+          "ENABLE"
+
+/*       "TRAP ADD("Src.TrapId"DSIIXC101I)",
+          "WTO('IXC101I SYSPLEX PARTITIONING IN PROGRESS FOR",
+                OldGlobal "*')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"*/
+
+         End
+
+      When activity = 'STOP' Then Do
+         If AOJ3GLBL = AOSYSID Then Do   /* DSI required ? */
+            NewGlobal = DSIGetNewGlobal()
+            If length(NewGlobal) > 0 Then Do
+               Call DSIStartNewGlobal NewGlobal
+               Call DSIStopOldGlobal
+               End
+            End
+         Call StopJES3Main
+         End
+
+      When activity = 'STOP INIT' Then Do
+         "OPER '"gcrc"F,G,"AOSYSID",Select,MODE,OFF'"
+         End
+
+      When activity = 'STOP SUCCESS' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+StatusOfJES3Processors: Procedure Expose aotext aosid gcrc AOM. Src.
+
+/*
+   IAT3040 STATUS OF JES3 PROCESSORS IN JESXCF GROUP P1
+   IAT3040 SY1     (DS), SY2     <  >, SY3     (  ), SY4     (  )
+*/
+   If match(AOTEXT,"IAT3040 STATUS OF JES3 *") Then Do
+      AOM.JES3.StartType = '?'
+      RC = SHARVGET("SYSTEM","AOM.JES3.StartType")
+      Parse Var AOTEXT . "IN JESXCF GROUP" xcfgn .
+      AOM.JES3.XCF.Group = strip(xcfgn)
+      AOM.JES3.Main.All.State = ''
+
+      RC = REDIRECT("line.", "*")
+      "OPER 'D OPDATA,PREFIX' RESP"
+      RC = REDIRECT("OFF")
+
+      Do l = 1 to line.0
+         Parse Var line.l Prefix Owner System Scope Remove Faildsp
+         If AOM.JES3.XCF.Group = Prefix Then leave
+         End
+      If l > line.0 Then Do
+         Call INFO "Exec" Src.Exec ": No JES3 Global Main found"
+         AOM.JES3.StartType = 'H'
+         End
+      Else Do
+         Call INFO "Exec" Src.Exec ": JES3 Global Main found on",
+                                   "system" System
+         AOM.JES3.StartType = 'L'
+         End
+
+      RC = SHARVPUT("SYSTEM","AOM.JES3.")
+      Return
+      End
+
+   RC = SHARVGET("SYSTEM","AOM.JES3.XCF.")
+   Parse Var aotext "IAT3040 " text
+   Do i = 1 by 1 Until length(text) = 0
+      Parse Var text 1 m.i 9 . 10 status 12 . 15 text
+      m = strip(m.i)
+      AOM.JES3.Main.m.Name = m
+      AOM.JES3.Main.m.State = status
+      AOM.JES3.Main.All.State = AOM.JES3.Main.All.State !! status
+
+      AOM.JES3.Main.m.XCFState = '?'
+      RC = PLXQUERY('GROUP', AOM.JES3.XCF.GROUP, m)
+      If RC = 0 Then Do
+         Parse Var PLXQUERY.1 1 xcfmbr 16 . 18 xcfst 25 .
+         AOM.JES3.Main.m.XCFState = strip(xcfst)
+         End
+      End
+
+   RC = SHARVPUT("SYSTEM","AOM.JES3.")
+   Return
+
+
+
+SpecifyJES3StartType: Procedure Expose aotext aosid AOM.
+
+/*
+      IAT3011 SPECIFY JES3 START TYPE
+   01 IAT3011 (C, L, H, HA, W, WA, WR, WAR, OR CANCEL)
+*/
+
+   WaitWTOR = 60
+
+   If AOM.JES3.StartType = '?' Then Do
+      Select
+         When strip(AOM.JES3.Main.All.State) = "" Then Do
+/*          AOM.JES3.StartType = 'W' */
+            AOM.JES3.StartType = 'H'
+            End
+         When AOM.JES3.Main.AOSID.State = " " Then Do
+            AOM.JES3.StartType = 'L'
+            End
+         When AOM.JES3.Main.AOSID.State = "UP" Then Do
+/*          AOM.JES3.StartType = 'W' */
+            AOM.JES3.StartType = 'L'
+            WaitWTOR = 60
+            End
+         When AOM.JES3.Main.AOSID.State = "DS" Then Do
+            AOM.JES3.StartType = 'L'
+            End
+         Otherwise
+         End
+      End
+
+   Call GLBVGET 'AOREPID'
+   Call ZREPLY AOREPID, AOM.JES3.StartType, WaitWTOR
+   AOM.JES3.StartType = '?'
+   RC = SHARVPUT("SYSTEM", "AOM.JES3.StartType")
+   Return
+
+
+SetJES3StartType: Procedure Expose AOM.
+
+   Parse Arg p .
+
+   AOM.JES3.StartType = p
+   RC = SHARVPUT("SYSTEM", "AOM.JES3.StartType")
+
+   Return
+
+
+SelectJES3InishOrigin: Procedure
+/*
+   03 IAT3012 Select JES3 INISH ORIGIN (N M= OR U=), AND
+      OPTIONAL Exit PARM
+*/
+   Call GLBVGET 'AOREPID'
+   Call ZREPLY AOREPID, 'N', 20
+   Return
+
+
+ThisIsTheGlobal: Procedure Expose aotext aosid
+/*
+IAT3045 THIS PROCESSOR IS THE GLOBAL; START TYPE
+        MUST BE COLD [OR WARM [OR HOT/REFRESH]]
+*/
+   Select
+      When match(aotext,"HOT")  Then AOM.JES3.StartType = 'H'
+      When match(aotext,"WARM") Then AOM.JES3.StartType = 'W'
+      When match(aotext,"COLD") Then AOM.JES3.StartType = 'C'
+      Otherwise
+      End
+   RC = SHARVPUT("SYSTEM", "AOM.JES3.StartType")
+   Return
+
+
+JES3Started: Procedure Expose aotext aosid gcrc Src.
+/*
+   IAT3100 JES3 OS130 SYSTEM WARMSTART ON 1998.075 AS SY3
+   IAT3100 JES3 OS130 SYSTEM  HOTSTART ON 1998.083 AS SY3
+   IAT3100 JES3 OS130    LOCAL   START ON 1998.076 AS SY1
+*/
+   Parse Arg OldGlobal
+
+   Parse Var aotext 'IAT3100 JES3 ' rel type ' ON ' date ' AS ' sid
+
+   Select
+      When word(type,1) = 'SYSTEM' Then Do
+         If OldGlobal >< '' Then Do
+            "OPER '*S,"OldGlobal",FLUSH'"
+            "TRAP DEL("Src.TrapId"DSI*)"
+            End
+         "OPER '"gcrc"S JSS'"
+         "OPER '"gcrc"X,DR,M=S"AOSID"0'"
+         "OPER '"gcrc"X,DR,M=VTS'"
+         End
+      When word(type,1) = 'LOCAL' Then Do
+         "OPER '"gcrc"V,"AOSID",ONLINE'"
+         "OPER '"gcrc"X,DR,M=S"AOSID"0'"
+         End
+      Otherwise
+      End
+
+   Return
+
+
+StopJES3Main:
+
+   "TRAP DEL("Src.TrapId"*)"
+   /*
+      09 IAT3807 CONFIRM "Return" COMMAND FOR **LOCAL**  SY3
+   */
+   "TRAP ADD("Src.TrapId"IAT3807)",
+    "WTO('## IAT3807 CONFIRM *')",
+    "ACTION('EX "Src.Exec"')",
+    "LOG",
+    "ENABLE"
+
+   Parse Var SYS.SYSJES JES3 JesLevel .
+   select
+      when JesLevel = 'OS2.10.0' then pw = ''
+      when JesLevel = 'OS2.9.0' then pw = ',PASSWORD'
+      when JesLevel = 'OS2.8.0' then pw = ',PASSWORD'
+      when JesLevel = 'OS2.6.0' then pw = ',PASSWORD'
+      when JesLevel = 'OS2.4.0' then pw = ',PASSWORD'
+      otherwise
+      pw = ''
+      end
+
+   "OPER '"lcrc"RETURN"pw"'"
+   Return
+
+
+ConfirmReturnCommand: Procedure Expose aotext aosid
+/*
+09 IAT3807 CONFIRM "Return" COMMAND FOR **LOCAL**  SY3      (CONTINUE (U
+   OR CANCEL)
+28 IAT3807 CONFIRM "Return" COMMAND FOR **GLOBAL** SY2      (CONTINUE (U
+*/
+   Parse Var aotext repid ' IAT3807' . '**' type '**' sid .
+
+   Select
+      When type = "LOCAL" Then Do
+         Call ZREPLY repid, 'U', 20
+         End
+      When type = "GLOBAL" Then Do
+         Call ZREPLY repid, 'U', 30
+         End
+      Otherwise
+      End
+
+   Return
+
+
+DoCMD:
+
+   Parse Arg cmd
+
+   "TRAP ADD("Src.TrapId''right(value('id',id+1),8,'0')")",
+    "TOD(*)",
+    "ACTION('OPER ''"cmd"''')"
+
+   Return
+
+
+GetJes3GlobalSysName: Procedure
+
+   Numeric digits 10                     /* allow for fullword addr */
+   CVT      = c2d(storage(10,4))
+   JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */
+   SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */
+   Do While SSCT > 0
+      SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */
+      If SSCTSNAM = 'JES3' Then Do
+         SSCTSSVT = c2d(storage(d2x(SSCT+16),4))
+         MPC = c2d(storage(d2x(SSCTSSVT+780),4))
+         Do While MPC > 0
+            Main = ''
+            MPSYSTEM = storage(d2x(MPC+90),1)
+            If bitand(MPSYSTEM,'10'x) = '10'x Then Main = 'GLOBAL'
+            If bitand(MPSYSTEM,'08'x) = '08'x Then Main = 'LOCAL'
+            If Main = 'GLOBAL' Then Do
+               MPNAME = strip(storage(d2x(MPC+56),8))
+               Return MPNAME
+               End
+            MPC = c2d(storage(d2x(mpc),4))
+            End
+         Return ''
+         End
+      SSCT = c2d(storage(SSCT+4),4)
+      End
+
+   Return ''
+
+
+GetJes3LocalSysNames: Procedure
+
+   Numeric digits 10
+   CVT      = c2d(storage(10,4))
+   JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */
+   SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */
+   Buffer = ''
+   iLocal = 0
+   Do While SSCT > 0
+      SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */
+      If SSCTSNAM = 'JES3' Then Do
+         SSCTSSVT = c2d(storage(d2x(SSCT+16),4))
+         /* Test If the active Main is the Global */
+         ActMPC = c2d(storage(d2x(SSCTSSVT+776),4))
+         ActMPSYSTEM = storage(d2x(ActMPC+90),1)
+         If bitand(ActMPSYSTEM,'50'x) = '50'x Then Do
+            MPC = c2d(storage(d2x(SSCTSSVT+780),4))
+            Do While MPC > 0
+               MPSYSTEM = storage(d2x(MPC+90),1)
+               Status = 'RESET'
+               /* This is a Local main ? */
+               If bitand(MPSYSTEM,'08'x) = '08'x Then Do
+                  iLocal = iLocal + 1
+                  MPNAME = strip(storage(d2x(MPC+56),8))
+                  MPLFLG = storage(d2x(MPC+788),1)
+                  /* Local Main is ipled ? */
+                  If bitand(MPLFLG,'10'x) = '10'x Then Status = 'IPLED'
+                  Buffer = Buffer MPNAME Status
+                  End
+               MPC = c2d(storage(d2x(mpc),4))
+               End
+            If iLocal > 0 Then RetCode = 0
+                          Else RetCode = 4
+            Return 0 iLocal space(Buffer)
+            End
+         Else Return 8 /* This is not the Global */
+         End
+      SSCT = c2d(storage(SSCT+4),4)
+      End
+
+   Return 12 /* JES3 Subsystem not found */
+
+
+DSIGetNewGlobal: Procedure
+
+   Parse Value GetJes3LocalSysNames(),
+          With frc Locals Data
+
+   If frc = 0 Then Do i = 1 to Locals
+      Parse Value Data With Local Status Data
+      If Status = 'IPLED' Then Do
+         reply = '?'
+         Do Until reply.status = 'ok'
+            "WTOR 'JES3 DSI to Main "Local", enter ''Y'' or ''N'';",
+                  "Default = ''Y'' after 30 secs'",
+                  "MSGID(!AOM000A)",
+                  "ROUT(1)",
+                  "DESC(2)",
+                  "REPLY(REPLY)",
+                  "TIMEOUT(30,'Y')"
+
+            Call GLBVGET('REPLY')
+            Upper reply
+            Select
+               When reply = 'Y' Then Do
+                  reply.status = 'ok'
+                  End
+               When reply = 'N' Then Do
+                  reply.status = 'ok'
+                  End
+               Otherwise
+                  "WTO 'Invalid Reply'",
+                       "MSGID(!AOM000I)",
+                       "ROUT(1)"
+               End
+            End
+
+         If reply = 'Y' Then Return Local
+
+         "WTO 'DSI request canceled by operator'",
+              "MSGID(!AOM000I)",
+              "ROUT(1)",
+              "DESC(2)"
+         Return ""
+         End
+      End
+   "WTO 'No JES3 local node found in JESPLEX, DSI not available !'",
+        "MSGID(!AOM000I)",
+        "ROUT(1)",
+        "DESC(2)"
+   Return ""
+
+
+DSIStartNewGlobal: Procedure expose AOJ3GLBL AOSYSID Src.
+
+   Parse Arg NewGlobal
+
+   If AOSYSID >< AOJ3GLBL Then Do
+      Say "Invalid on local main"
+      Return 4
+      End
+
+   "WAIT WTO('IAT0915 DSI - REVIEW LOCAL DSI PROCEDURE *',",
+            "'IAT7130 ''*X,DSI '' REJECTED, DEVICE IN USE'),",
+        "SYSID("NewGlobal")",
+        "SECONDS(20)",
+        "AFTER('OPER ''*X,DSI'' SYSID("NewGlobal")')"
+   RC=GLBVGET('AOCASE')
+   Select
+      When AOCASE=1 Then Do
+         "WAIT WTO('IAT0910 DSI - DISABLE OLD GLOBAL *')",
+              "SYSID("NewGlobal")",
+              "SECONDS(20)",
+              "AFTER('OPER ''*S,DSI'' SYSID("NewGlobal")')"
+         RC=GLBVGET('AOCASE')
+         Select
+            When AOCASE=1 Then Do
+               "OPER 'AOM EX "Src.Exec" ''MONITOR DSI "AOSYSID"'''",
+                    "SYSID("NewGlobal")"
+               "WAIT SECONDS(10)"
+               End
+            When AOCASE=11 Then Do   /* time out */
+               Call INFO "Exec" Src.Exec ": WAIT WTO has timed out"
+               End
+            Otherwise Nop
+            End
+         End
+      When AOCASE=2  Then Do
+         Call INFO "Exec" Src.Exec ": DSI already in progress"
+         End
+      When AOCASE=11 Then Do   /* time out */
+         Call INFO "Exec" Src.Exec ": WAIT WTO has timed out"
+         End
+      Otherwise Nop
+      End
+   Return 0
+
+
+DSIStopOldGlobal: Procedure Expose AOJ3GLBL AOSYSID Src.
+
+   "WAIT WTO('IAT0920 DSI - CHECK GLOBAL DSI PROCEDURE *',",
+            "'IAT7130 ''*X,DSI '' REJECTED, DEVICE IN USE')",
+        "SECONDS(20)",
+        "AFTER('OPER ''*X,DSI''')"
+   RC=GLBVGET('AOCASE')
+   Select
+      When AOCASE=1 Then Do
+         "OPER '*S,DSI'"
+         End
+      When AOCASE=2  Then Do
+         Call INFO "Exec" Src.Exec ": DSI already in progress"
+         End
+      When AOCASE=11 Then Do   /* time out */
+         Call INFO "Exec" Src.Exec ": WAIT WTO has timed out"
+         End
+      Otherwise Nop
+      End
+   Return 0
+
+
+DSIMonitorOldGlobal: Procedure Expose AOREPID AOTEXT AOSYSID Src.
+
+   Parse Arg OldGlobal
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'IAT0900' Then Do
+         "WTO 'No global devices to switch'"
+         "OPER '*S,DSI'"
+         End
+/*    When msgid = 'IAT0905' Then Do
+         "OPER '*S,"OldGlobal",FLUSH'"
+         "TRAP DEL("Src.TrapId"DSI*)"
+         End */
+      Otherwise
+      End
+   Return 0
+
+
+LimitExceeded: Procedure Expose Src. AOTEXT AOSID AOJNAME AOASID
+
+/*
+    IAT1600 JOB PCICS3   (JOB03513) LINES EXCEEDED BY 110,000
+    IAT1600 JOB PCICS3   (JOB03513) BYTES EXCEEDED BY 42,000K
+*/
+
+   If AOJNAME = 'JES3' Then Exit
+
+   Parse Var AOTEXT . . JobName JobNr 'LINES EXCEEDED BY' JobLines .
+
+   JobName = strip(JobName)
+   JobNr = strip(JobNr)
+   Select
+      When JobName = 'DFHSM' Then MaxLines = '20,000,000'
+      When substr(JobName,1,5) = 'PCICS' Then Return
+      Otherwise
+      MaxLines = '3,000,000'
+      End
+
+   limit = nstr2d(MaxLines)
+   JobLines = nstr2d(JobLines)
+
+   If limit <= JobLines Then Do
+      Call INFO "Exec" Src.Exec ":" JobName JobNr "exceeds output limit"
+      Call ZCANCEL JobName
+      End
+   Else Do
+      Call INFO "Exec" Src.Exec ":" JobName JobNr "output limit set to",
+                MaxLines "Lines"
+
+      "TRAP ADD("Src.TrapId"&AOMATNUM.IAT1600)",
+       "WTO('IAT1600 JOB" JobName JobNr "LINES EXCEEDED BY",
+             MaxLines"')",
+       "ACTION('OPER ''C &AOJNAME,A="d2x(AOASID,4)"  issued by AOM''')",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"&AOMATNUM.IEF404I)",
+       "WTO('IEF404I *')",
+       "ASID(&AOASID)",
+       "JOBNAME(&AOJNAME)",
+       "JOBTYPE(&AOJTYPE)",
+       "ACTION('TRAP DEL("Src.TrapId"&AOMATNUM*)')",
+       "LOG",
+       "ENABLE"
+
+      "TRAP ADD("Src.TrapId"&AOMATNUM.IEF450I)",
+       "WTO('IEF450I *')",
+       "ASID(&AOASID)",
+       "JOBNAME(&AOJNAME)",
+       "JOBTYPE(&AOJTYPE)",
+       "ACTION('TRAP DEL("Src.TrapId"&AOMATNUM*)')",
+       "LOG",
+       "ENABLE"
+
+      End
+
+   Return
+
+
+
+
+JES3SpoolFull: Procedure Expose aotext aosid gcrc
+
+/*
+    *IAT1017 SPOOL PARTITION JES3PART HAS LESS THAN 20% SPACE REMAINING.
+             JOB SELECTION HAS
+    *IAT1017 BEEN SUSPENDED
+*/
+
+   Parse Arg age
+   If age = '' Then Do
+      Select
+         When gcrc = 'P1' Then age = '10D'
+         When gcrc = 'T1' Then age = '21D'
+         When gcrc = 'R3' Then age = '7D'
+         Otherwise age = '3D'
+         End
+      End
+
+   Call JES3SpoolStatus
+   "OPER '"gcrc"F,U,Q=WTR,N=ALL,C,AGE="AGE"'"
+   "OPER '"gcrc"F,U,Q=HOLD,N=ALL,C,AGE="AGE"'"
+
+   Return
+
+
+JES3SpoolStatus: Procedure Expose aotext aosid gcrc
+
+   "OPER '"gcrc"I,Q,SP=ALL,DD'"
+   "OPER '"gcrc"I,Q,SP=ALL,U'"
+
+   Return
+
+
+nstr2d: Procedure
+
+   Parse Arg nstr
+
+   If right(nstr,1) = 'K' Then Do
+      m = 1000
+      nrst = left(nrst,length(nrst)-1)
+      End
+   Else m = 1
+   d = space(translate(nstr,,','),0) * m
+   Return d
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

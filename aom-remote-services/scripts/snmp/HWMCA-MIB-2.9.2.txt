@@ -1,0 +1,2361 @@
+IBMhmc DEFINITIONS ::= BEGIN
+  
+IMPORTS
+    enterprises, IpAddress, Unsigned32, MODULE-IDENTITY, OBJECT-IDENTITY, OBJECT-TYPE,
+        NOTIFICATION-TYPE 
+                FROM SNMPv2-SMI
+        
+        DisplayString, PhysAddress, TEXTUAL-CONVENTION
+                FROM SNMPv2-TC
+        
+        OBJECT-GROUP, NOTIFICATION-GROUP
+                FROM SNMPv2-CONF;
+                        
+
+hmc MODULE-IDENTITY             
+        LAST-UPDATED        "2007020500Z"
+        ORGANIZATION        "International Business Machines - IBM"
+        CONTACT-INFO        "International Business Machines
+                             Hardware Management Console Development 
+                             1701 North Street
+                             Endicott, NY 13760"
+        DESCRIPTION         "The MIB module for the zSeries Hardware Management Console from IBM."
+
+        REVISION            "200702050000Z"
+        DESCRIPTION         "Updates for version 2.9.2 console."
+
+        REVISION            "200411030000Z"
+        DESCRIPTION         "Updates for version 1.8.2 console."
+
+        REVISION            "200108100000Z"
+        DESCRIPTION         "Initial creation for version 1.7.3 console."
+        ::= { ibm 42 }
+
+
+corporations OBJECT-IDENTITY
+        STATUS      current
+        DESCRIPTION "Corporations branch"
+        ::= { enterprises 2 }
+
+ibm OBJECT-IDENTITY                
+        STATUS      current
+        DESCRIPTION "IBM branch"                                                           
+        ::= { corporations 6 }
+
+--
+--  Textual Conventions Defined in this MIB Module
+--
+ObjectType ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying the object type."
+        SYNTAX INTEGER { cpc(1),
+                         cpcImage(2),
+                         cpcUser(3),
+                         cpcImageUser(4),
+                         cpcObject(5),
+                         cpcImageObject(6),
+                         cfObject(7),
+                         actProfileReset(8),
+                         actProfileImage(9),
+                         actProfileLoad(10)
+                         actProfileGroup(11),
+                         vmGroup(13),
+                         vmObject(14)
+                       }    
+          
+ObjectStatus ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying the status of the object."
+        SYNTAX      INTEGER { operating(1),
+                              notOperating(2),
+                              noPower(4),
+                              notActivated(8),
+                              exceptions(16),
+                              statusCheck(32),
+                              service(64),
+                              linknotactive(128),
+                              powersave(256),
+                              seriousalert(512),
+                              alert(1024),
+                              envalert(2048),
+                              serviceReq(4096),
+                              degraded(8192)
+                              storageExceeded(16777216),
+                              logoffTimeout(3355443),
+                              forcedSleep(6710886),
+                              imageNotOperating(134217728),
+                              imageNotActivated(268435456),
+                              imageNotCapable(536870912),
+                              unknown(1073741824)
+                            }         
+
+IMLmode ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying the IML mode."
+        SYNTAX      INTEGER { esa390(1),  
+                              s370(2),
+                              lpar(11),
+                              eas390tpf(12),
+                              cfprod(13),
+                              linux(16)
+                            }                                  
+
+DegradedIndicator ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying the degradation of the object."
+        SYNTAX      INTEGER { notDegraded(0),
+                              degradedMem(1),
+                              degradedMba(2),
+                              degradedNode(4),
+                              degradedRing(8),
+                              degradedCbu(16),
+                              degradedMru(32),
+                              degradedAmbient(64),
+                              degradedMruIml(128)
+                            }                       
+ 
+IplType ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying the IPL type of an activation profile."
+        SYNTAX      INTEGER { standard(1),
+                              scsi(2),
+                              scsidump(3)
+                            }    
+ 
+ProcessorRunningTimeType ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying whether the processor running time is
+                     specified by the user or determined by the system."
+        SYNTAX      INTEGER { system(0),
+                              user(1)
+                            }    
+
+ShutdownRestartType ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying the type of shutdown/restart to be performed."
+        SYNTAX      INTEGER { restartApplication(1),
+                              restartConsole(2),
+                              shutdownConsole(3),
+                              restartApplicationAlternate(4),
+                              restartConsoleAlternate(5),
+                              shutdownConsoleAlternate(6)
+                            }    
+
+EndedReason ::= TEXTUAL-CONVENTION
+        STATUS      current
+        DESCRIPTION "An integer value specifying the reason the console applicationm has ended."
+        SYNTAX      INTEGER { endedUser(1),
+                              endedAutomation(2),
+                              endedOther(3)
+                            }    
+              
+--
+-- MIB groups
+--
+
+--                
+-- The console group            
+--
+console OBJECT-GROUP
+        OBJECTS     { conName, conSNAaddr, conContents }
+        STATUS      current       
+        DESCRIPTION "Console group"
+        ::= { hmc 0 }
+
+
+conName OBJECT-TYPE
+        SYNTAX      DisplayString 
+        MAX-ACCESS  read-only 
+        STATUS      current            
+        DESCRIPTION "This variable specifies the name of the console."
+        ::= { console 1 0 }                
+
+conSNAaddr OBJECT-TYPE
+        SYNTAX      PhysAddress
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the SNA address of the console."
+        ::= { console 16 0 }                
+                             
+conContents OBJECT-TYPE
+        SYNTAX      DisplayString 
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the contents of the console, 
+                     which is a blank separated list of the object identifiers
+                     for each group the console contains."
+    ::= { console 23 0 }  
+                                
+
+--                      
+-- The Defined CPC group.  This object represents the predefined "Defined CPCs"
+-- group for the console, which contains all of the CPC objects that are
+-- currently defined to the console.
+--
+definedCPC OBJECT-GROUP
+        OBJECTS     { defcpcName, defcpcStatusError, defcpcBusy, 
+                      defcpcObjectType, defcpcContents 
+                    }    
+        STATUS      current
+        DESCRIPTION "Defined CPCs group"
+        ::= { hmc 1 }
+        
+defcpcName OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the name of the Defined CPC group."
+        ::= { definedCPC 1 0 }                            
+                      
+defcpcStatusError OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the error status of the group,
+                     which is derived from the error status for all of the objects
+                     contained within the group."
+        ::= { definedCPC 7 0 }                            
+                      
+defcpcBusy OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the group is busy."                              
+        ::= { definedCPC 8 0 }      
+                          
+defcpcObjectType OBJECT-TYPE                     
+        SYNTAX       ObjectType
+        MAX-ACCESS   read-only             
+        STATUS       current            
+        DESCRIPTION  "This variable specifies the object type of the group.
+                      The value should be cpc(1) for this object."
+        ::= { definedCPC 22 0 }                            
+                
+defcpcContents OBJECT-TYPE
+        SYNTAX       DisplayString 
+        MAX-ACCESS   read-only             
+        STATUS       current            
+        DESCRIPTION "This variable specifies the contents of the group,
+                     which is a blank separated list of the object identifiers
+                     for each CPC object the group contains."
+    ::= { definedCPC 23 0 }
+ 
+  
+--                      
+-- The Defined CPC object
+--
+defcpcObject OBJECT-GROUP
+        OBJECTS     { defcpcObjName, defcpcObjStatusError, defcpcObjBusy, 
+                      defcpcObjMessageIndicator, defcpcObjStatus, defcpcObjAccptStatus, 
+                      defcpcObjIMLmode, defcpcObjActProfile, defcpcObjLastUsedActProfile, 
+                      defcpcObjInternetAddr, defcpcObjSNAaddr, defcpcObjCompModel,
+                      defcpcObjCompType, defcpcObjCompSerial, defcpcObjCPCSerial,
+                      defcpcObjCPCid, defcpcObjObjectType, defcpcObjResetProfile,
+                      defcpcObjImageProfile, defcpcObjLoadProfile, defcpcObjCBU,
+                      defcpcObjCBUActivate, defcpcObjCBUActDate, defcpcObjCBUExpDate,
+                      defcpcObjNumCBUTests, defcpcObjRealCBU, defcpcObjReserveID, 
+                      defcpcObjServReq, defcpcObjDegraded, defcpcObjCBUEnabled, 
+                      defcpcObjClusterList, defcpcProcessorRunningTimeType,
+                      defcpcProcessorRunningTime, defcpcProcessorRunningTimeWaitState,
+                      defcpcObjOOCoD, defcpcObjOOCoDActivate, defcpcObjOOCoDEnabled,
+                      defcpcObjOOCoDActDate, defcpcObjGroupProfile 
+                    }
+        STATUS      current
+        DESCRIPTION "Defined CPC Object"
+        ::= {definedCPC 0 }
+        
+defcpcObjName OBJECT-TYPE                             
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only            
+        STATUS      current            
+        DESCRIPTION "This variable specifies the name of the defined CPC."
+        ::= { defcpcObject 1 0 }                            
+                      
+defcpcObjStatusError OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the error status of the object."
+        ::= { defcpcObject 7 0 }                            
+                      
+defcpcObjBusy OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current         
+        DESCRIPTION "This variable specifies whether or not the object is busy."
+        ::= { defcpcObject 8 0 }      
+                          
+defcpcObjMessageIndicator OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the object has a message."
+        ::= { defcpcObject 9 0 }                               
+                       
+defcpcObjStatus OBJECT-TYPE                     
+        SYNTAX      ObjectStatus
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the status of the object."
+         ::= { defcpcObject 10 0 }                            
+                        
+defcpcObjAccptStatus OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..2147483647)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the acceptable status of the object."
+        ::= { defcpcObject 11 0 }              
+    
+defcpcObjIMLmode OBJECT-TYPE                     
+        SYNTAX      IMLmode
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the IML mode."
+        ::= { defcpcObject 12 0 }  
+    
+defcpcObjActProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString (SIZE(0..15))
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the activation profile name."
+        ::= { defcpcObject 13 0 }        
+    
+defcpcObjLastUsedActProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the last used activation profile name."
+        ::= { defcpcObject 14 0 }    
+    
+defcpcObjInternetAddr OBJECT-TYPE                     
+        SYNTAX      IpAddress
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the internet address of the object."
+        ::= { defcpcObject 15 0 }                         
+                                        
+defcpcObjSNAaddr OBJECT-TYPE                     
+        SYNTAX      PhysAddress
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the SNA address of the object."
+        ::= { defcpcObject 16 0 }           
+    
+defcpcObjCompModel OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the machine model for the CPC."
+        ::= { defcpcObject 17 0 }       
+                                    
+defcpcObjCompType OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the machine type for the CPC."
+        ::= { defcpcObject 18 0 }                              
+                                                                    
+defcpcObjCompSerial OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the machine serial number for the CPC."
+        ::= { defcpcObject 19 0 }
+    
+defcpcObjCPCSerial OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the serial number of the CPC."
+        ::= { defcpcObject 20 0 }                              
+                        
+defcpcObjCPCid OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the computer (machine) type."
+        ::= { defcpcObject 21 0 }                              
+                     
+defcpcObjObjectType OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the object type.
+                     The value should be cpcObject(5) for this object."
+        ::= { defcpcObject 22 0 }                            
+                
+defcpcObjResetProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable contains a list of the Reset Activation profiles."
+        ::= { defcpcObject 24 0 }
+ 
+defcpcObjImageProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable contains a list of the Image Activation profiles."
+        ::= { defcpcObject 25 0 }
+                                      
+defcpcObjLoadProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable contains a list of the Load Activation profiles."
+        ::= { defcpcObject 26 0 }
+                                      
+defcpcObjCBU OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not a CBU is installed."
+        ::= { defcpcObject 32 0 }
+  
+defcpcObjCBUActivate OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the CBU is activated"
+        ::= { defcpcObject 33 0 }
+    
+defcpcObjCBUActDate OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the activation date of the CBU."
+        ::= { defcpcObject 34 0 }
+     
+defcpcObjCBUExpDate OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the expiration date of the CBU."
+        ::= { defcpcObject 35 0 }
+
+defcpcObjNumCBUTests OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..5)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the number of CBU tests remaining."
+        ::= { defcpcObject 36 0 }
+                        
+defcpcObjRealCBU OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies if the real CBU is available."
+        ::= { defcpcObject 37 0 }
+                        
+defcpcObjReserveID OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the name of the application that 
+                     currently holds the reserve.  A zero length implies that 
+                     no application holds the reserve."
+        ::= { defcpcObject 44 0 }                      
+     
+defcpcObjServReq OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not service is required."
+        ::= { defcpcObject 46 0 }         
+    
+defcpcObjDegraded OBJECT-TYPE                     
+        SYNTAX      DegradedIndicator 
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the object is degraded."
+        ::= { defcpcObject 47 0 }
+                                      
+defcpcObjCBUEnabled OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the CBU facility is enabled."
+        ::= { defcpcObject 48 0 }
+     
+defcpcObjClusterList OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the list of other support elements visible to this support element
+                     via a Hardware Management Console."
+        ::= { defcpcObject 50 0 }
+  
+defcpcProcessorRunningTimeType OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether the processor running time is determined by the system or
+                     specified by the user."
+        ::= { defcpcObject 78 0 }
+
+defcpcProcessorRunningTime OBJECT-TYPE                     
+        SYNTAX      INTEGER (1..100)
+        MAX-ACCESS  read-write
+        STATUS      current            
+        DESCRIPTION "This variable specifies the processor running time value."
+        ::= { defcpcObject 79 0 }
+
+defcpcProcessorRunningTimeWaitState OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current            
+        DESCRIPTION "This variable specifies the whether or not an image should lose its share
+                     of running time when it enters a wait state."
+        ::= { defcpcObject 80 0 }
+
+defcpcObjOOCoD OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not On/Off Capacity on Demand is installed."
+        ::= { defcpcObject 87 0 }
+  
+defcpcObjOOCoDActivate OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not On/Off Capacity on Demand is activated."
+        ::= { defcpcObject 88 0 }
+  
+defcpcObjOOCoDEnabled OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not On/Off Capacity on Demand is enabled."
+        ::= { defcpcObject 89 0 }
+    
+defcpcObjOOCoDActDate OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the activation date of On/Off Capacity on Demand."
+        ::= { defcpcObject 90 0 }
+                                      
+defcpcObjGroupProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable contains a list of the Group Activation profiles."
+        ::= { defcpcObject 91 0 }
+     
+--                        
+-- The CPC Image group.  This object represents the predefined "CPC Images"
+-- group for the console, which contains all of the Image objects that are
+-- currently defined to the console.
+--
+cpcImage OBJECT-GROUP
+        OBJECTS     { cpcimgName, cpcimgStatusError, cpcimgBusy,
+                      cpcimgObjectType, cpcimgContents
+                    }
+        STATUS      current
+        DESCRIPTION "CPC Images group"
+        ::= { hmc 2 }
+
+cpcimgName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the group object."
+        ::= { cpcImage 1 0 }               
+                                 
+cpcimgStatusError OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the error status of the group,
+                     which is derived from the error status for all of the objects
+                     contained within the group."
+        ::= { cpcImage 7 0 }                            
+                      
+cpcimgBusy OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the group is busy."
+        ::= { cpcImage 8 0 }      
+                          
+cpcimgObjectType OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-only     
+        STATUS      current            
+        DESCRIPTION "This variable specifies the object type.
+                     The value should be cpcImage(2) for this object."
+        ::= { cpcImage 22 0 }                                              
+                           
+cpcimgContents OBJECT-TYPE
+        SYNTAX      DisplayString 
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the contents of the group,
+                     which is a blank separated list of the object identifiers
+                     for each Image object the group contains."
+        ::= { cpcImage 23 0 } 
+
+
+--
+-- CPC Image Object
+--
+cpcimgObject OBJECT-GROUP
+        OBJECTS     { cpcimgObjName, cpcimgObjParent, cpcimgObjOSName, 
+                      cpcimgObjOSType, cpcimgObjOSLevel, 
+                      cpcimgObjSysplexName, cpcimgObjStatusError,
+                      cpcimgObjBusy, cpcimgObjMessageIndicator, cpcimgObjStatus,
+                      cpcimgObjAccptStatus, cpcimgObjIMLmode, cpcimgObjActProfile,
+                      cpcimgObjLastUsedActProfile, cpcimgObjInitProcWeight,
+                      cpcimgObjInitProcWeightCapped, cpcimgObjMinProcWeight,
+                      cpcimgObjMaxProcWeight, cpcimgObjCurProcWeight,
+                      cpcimgObjCurProcWeightCapped, cpcimgObjWLManager, 
+                      cpcimgObjDefCapacity, cpcimgObjClusterName, cpcimgobjPartitionId,
+                      cpcimgObjInitIFAProcWeight, cpcimgObjInitIFAProcWeightCapped, 
+                      cpcimgObjMinIFAProcWeight, cpcimgObjMaxIFAProcWeight, 
+                      cpcimgObjCurIFAProcWeight, cpcimgObjCurIFAProcWeightCapped,
+                      cpcimgObjInitIFLProcWeight, cpcimgObjInitIFLProcWeightCapped, 
+                      cpcimgObjMinIFLProcWeight, cpcimgObjMaxIFLProcWeight, 
+                      cpcimgObjCurIFLProcWeight, cpcimgObjCurIFLProcWeightCapped,
+                      cpcimgObjInitIIPProcWeight, cpcimgObjInitIIPProcWeightCapped, 
+                      cpcimgObjMinIIPProcWeight, cpcimgObjMaxIIPProcWeight, 
+                      cpcimgObjCurIIPProcWeight, cpcimgObjCurIIPProcWeightCapped 
+                    }
+        STATUS      current
+        DESCRIPTION "The CPC Image object."
+        ::= { cpcImage 0 }
+                                
+cpcimgObjName OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current           
+        DESCRIPTION "This variable specifies the name of the Image object."
+        ::= { cpcimgObject 1 0 }                            
+                      
+cpcimgObjParent OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the CPC where the Image is running."
+        ::= { cpcimgObject 2 0 }    
+                               
+cpcimgObjOSName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current                         
+        DESCRIPTION "This variable specifies the name of the operating system 
+                     running in the Image."
+        ::= { cpcimgObject 3 0 }   
+                                       
+cpcimgObjOSType OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current                 
+        DESCRIPTION "This variable specifies the type of the operating system 
+                     running in the Image."
+        ::= { cpcimgObject 4 0 }
+        
+cpcimgObjOSLevel OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current 
+        DESCRIPTION "This variable specifies the level of the operating system 
+                     running in the Image."
+        ::= { cpcimgObject 5 0 } 
+                   
+cpcimgObjSysplexName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the Sysplex of which
+                     the Image is a member.  Only applicable for OS/390."
+        ::= { cpcimgObject 6 0 }                 
+
+cpcimgObjStatusError OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current           
+        DESCRIPTION "This variable specifies the error status of the Image object."
+        ::= { cpcimgObject 7 0 }                            
+                      
+cpcimgObjBusy OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the object is busy."
+        ::= { cpcimgObject 8 0 }      
+                          
+cpcimgObjMessageIndicator OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the object has a message."
+        ::= { cpcimgObject 9 0 }                               
+                       
+cpcimgObjStatus OBJECT-TYPE                     
+        SYNTAX      ObjectStatus
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the status of the object."
+        ::= { cpcimgObject 10 0 }                            
+                        
+cpcimgObjAccptStatus OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..2147483647)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the acceptable status of the object."
+        ::= { cpcimgObject 11 0 }              
+    
+cpcimgObjIMLmode OBJECT-TYPE                     
+        SYNTAX      IMLmode
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the IML mode."
+        ::= { cpcimgObject 12 0 }  
+    
+cpcimgObjActProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString (SIZE(0..15))
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the activation profile name."
+        ::= { cpcimgObject 13 0 }        
+    
+cpcimgObjLastUsedActProfile OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the last used activation profile name."
+        ::= { cpcimgObject 14 0 }    
+    
+cpcimgObjInitProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared general purpose processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition or the CPC Image 
+                     does not represent a logical partition with at least one dedicated
+                     central processor a zero is returned."
+        ::= { cpcimgObject 30 0 }    
+                    
+cpcimgObjInitProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial general purpose processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 31 0 }
+                             
+cpcimgObjMinProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared general purpose
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 38 0 }
+      
+cpcimgObjMaxProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared general purpose
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 39 0 }
+  
+cpcimgObjWLManager OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the WorkLoad Manager is 
+                     allowed to change the processing weight related attributes for the object."
+        ::= { cpcimgObject 40 0 }
+                                    
+cpcimgObjCurProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the relative amount of shared general purpose processor 
+                     resources currently allocated to the CPC Image Object."
+        ::= { cpcimgObject 41 0 }
+                                    
+cpcimgObjCurProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the current general purpose processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 42 0 }                      
+    
+cpcimgObjDefCapacity OBJECT-TYPE
+        SYNTAX      INTEGER (0..2147483647)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the defined capacity expressed in terms 
+                     of Millions of Service Units (MSU)s per hour.  The MSU is a measure
+                     of processor resource consumption.  The value specifies how much 
+                     capacity the logical partition is to be managed by the WorkLoad 
+                     Manager for the purpose of software pricing."
+        ::= { cpcimgObject 43 0 }
+                   
+cpcimgObjClusterName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the cluster of which
+                     the Image is a member."
+        ::= { cpcimgObject 49 0 }                 
+
+cpcimgobjPartitionId OBJECT-TYPE
+        SYNTAX      INTEGER (1..60)
+        ACCESS      read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the partition identifier of the Image."
+    ::= { cpcimgObject 51 0 }                 
+                
+cpcimgObjInitIFAProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Facility for Applications (IFA) processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition or the CPC Image 
+                     does not represent a logical partition with at least one dedicated
+                     central processor a zero is returned."
+        ::= { cpcimgObject 60 0 }    
+                    
+cpcimgObjInitIFAProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial Integrated Facility for Applications (IFA) processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 61 0 }
+                             
+cpcimgObjMinIFAProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared Integrated Facility for Applications (IFA)
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 62 0 }
+      
+
+cpcimgObjMaxIFAProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared Integrated Facility for Applications (IFA)
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 63 0 }
+                                    
+cpcimgObjCurIFAProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Facility for Applications (IFA) processor 
+                     resources currently allocated to the CPC Image Object."
+        ::= { cpcimgObject 64 0 }
+                                    
+cpcimgObjCurIFAProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the current Integrated Facility for Applications (IFA) processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 65 0 }                      
+
+cpcimgObjInitIFLProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Facility for Linux (IFL) processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition or the CPC Image 
+                     does not represent a logical partition with at least one dedicated
+                     central processor a zero is returned."
+        ::= { cpcimgObject 66 0 }    
+                    
+cpcimgObjInitIFLProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial Integrated Facility for Linux (IFL) processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 67 0 }
+                             
+cpcimgObjMinIFLProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared Integrated Facility for Linux (IFL)
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 68 0 }
+      
+cpcimgObjMaxIFLProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared Integrated Facility for Linux (IFL)
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 69 0 }
+                                    
+cpcimgObjCurIFLProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Facility for Linux (IFL) processor 
+                     resources currently allocated to the CPC Image Object."
+        ::= { cpcimgObject 70 0 }
+                                    
+cpcimgObjCurIFLProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the current Integrated Facility for Linux (IFL) processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 71 0 }                      
+
+cpcimgObjInitIIPProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Information Processor (IIP) processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition or the CPC Image 
+                     does not represent a logical partition with at least one dedicated
+                     central processor a zero is returned."
+        ::= { cpcimgObject 81 0 }    
+                    
+cpcimgObjInitIIPProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial Integrated Information Processor (IIP) processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 82 0 }
+                             
+cpcimgObjMinIIPProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared Integrated Information Processor (IIP)
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 83 0 }
+      
+cpcimgObjMaxIIPProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared Integrated Information Processor (IIP)
+                     processor resources allocated to the CPC Image Object."
+        ::= { cpcimgObject 84 0 }
+                                    
+cpcimgObjCurIIPProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Information Processor (IIP) processor 
+                     resources currently allocated to the CPC Image Object."
+        ::= { cpcimgObject 85 0 }
+                                    
+cpcimgObjCurIIPProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the current Integrated Information Processor (IIP) processing 
+                     weight is a limit or a target."
+        ::= { cpcimgObject 86 0 }                      
+
+--
+-- User defined group
+--
+userGroup OBJECT-GROUP
+        OBJECTS     { usergroupName, usergroupStatusError, usergroupBusy,
+                      usergroupObjectType, usergroupContents 
+                    } 
+        STATUS      current
+        DESCRIPTION "CPC User group"
+        ::= { hmc 3 }
+
+usergroupName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the user defined group."
+        ::= { userGroup 1 0 }               
+                                 
+usergroupStatusError OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the error status of the group."
+        ::= { userGroup 7 0 }                            
+                      
+usergroupBusy OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only            
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the group is busy."
+        ::= { userGroup 8 0 }      
+                          
+usergroupObjectType OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the object type.
+                     The value should be cpcUser(3) for user defined CPC groups
+                     and cpcImageUser(4) for user defined Image groups."
+        ::= { userGroup 22 0 }                                              
+                           
+usergroupContents OBJECT-TYPE
+        SYNTAX      DisplayString 
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the contents of the user defined group."
+        ::= { userGroup 23 0 }    
+
+ 
+--  
+-- The command group
+-- 
+command OBJECT-GROUP
+        OBJECTS     { comActivate, comDeactivate, comSendOpSys, comResetNormal, comStart,
+                      comStop, comPswRestart, comInitAPI, comTerminateAPI, comLoad,
+                      comHwMsgRefresh, comResetClear, comHwMsgDelete, comActivateCBU,
+                      comUndoCBU, comImportProfile, comExportProfile, comReserve,
+                      comExtInterrupt, comScsiLoad, comScsiDump, comShutdown,
+                      comActivateOOCoD, comUndoOOCoD 
+                    }
+        STATUS      current
+        DESCRIPTION "Commands group"
+        ::= { hmc 4 }
+
+comActivate OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command activates an object."
+        ::= { command 1 }
+
+comDeactivate OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command deactivates an object."
+        ::= { command 2 }                         
+
+comSendOpSys OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command sends the object an operating system command."
+        ::= { command 3 }
+
+comResetNormal OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command performs a reset normal to the object."
+        ::= { command 4 }                 
+
+comStart OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command starts the object."
+        ::= { command 5 }
+
+comStop OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command stops the object."
+        ::= { command 6 }           
+
+comPswRestart OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command restarts the object."
+        ::= { command 7 }
+
+comInitAPI OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command initializes the API."
+        ::= { command 8 }
+
+comTerminateAPI OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command terminates the API."
+        ::= { command 9 }       
+
+comLoad OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command loads the object."
+        ::= { command 10 }       
+
+comHwMsgRefresh OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command refreshes the hardware message."
+        ::= { command 11 }      
+
+comResetClear OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command performs a reset clear to the object."
+        ::= { command 12 }                          
+
+comHwMsgDelete OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command deletes the hardware message."
+        ::= { command 13 }      
+
+comActivateCBU OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command activates the CBU."
+        ::= { command 14 }                          
+
+comUndoCBU OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command undoes the CBU."
+        ::= { command 15 }
+
+comImportProfile OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command imports a set of profiles."
+        ::= { command 16 }      
+
+comExportProfile OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command exports a set of profiles."
+        ::= { command 17 }      
+
+comReserve OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command reserves the object for exclusive control."
+        ::= { command 18 }                           
+
+comExtInterrupt OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command isues an external interrupt to the object."
+        ::= { command 19 }
+
+comScsiLoad OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command performs a SCSI load on the object."
+        ::= { command 20 }       
+
+comScsiDump OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command performs a SCSI dump on the object."
+        ::= { command 21 }       
+
+comShutdown OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command shuts down or restarts the console."
+        ::= { command 22 }                           
+
+comActivateOOCoD OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command activates On/Off Capacity on Demand."
+        ::= { command 23 }                          
+
+comUndoOOCoD OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This command undoes On/Off Capacity on Demand."
+        ::= { command 24 }
+  
+  
+--
+-- The Reset Activation Profile group
+--  
+resetActProf OBJECT-IDENTITY
+        STATUS      current
+        DESCRIPTION "The Reset Activation Profile group."
+        ::= { hmc 5 }                   
+                   
+resetActProfObj OBJECT-GROUP
+        OBJECTS     { resetactName, resetactObjectType, resetactIOCDS }
+        STATUS      current
+        DESCRIPTION "Reset Activation Profile object"
+        ::= { resetActProf 0 }
+
+resetactName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the profile object."
+        ::= { resetActProfObj 1 0 }                      
+                          
+resetactObjectType OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the object type.
+                     The value should be actProfileReset(8) for this object."
+        ::= { resetActProfObj 22 0 }         
+
+resetactIOCDS OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies which IOCDS the Reset Activation Profile
+                     will use.  An empty string indicates that it will use the currently
+                     active IOCDS."
+        ::= { resetActProfObj 27 0 }
+
+resetactProcessorRunningTimeType OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether the processor running time is determined by the system or
+                     specified by the user."
+        ::= { resetActProfObj 78 0 }
+
+resetactProcessorRunningTime OBJECT-TYPE                     
+        SYNTAX      INTEGER (1..100)
+        MAX-ACCESS  read-write
+        STATUS      current            
+        DESCRIPTION "This variable specifies the processor running time value."
+        ::= { resetActProfObj 79 0 }
+
+resetactProcessorRunningTimeWaitState OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current            
+        DESCRIPTION "This variable specifies the whether or not an image should lose its share
+                     of running time when it enters a wait state."
+        ::= { resetActProfObj 80 0 }
+
+
+--
+-- The Image Activation Profile group
+--                       
+imgActProf OBJECT-IDENTITY
+        STATUS      current
+        DESCRIPTION "The Image Activation Profile group."          
+        ::= { hmc 6 }
+
+imgActProfObj OBJECT-GROUP
+        OBJECTS     { imgactName, imgactObjectType, imgactIPLaddr, imgactIPLpar,
+                      imgactInitProcWeight, imgactInitProcWeightCapped, 
+                      imgactMinProcWeight, imgactMaxProcWeight, imgactCurProcWeight,
+                      imgactCurProcWeightCapped, imgactWLManager, imgactDefCapacity,
+                      imgactIplType, imgactWorldWideName, imgactDiskPartitionId,
+                      imgactLogicalUnitNumber, imgactMbrLba, imgactOsParms,
+                      imgactInitIFAProcWeight, imgactInitIFAProcWeightCapped, 
+                      imgactMinIFAProcWeight, imgactMaxIFAProcWeight, 
+                      imgactInitIFLProcWeight, imgactInitIFLProcWeightCapped, 
+                      imgactMinIFLProcWeight, imgactMaxIFLProcWeight, 
+                      imgactInitIIPProcWeight, imgactInitIIPProcWeightCapped, 
+                      imgactMinIIPProcWeight, cpcimgObjMaxIIPProcWeight,
+                      imgactGroupProfile, imgactLoadAtActivation,
+                      imgactCentralStorage, imgactCentralStorageReserved,
+                      imgactExpandedStorage, imgactExpandedStorageReserved,
+                      imgactNumDedicatedCps, imgactNumDedicatedCpsReserved,
+                      imgactNumDedicatedIFAs, imgactNumDedicatedIFAsReserved,
+                      imgactNumDedicatedIFLs, imgactNumDedicatedIFLsReserved,
+                      imgactNumDedicatedICFs, imgactNumDedicatedICFsReserved,
+                      imgactNumDedicatedIIPs, imgactNumDedicatedIIPsReserved,
+                      imgactNumSharedCps, imgactNumSharedCpsReserved,
+                      imgactNumSharedIFAs, imgactNumSharedIFAsReserved,
+                      imgactNumSharedIFLs, imgactNumSharedIFLsReserved,
+                      imgactNumSharedICFs, imgactNumSharedICFsReserved,
+                      imgactNumSharedIIPs, imgactNumSharedIIPsReserved
+                    }
+        STATUS      current
+        DESCRIPTION "Image Activation Profile object"
+        ::= { imgActProf 0 }
+        
+imgactName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the profile object."
+        ::= { imgActProfObj 1 0 }               
+      
+                          
+imgactObjectType OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the object type.
+                     The value should be actProfileImage(9) for this object."
+        ::= { imgActProfObj 22 0 }                                 
+    
+imgactIPLaddr OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the IPL address.  An empty string 
+                     indicates that the Image Activation Profile will use the 
+                     next IPL address set by the HCD."
+        ::= { imgActProfObj 28 0 }
+        
+imgactIPLpar OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the IPL paramter.  An empty string 
+                     indicates that the Image Activation Profile will use the 
+                     next IPL parameter set by the HCD."
+        ::= { imgActProfObj 29 0 }    
+                       
+imgactInitProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition with at least one 
+                     dedicated central processor a zero is returned."
+        ::= { imgActProfObj 30 0 }    
+                    
+imgactInitProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial processing 
+                     weight is a limit or a target."
+        ::= { imgActProfObj 31 0 }
+                             
+imgactMinProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared 
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProfObj 38 0 }
+      
+imgactMaxProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared 
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProfObj 39 0 }
+                                    
+imgactCurProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the relative amount of shared processor 
+                     resources currently allocated to the CPC Image Object."
+        ::= { imgActProfObj 41 0 }
+                                    
+imgactCurProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the current processing 
+                     weight is a limit or a target."
+        ::= { imgActProfObj 42 0 }                      
+  
+imgactWLManager OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the WorkLoad Manager is 
+                     allowed to change the processing weight related attributes."
+        ::= { imgActProfObj 40 0 }
+    
+imgactDefCapacity OBJECT-TYPE
+        SYNTAX      INTEGER (0..2147483647)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the defined capacity expressed in terms 
+                     of Millions of Service Units (MSU)s per hour.  The MSU is a measure
+                     of processor resource consumption.  The value specifies how much 
+                     capacity the logical partition is to be managed by the WorkLoad 
+                     Manager for the purpose of software pricing."
+        ::= { imgActProfObj 43 0 }
+    
+imgactIplType OBJECT-TYPE
+        SYNTAX      IplType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the IPL type for the activation profile."
+        ::= { imgActProf 52 }
+    
+imgactWorldWideName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..17)) 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the world wide name for the activation profile."
+        ::= { imgActProf 53 0 }
+    
+imgactDiskPartitionId OBJECT-TYPE
+        SYNTAX      INTEGER (0..30)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the disk partition identifier for the activation profile."
+        ::= { imgActProf 54 0 }
+    
+imgactLogicalUnitNumber OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..17)) 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the logical unit number for the activation profile."
+        ::= { imgActProf 55 0 }
+    
+imgactMbrLba OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..17))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the master boot record logical block address for the activation profile."
+        ::= { imgActProf 56 0 }
+    
+imgactOsParms OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..257))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the operating system specific load parameters for the activation profile."
+        ::= { imgActProf 57 0 }
+                                                  
+imgactInitIFAProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Facility for Applications (IFA) processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition or the CPC Image 
+                     does not represent a logical partition with at least one dedicated
+                     central processor a zero is returned."
+        ::= { imgActProf 60 0 }    
+                    
+imgactInitIFAProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial Integrated Facility for Applications (IFA) processing 
+                     weight is a limit or a target."
+        ::= { imgActProf 61 0 }
+                             
+imgactMinIFAProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared Integrated Facility for Applications (IFA)
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProf 62 0 }
+      
+
+imgactMaxIFAProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared Integrated Facility for Applications (IFA)
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProf 63 0 }
+                                    
+imgactInitIFLProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Facility for Linux (IFL) processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition or the CPC Image 
+                     does not represent a logical partition with at least one dedicated
+                     central processor a zero is returned."
+        ::= { imgActProf 66 0 }    
+                    
+imgactInitIFLProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial Integrated Facility for Linux (IFL) processing 
+                     weight is a limit or a target."
+        ::= { imgActProf 67 0 }
+                             
+imgactMinIFLProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared Integrated Facility for Linux (IFL)
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProf 68 0 }
+      
+
+imgactMaxIFLProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared Integrated Facility for Linux (IFL)
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProf 69 0 }
+                                    
+imgactInitIIPProcWeight OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the relative amount of shared Integrated Information Processor (IIP) processor 
+                     resources initially allocated to the CPC Image object.  If the CPC 
+                     Image does not represent a logical partition or the CPC Image 
+                     does not represent a logical partition with at least one dedicated
+                     central processor a zero is returned."
+        ::= { imgActProf 81 0 }    
+                    
+imgactInitIIPProcWeightCapped OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the initial Integrated Information Processor (IIP) processing 
+                     weight is a limit or a target."
+        ::= { imgActProf 82 0 }
+                             
+imgactMinIIPProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the minimum relative amount of shared Integrated Information Processor (IIP)
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProf 83 0 }
+      
+
+imgactMaxIIPProcWeight OBJECT-TYPE
+        SYNTAX      INTEGER (0..999)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the maximum relative amount of shared Integrated Information Processor (IIP)
+                     processor resources allocated to the CPC Image Object."
+        ::= { imgActProf 84 0 }
+            
+imgactGroupProfile OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-write             
+        STATUS      current           
+        DESCRIPTION "This variable specifies the name of the group profile associated
+                     with the CPC Image Object.  The value will be an empty string if
+                     no group profile is associated with the CPC Image Object."
+        ::= { imgActProfObj 93 0 }                                 
+                    
+imgactLoadAtActivation OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies whether or not the the CPC Image Object is to be 
+                     loaded (IPLed) when it is activated."
+        ::= { imgActProf 94 0 }
+                    
+imgactCentralStorage OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the initial amount of central storage (in megabytes) 
+                     to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 95 0 }
+                    
+imgactCentralStorageReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the reserved amount of central storage (in megabytes) 
+                     to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 96 0 }
+                    
+imgactExpandedStorage OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the initial amount of expanded storage (in megabytes) 
+                     to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 97 0 }
+                    
+imgactExpandedStorageReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the reserved amount of expanded storage (in megabytes) 
+                     to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 98 0 }
+                    
+imgactNumDedicatedCps OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of dedicated general purpose processors to be
+                     used for the CPC Image object activated with this profile."
+        ::= { imgActProf 99 0 }
+                    
+imgactNumDedicatedCpsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved dedicated general purpose processors to be
+                     used for the CPC Image object activated with this profile."
+        ::= { imgActProf 100 0 }
+                    
+imgactNumDedicatedIFAs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of dedicated Integrated Facility for Applications (IFA)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 101 0 }
+                    
+imgactNumDedicatedIFAsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved dedicated Integrated Facility for Applications (IFA)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 102 0 }
+                    
+imgactNumDedicatedIFLs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of dedicated Integrated Facility for Linux (IFL)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 103 0 }
+                    
+imgactNumDedicatedIFLsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved dedicated Integrated Facility for Linux (IFL)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 104 0 }
+                    
+imgactNumDedicatedICFs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of dedicated Internal Coupling Facility (ICF)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 105 0 }
+                    
+imgactNumDedicatedICFsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved dedicated Internal Coupling Facility (ICF)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 106 0 }
+                    
+imgactNumDedicatedIIPs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of dedicated Integrated Information Processors (zIIP)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 107 0 }
+                    
+imgactNumDedicatedIIPsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved dedicated Integrated Information Processors (zIIP)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 108 0 }
+
+imgactNumSharedCps OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of shared general purpose processors to be
+                     used for the CPC Image object activated with this profile."
+        ::= { imgActProf 109 0 }
+                    
+imgactNumSharedCpsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved shared general purpose processors to be
+                     used for the CPC Image object activated with this profile."
+        ::= { imgActProf 110 0 }
+                    
+imgactNumSharedIFAs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of shared Integrated Facility for Applications (IFA)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 111 0 }
+                    
+imgactNumSharedIFAsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved shared Integrated Facility for Applications (IFA)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 112 0 }
+                    
+imgactNumSharedIFLs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of shared Integrated Facility for Linux (IFL)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 113 0 }
+                    
+imgactNumSharedIFLsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved shared Integrated Facility for Linux (IFL)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 114 0 }
+                    
+imgactNumSharedICFs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of shared Internal Coupling Facility (ICF)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 115 0 }
+                    
+imgactNumSharedICFsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved shared Internal Coupling Facility (ICF)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 116 0 }
+                    
+imgactNumSharedIIPs OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of shared Integrated Information Processors (zIIP)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 117 0 }
+                    
+imgactNumSharedIIPsReserved OBJECT-TYPE
+        SYNTAX      INTEGER
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable defines the number of reserved shared Integrated Information Processors (zIIP)
+                     processors to be used for the CPC Image object activated with this profile."
+        ::= { imgActProf 118 0 }
+
+--
+-- The Load Activation Profile group
+--                     
+loadActProf OBJECT-IDENTITY
+        STATUS      current
+        DESCRIPTION "The Load Activation Profile group."
+    ::= { hmc 7}
+    
+loadActProfObj OBJECT-GROUP
+        OBJECTS     { loadactName, loadactObjectType, loadactIPLaddr, loadactIPLpar }
+        STATUS      current
+        DESCRIPTION "Load Activation Profile"
+        ::= { loadActProf 0 }
+
+loadactName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the profile object."
+        ::= { loadActProfObj 1 0 }               
+            
+loadactObjectType OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-only             
+        STATUS      current           
+        DESCRIPTION "This variable specifies the object type.
+                     The value should be actProfileLoad(10) for this object."
+        ::= { loadActProfObj 22 0 }                                 
+    
+loadactIPLaddr OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the IPL address.  An empty string 
+                     indicates that the Image Activation Profile will use the 
+                     next IPL address set by the HCD."
+        ::= { loadActProfObj 28 0 }
+        
+loadactIPLpar OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the IPL paramter.  An empty string 
+                     indicates that the Image Activation Profile will use the 
+                     next IPL parameter set by the HCD."
+        ::= { loadActProf 29 0 }    
+    
+loadactIplType OBJECT-TYPE
+        SYNTAX      IplType
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the IPL type for the activation profile."
+        ::= { loadActProf 52 0 }
+    
+loadactWorldWideName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..17)) 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the world wide name for the activation profile."
+        ::= { loadActProf 53 0 }
+    
+loadactDiskPartitionId OBJECT-TYPE
+        SYNTAX      INTEGER (0..30)
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the disk partition identifier for the activation profile."
+        ::= { loadActProf 54 0 }
+    
+loadactLogicalUnitNumber OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..17)) 
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the logical unit number for the activation profile."
+        ::= { loadActProf 55 0 }
+    
+loadactMbrLba OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..17))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the master boot record logical block address for the activation profile."
+        ::= { loadActProf 56 0 }
+    
+loadactOsParms OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE(0..257))
+        MAX-ACCESS  read-write
+        STATUS      current
+        DESCRIPTION "This variable specifies the operating system specific load parameters for the activation profile."
+        ::= { loadActProf 57 0 }
+
+                           
+--
+-- The Group Activation Profile group
+--                     
+groupActProf OBJECT-IDENTITY
+        STATUS      current
+        DESCRIPTION "The Group Activation Profile group."
+    ::= { hmc 8 }
+    
+groupActProfObj OBJECT-GROUP
+        OBJECTS     { grpactName, grpactObjectType, grpactCapacity }
+        STATUS      current
+        DESCRIPTION "Group Activation Profile"
+        ::= { groupActProf 0 }
+
+grpactName OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the profile object."
+        ::= { groupActProfObj 1 0 }               
+            
+grpactObjectType OBJECT-TYPE                     
+        SYNTAX      ObjectType
+        MAX-ACCESS  read-only             
+        STATUS      current           
+        DESCRIPTION "This variable specifies the object type.
+                     The value should be actProfileGroup(11) for this object."
+        ::= { groupActProfObj 22 0 }                                 
+            
+grpactCapacity OBJECT-TYPE                     
+        SYNTAX      Integer
+        MAX-ACCESS  read-write             
+        STATUS      current           
+        DESCRIPTION "This variable specifies the group capacity for this profile object."
+        ::= { groupActProfObj 92 0 }                                 
+
+
+--                      
+-- The "All z/VM Virtual Machines" group.  This object represents the predefined 
+-- "All z/VM Virtual Machines" group for the console, which contains all of the 
+-- z/VM virtual machine objects that are currently defined to the console.
+--
+zvmVirtualMachines OBJECT-GROUP
+        OBJECTS     { defzvmName, defzvmStatusError, defzvmBusy, 
+                      defzvmObjectType, defzvmContents 
+                    }    
+        STATUS      current
+        DESCRIPTION "All z/VM Virtual Machiness group"
+        ::= { hmc 10 }
+        
+defzvmName OBJECT-TYPE                     
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the name of the Defined CPC group."
+        ::= { zvmVirtualMachines 1 0 }                            
+                      
+defzvmStatusError OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the error status of the group,
+                     which is derived from the error status for all of the objects
+                     contained within the group."
+        ::= { zvmVirtualMachines 7 0 }                            
+                      
+defzvmBusy OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the group is busy."                              
+        ::= { zvmVirtualMachines 8 0 }      
+                          
+defzvmObjectType OBJECT-TYPE                     
+        SYNTAX       ObjectType
+        MAX-ACCESS   read-only             
+        STATUS       current            
+        DESCRIPTION  "This variable specifies the object type of the group.
+                      The value should be vmGroup(13) for this object."
+        ::= { zvmVirtualMachines 22 0 }                            
+                
+defzvmContents OBJECT-TYPE
+        SYNTAX       DisplayString 
+        MAX-ACCESS   read-only             
+        STATUS       current            
+        DESCRIPTION "This variable specifies the contents of the group,
+                     which is a blank separated list of the object identifiers
+                     for each CPC object the group contains."
+        ::= { zvmVirtualMachines 23 0 }
+
+
+--                      
+-- The z/VM Virtual Machine object
+--
+zvmObject OBJECT-GROUP
+        OBJECTS     { zvmObjName, zvmObjParent, zvmObjStatusError, zvmObjBusy, 
+                      zvmObjStatus, zvmObjAccptStatus, zvmObjObjectType
+                    }
+        STATUS      current
+        DESCRIPTION "Defined CPC Object"
+        ::= { zvmVirtualMachines 0 }
+        
+zvmObjName OBJECT-TYPE                             
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only            
+        STATUS      current            
+        DESCRIPTION "This variable specifies the name of the virtual machine."
+        ::= { zvmObject 1 0 }                            
+
+zvmObjParent OBJECT-TYPE
+        SYNTAX      DisplayString  
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "This variable specifies the name of the CPC Image where the virtual machine is running."
+        ::= { zvmObject 2 0 }    
+
+zvmObjStatusError OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the error status of the virtual machine."
+        ::= { zvmObject 7 0 }                            
+                      
+zvmObjBusy OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies whether or not the virtual machine is busy."                              
+        ::= { zvmObject 8 0 }      
+
+zvmObjStatus OBJECT-TYPE                     
+        SYNTAX      ObjectStatus
+        MAX-ACCESS  read-only             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the status of the virtual machine object."
+         ::= { zvmObject 10 0 }                            
+                        
+zvmObjAccptStatus OBJECT-TYPE                     
+        SYNTAX      INTEGER (0..2147483647)
+        MAX-ACCESS  read-write             
+        STATUS      current            
+        DESCRIPTION "This variable specifies the acceptable status of the virtual machine object."
+        ::= { zvmObject 11 0 }              
+                          
+zvmObjObjectType OBJECT-TYPE                     
+        SYNTAX       ObjectType
+        MAX-ACCESS   read-only             
+        STATUS       current            
+        DESCRIPTION  "This variable specifies the object type of the virtual machine.
+                      The value should be vmObject(14) for this object."
+        ::= { zvmObject 22 0 }                            
+
+ 
+--                         
+-- Traps
+--       
+notifAttributes OBJECT-GROUP
+        OBJECTS     { snaBlockAddr, exception }
+        STATUS      current
+        DESCRIPTION "Group of attributes for notifications."
+        ::= { notifications 0 }
+        
+objName OBJECT-GROUP
+        OBJECTS     { objectName, newObjName, oldObjName}
+        STATUS      current
+        DESCRIPTION "Group specifying the new and old object names."
+        ::= {notifAttributes 1 }
+                     
+objectName OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the current object name."
+        ::= { objName 1 }                   
+                    
+newObjName OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only       
+        STATUS      current
+        DESCRIPTION "A string value specifying the new object name."
+        ::= { objName 2 }
+               
+oldObjName OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the old object name."
+        ::= { objName 3 }       
+        
+msgAttributes  OBJECT-GROUP
+        OBJECTS     { msgType, msgText, msgID, msgDate, msgTime, msgAlarm, msgPriority, 
+                      msgHeld, msgPromptText, msgOSName, msgRefresh, objectIndex,
+                      objectName 
+                    }  
+        STATUS      current
+        DESCRIPTION "Group of attributes for messages."
+        ::= { notifAttributes 9 }
+        
+msgType OBJECT-TYPE
+        SYNTAX      INTEGER { console(0),
+                              network(1),
+                              hardware(2),
+                              opsys(3)
+                            }   
+        MAX-ACCESS  read-only               
+        STATUS      current
+        DESCRIPTION "An integer value specifying the type of the message."
+        ::= { msgAttributes 1  } 
+        
+msgText OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the text of the message."
+        ::= { msgAttributes 2 }
+
+msgID OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the message identifier."
+    ::= { msgAttributes 3 }
+        
+msgDate OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the date of the message."
+        ::= { msgAttributes 4 }
+
+msgTime OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the time of the message."
+        ::= { msgAttributes 5 }
+        
+msgAlarm OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An integer value specifying whether the alarm should be sounded."
+        ::= { msgAttributes 6 }
+        
+msgPriority OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An integer value specifying whether the message is a priorty message."
+        ::= { msgAttributes 7 }
+
+msgHeld OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An integer value specifying whether the message is a held message."
+        ::= { msgAttributes 8 }
+        
+msgPromptText OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An string value specifying the prompt text associated with a message."
+        ::= { msgAttributes 9 }
+                
+msgOSName OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An string value specifying the name of the operating system."
+        ::= { msgAttributes 10 }
+        
+msgRefresh OBJECT-TYPE
+        SYNTAX      INTEGER { new(0), refresh(1) }  
+        MAX-ACCESS  read-only       
+        STATUS      current
+        DESCRIPTION "An integer value specifying whether or not the message is a 
+                     refresh message."
+        ::= { msgAttributes 11 }                                              
+
+-- The objects table.
+objectsTable OBJECT-TYPE
+        SYNTAX      SEQUENCE OF ObjectsTableEntry  
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "List of all objects associated with message."
+        ::= { msgAttributes 13 }
+    
+objectsTableEntry OBJECT-TYPE
+        SYNTAX      ObjectsTableEntry
+        MAX-ACCESS  not-accessible
+        STATUS      current
+        DESCRIPTION "Objects table entry."   
+        INDEX       { objectIndex }         
+        ::= { objectsTable 1 }            
+                        
+ObjectsTableEntry ::= SEQUENCE {
+                                 objectIndex               -- index (sequence number)
+                                         Unsigned32,
+                                 objectName      
+                                         DisplayString (SIZE (0..64))
+                                 }
+
+objectIndex     OBJECT-TYPE
+        SYNTAX      Unsigned32
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Index for object in table."
+        ::= { objectsTableEntry 1 }
+        
+objectName OBJECT-TYPE
+        SYNTAX      DisplayString (SIZE (0..64))
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "Name of object in table."
+        ::= { objectsTableEntry 2 }                                             
+          
+status  OBJECT-GROUP               
+        OBJECTS     { newStatus, oldStatus }
+        STATUS      current
+        DESCRIPTION "Group specifying the new and old status of an object."
+        ::= { notifAttributes 10 }
+              
+newStatus OBJECT-TYPE
+        SYNTAX      ObjectStatus
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An integer value specifying the new status of the object."
+        ::= { status 1 }
+                
+oldStatus OBJECT-TYPE
+        SYNTAX      ObjectStatus
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An integer value specifying the old status of the object."
+        ::= { status 2 }
+
+actProfile OBJECT-GROUP
+        OBJECTS     { newActProfile, oldActProfile }
+        STATUS      current
+        DESCRIPTION "Group specifying the names of the new and old Activation Profiles."
+        ::= { notifAttributes 13 }
+
+newActProfile OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An string value specifying the new activation profile name."
+        ::= { actProfile 1 }
+   
+oldActProfile OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An string value specifying the old activation profile name."
+        ::= { actProfile 2 }
+   
+snaBlockAddr OBJECT-TYPE
+        SYNTAX      PhysAddress 
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value containing the SNA address."
+        ::= { notifAttributes 16 }      
+                      
+exception OBJECT-TYPE
+        SYNTAX      INTEGER (0..1)
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "An integer value specifying whether the object is entering or
+                     leaving an exception state."
+        ::= { notifAttributes 50 }
+
+logText OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the text of the log."
+        ::= { notifAttributes 58 }
+
+logTime OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "A string value specifying the time of the log."
+        ::= { notifAttributes 59 }
+
+endReason OBJECT-TYPE
+        SYNTAX      EndedReason
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "The reason for the console ending."
+        ::= { notifAttributes 0 4 }
+
+endComponent OBJECT-TYPE
+        SYNTAX      DisplayString
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "The component that caused the console to end."
+        ::= { notifAttributes 0 5 }
+
+endType OBJECT-TYPE
+        SYNTAX      ShutdownRestartType
+        MAX-ACCESS  read-only
+        STATUS      current
+        DESCRIPTION "The type of shutdown/restart used to cause the console to end."
+        ::= { notifAttributes 0 6 }
+
+notifications NOTIFICATION-GROUP
+        NOTIFICATIONS   { notifAlert, notifAppStart, notifAppEnd, notifEvMsg, notifHwMsgDel,
+                          notifObjActProfile, notifObjCreation, notifObjDestruction, 
+                          notifObjException, notifObjName, notifStatus, notifSecurityLog 
+                        }
+        STATUS      current
+        DESCRIPTION "The notification group"
+        ::= { hmc 8 }
+
+notifAlert NOTIFICATION-TYPE
+        OBJECTS     { snaBlockAddr, objectName }
+        STATUS      current      
+        DESCRIPTION "This notificaiton is sent whenever an SNA alert is generated by the console."
+    ::= { notifications 8192 }
+              
+notifAppStart NOTIFICATION-TYPE     
+        OBJECTS     { objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever the Console application has
+                     started and is ready to handle Data Exchange APIs and 
+                     Commands API request."
+    ::= { notifications 2048 }
+              
+notifAppEnd NOTIFICATION-TYPE   
+        OBJECTS     { objectName, endReason, endComponent, endType }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever the Console application is ending."
+    ::= { notifications 128     }
+  
+notifEvMsg NOTIFICATION-TYPE
+        OBJECTS     { msgType, msgText, msgRefresh, msgTime, objectsTable, objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever an object managed by the Console
+                     application or the Console application itself has a new or
+                     refreshed message.  This event is only generated for the baae
+                     objects and not for copies within user defined groups."
+    ::= { notifications 1 }
+         
+notifHwMsgDel NOTIFICATION-TYPE
+        OBJECTS     { msgType, msgText, msgRefresh, msgTime, objectsTable, objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever a hardware message associated with
+                     an object managed by the Console application or the Console application
+                     itself, has been deleted."
+    ::= { notifications 4096 }
+               
+notifStatus NOTIFICATION-TYPE
+        OBJECTS     { newStatus, oldStatus, objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent to the application whenever an object 
+                     managed by the Console application has changed status."
+    ::= { notifications 2 }  
+                      
+notifObjName NOTIFICATION-TYPE
+        OBJECTS     { newObjName, oldObjName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever an object managed by the Console
+                     application has had a name change."
+        ::= { notifications 4 }
+                          
+notifObjActProfile NOTIFICATION-TYPE
+        OBJECTS     { newActProfile, oldActProfile, objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever an object managed by the Console
+                     application has changed which activation profile is associated
+                     with it."
+        ::= { notifications 8 }      
+
+notifObjCreation NOTIFICATION-TYPE   
+        OBJECTS     { objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever a new object managed by the Console 
+                     application has been defined or instantiated."
+        ::= { notifications 16 }
+                          
+notifObjDestruction NOTIFICATION-TYPE     
+        OBJECTS     { objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever an object managed by the Console 
+                     application has been undefined."
+        ::= { notifications 32 }
+                                
+notifObjException NOTIFICATION-TYPE  
+        OBJECTS     { exception, newStatus, objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever an object managed by the Console 
+                     application is entering or leaving an exception state.  An object
+                     is considered in an exception state when its status is not 
+                     considered acceptable as defined by the object's acceptable status
+                     attribute.  This event is only generated for base objects and not
+                     their copies."
+        ::= { notifications 64  }
+
+notifSecurityLog NOTIFICATION-TYPE
+        OBJECTS     { logText, logTime, objectName }
+        STATUS      current
+        DESCRIPTION "This trap is sent whenever a security event is logged by the Console application."
+    ::= { notifications 16384 }
+
+END

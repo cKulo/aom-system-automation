@@ -1,0 +1,386 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.64  2008.04.24   11:15:28.428257 */
+/*
+
+     POVISEL:
+
+     Setup a POVI environment and supply support for
+     application specific security logon.
+
+     Input:
+       arg1:     environment name (optional)
+       arg2:     appl name        (optional)
+       arg3:     option on the AF Logon stmt
+                    and/or
+                 APPLID(applid)     APPLID of POVI application
+                 RECONNECT(Y/N)     reuse existing environment
+
+            If arg1 & arg2 specified, full logon
+            If only arg1 - assumes already logged on
+            If only arg2 - full logon, autoname
+
+     Return Code:
+       0      session was created
+       4      session was already active
+       8      Unable to logon to appl
+      12      Unable to logon to AFGATE
+
+
+     The following Rexx shared variables are used:
+
+        AOM.ENV.AFGATE.Applid
+        AOM.ENV.AFGATE.DiagnoseLevel
+        AOM.ENV.AFGATE.ReturnOnError
+        AOM.ENV.xxxxxxxx.DiagnoseLevel
+        AOM.ENV.xxxxxxxx.ReturnOnError
+        AOM.ENV.xxxxxxxx.LogonScript
+        AOM.ENV.xxxxxxxx.Userid
+        AOM.ENV.xxxxxxxx.Password
+
+*/
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+
+Parse Upper Arg EnvName, Appl, Option
+
+Retry = 0
+RetryLimit = 1
+
+If Appl = '' Then Signal AlreadyLoggedOn
+
+/* check for APPLID keyword in Option                   */
+Parse Upper Var Option opt1 'APPLID(' POVIAPPL ')' opt2
+If POVIAPPL <> '' Then Option = opt1 opt2
+
+If POVIAPPL = '' Then Do
+   POVIAPPL = POVIRSVS("SYSTEM", "Applid")
+   End
+
+If POVIAPPL = '' Then Do
+   Say '++ POVISEL:  Unable to Logon, AFGATE applid not defined'
+   Exit 12
+   End
+
+Parse Upper Var Option opt1 'RECONNECT(' POVIRCON ')' opt2
+If POVIRCON <> '' Then Do
+   Select
+      When POVIRCON = 'Y' Then Nop
+      When POVIRCON = 'N' Then Nop
+      Otherwise
+      POVIRCON = 'N'
+      End
+   Option = opt1 opt2
+   End
+Else POVIRCON = 'N'
+Call 'GLBVPUT'('POVIRCON')
+
+If EnvName = '' Then Do
+   Call 'GLBVGET'('AOMATNUM')
+   EnvName = 'MAT'right(AOMATNUM,5,'0')
+   End
+
+POVIENV = EnvName                 /* needed by POVI....  functions */
+Call 'GLBVPUT'('POVIENV')
+
+'AFADDR' EnvName
+If RC = 0 Then Do
+   If POVIRCON = 'Y' Then /*Return 4*/ Signal AlreadyLoggedOn
+   Call POVIEND EnvName
+   Call 'GLBVPUT'('POVIENV')
+   End
+
+LogOn:
+"LOGON AFGATE APPLID("POVIAPPL") NAME("EnvName")" Option
+
+If RC > 0 Then Do
+   If RC = 16 & Retry < RetryLimit Then Do
+      If POVIRCON = 'Y' Then Signal AlreadyLoggedOn
+      Call POVIEND EnvName
+      Retry = Retry + 1
+      Signal LogOn
+      End
+   Say '++ POVISEL:  Unable to logon to AFGATE' POVIAPPL 'RC='RC
+   Call POVIEND EnvName
+   Exit 12
+   End
+
+/* Try to get into the application */
+"AFADDR" EnvName
+Status = POVISTAT(Appl)
+If Status <> 'ACTIVE' Then Do
+   /* refresh AOMPOVI Application status */
+   "OPER 'RO *ALL,F AOMPOVI,NTD KABGSTAT'"
+   "WAIT SECONDS(10)"
+   Status = POVISTAT(Appl)
+   If Status <> 'ACTIVE' Then Do
+      Say '++ POVISEL:  Unable to logon to appl',
+          Appl', status is 'Status
+      Call POVIEND EnvName
+      Exit 8
+      End
+   End
+
+/* Now logged onto OVIAO.  Select an application               */
+/* Examine screen before and after 'S' to make sure appl is up */
+Call 'GLBVGET' 'LINE1', 'NOTRUNC'   /* get POVI/Menu top line? */
+PoviMenu = LINE1
+Call 'SYSVGET'('AOPOVITG')
+AOPOVITG"S" Appl
+
+SelAppl:
+Call 'GLBVGET' 'LINE1', 'NOTRUNC'   /* Is this unchanged?      */
+If PoviMenu = LINE1 Then Do         /* yes? Then Error         */
+   Say '++ POVISEL:  Unable to logon to' Appl
+   Call ZRESPBUF
+   Call POVIEND EnvName
+   Return 16
+   End
+
+Call 'GLBVGET'('AOMATNUM')
+Call POVIVPUT 'AOMATNUM', AOMATNUM
+
+TYPE = POVIRSVS("SYSTEM", EnvName, "Type")
+If TYPE = '' Then Do
+   Say '++ POVISEL:  Warning .........................................'
+   Say '++ POVISEL:  AOM.ENV.'EnvName'.Type not defined, check AOM$RSV'
+   Say '++ POVISEL:  .................................................'
+   End
+
+KABLOG = POVIRSVS("SYSTEM", EnvName, "DiagnoseLevel")
+If KABLOG >< '' Then Call POVIVPUT 'KABLOG', KABLOG
+
+KABRMENU = POVIRSVS("SYSTEM", EnvName, "ReturnOnError")
+If KABRMENU >< '' Then Call POVIVPUT 'KABRMENU', KABRMENU
+
+LogonScr = POVIRSVS("SYSTEM", EnvName, "LogonScript")
+If LogonScr >< '' Then Do
+   Uid = POVIRSVS("SYSTEM", EnvName, "Userid")
+   Psw = POVIRSVS("SYSTEM", EnvName, "Password")
+   Select
+      When LogonScr = 'TSO'      Then RC = LogonTSO(Uid, Psw)
+      When LogonScr = 'CICS'     Then RC = LogonCICS(Uid, Psw)
+      When LogonScr = 'CADS'     Then RC = LogonCADS(Uid, Psw)
+      When LogonScr = 'CA7'      Then RC = LogonCA7(Uid, Psw)
+      Otherwise
+         Say '++ POVISEL:  Logon Script 'LogonScr' is not available'
+         RC = 16
+      End
+   End
+Else RC = 8
+
+Return RC
+
+
+LogonTSO:
+
+   Parse Arg Userid, Password
+
+   MAXCC = 0
+   Call POVIVPUT 'USERID', Userid
+   Call POVIVPUT 'PASSWORD', Password
+   Call POVIKEY
+   Call POVITYPE 'HERE', 'VAR USERID'
+   Call POVIKEY 'ENTER'
+   Call POVITYPE 'HERE', 'VAR PASSWORD'
+   Call POVIKEY 'ENTER'
+/*
+IKJ56425I LOGON rejected, UserId ... already logged on to system ...
+IKJ56400A ENTER LOGON OR LOGOFF-
+*/
+   If pos('IKJ56400A', ZRESPBUF()) > 0 Then Do
+      Say '++ POVISEL:  TSO Logon failed'
+      Call ZRESPBUF
+      Call POVITYPE 'HERE', 'LOGOFF'
+      Call POVIKEY 'ENTER'
+      MAXCC = 8
+      End
+   Return MAXCC
+
+
+LogonCICS:
+
+   Parse Arg Userid, Password
+
+   Call POVIKEY 'CLEAR'
+   If pos('Signon to CICS',POVILINE(,1)) > 0 Then Do
+      /* GMTRAN=CSNE is specified in SIT, then a
+         BMS MAP is displayed at the screen */
+      Call POVIVPUT 'USERID', Userid
+      Call POVIVPUT 'PASSWORD', Password
+      Call POVITYPE 'FIELD# 1', 'VAR USERID'
+      Call POVITYPE 'FIELD# 3', 'VAR PASSWORD'
+      Call POVIKEY 'ENTER'
+      If pos('DFHCE3549', ZRESPBUF()) > 0 Then MAXCC = 0
+      Else Do
+         Say '++ POVISEL:  CESN failed'
+         Call ZRESPBUF
+         Call POVIKEY 'PF3'
+         MAXCC = 8
+         End
+      End
+   Else Do
+      Call POVIVPUT 'PASSWORD', "CESN USERID="Userid",PS="Password
+      Call POVITYPE 'HERE', "VAR PASSWORD"
+      Call POVIKEY 'ENTER'
+      If pos('DFHCE3549', ZRESPBUF()) > 0 Then MAXCC = 0
+      Else Do
+         Say '++ POVISEL:  CESN failed'
+         Call ZRESPBUF
+         MAXCC = 8
+         End
+      End
+   Call POVIKEY 'CLEAR'
+   Return MAXCC
+
+
+LogonCICS410:
+
+   Parse Arg Userid, Password
+
+   Call POVIKEY 'CLEAR'
+   Call POVIVPUT 'PASSWORD', "CESN USERID="Userid",PS="Password
+   Call POVITYPE 'HERE', "VAR PASSWORD"
+   Call POVIKEY 'ENTER'
+   Return 0
+
+
+LogonCADS:
+
+   Parse Arg Userid, Password
+
+   Call POVIVPUT 'PASSWORD',"LOGON" Userid Password
+   Call POVITYPE 'HOME', "VAR PASSWORD"
+   Screen = POVIKEY('ENTER')
+   If pos('DC258003', POVILINE(Screen,1)) > 0 Then MAXCC = 0
+   Else Do
+      Say '++ POVISEL:  Logon to CADS failed'
+      Call ZRESPBUF
+      MAXCC = 8
+      End
+   Return MAXCC
+
+
+LogonCA7:
+
+   Parse Arg Userid, Password
+
+   Call POVIVPUT 'USERID', Userid
+   Call POVIVPUT 'PASSWORD', Password
+   Call POVITYPE 'FIELD# 1', 'VAR USERID'
+   Call POVITYPE 'FIELD# 2', 'VAR PASSWORD'
+   Screen = POVIKEY('ENTER')
+/* CA-7.023 LOGON ACCEPTED, PRESS ENTER FOR MENU OR ENTER COMMAND */
+   Token = "CA-7.023 LOGON ACCEPTED"
+   If pos(Token, POVILINE(Screen,4)) > 0 Then MAXCC = 0
+   Else Do
+      Say '++ POVISEL:  Logon to CA7 failed'
+      Call ZRESPBUF
+      MAXCC = 8
+      End
+   Return MAXCC
+
+
+AlreadyLoggedOn:
+
+   POVIENV = EnvName                 /* needed by POVIVGET */
+   Call 'GLBVPUT'('POVIENV')
+
+   "AFADDR" EnvName
+   If RC = 0 Then Do
+      If Appl >< '' Then Do
+         Status = POVISTAT(Appl)
+         If Status = 'ACTIVE' Then Do
+            Screen = ZRESPBUF(,,'LINE')
+            PanelId = POVILINE(Screen, 3)
+            Token = "KABGMAIN"
+            If pos(Token, PanelId) > 0 Then Do
+/*             PoviMenu = POVILINE(Screen, 1)
+               Call POVIKEY 'HOME'
+               Call POVIKEY 'BACKTAB'
+               Call POVITYPE 'HERE', "S" Appl
+               Call POVIKEY 'ENTER'
+               Signal SelAppl*/
+               "LOGOFF" EnvName
+               Signal LogOn
+               End
+            Exit 4
+            End
+
+         Else Do
+            Screen = ZRESPBUF(,,'LINE')
+/**/        Token = "TERMINAL INPUT ERROR. PRESS ENTER TO RECOVER."
+            If pos(Token, Screen) > 0 Then Do
+/*             Screen = POVIKEY('F1')  */
+               Screen = POVIKEY('ENTER')
+               PoviMenu = POVILINE(Screen, 3)
+               Token = "KABGMAIN"
+               If pos(Token, PoviMenu) > 0 Then Do
+                  "LOGOFF" EnvName
+                  Signal LogOn
+                  End
+               End
+            Token = "KABGMAIN"
+            PoviMenu = POVILINE(Screen, 3)
+            If pos(Token, PoviMenu) > 0 Then Do
+               "LOGOFF" EnvName
+               Say '++ POVISEL:  Reconnect to' EnvName 'failed'
+               Say '++ POVISEL:  Screen Buffer'
+               Say Screen
+               Signal LogOn
+               End  /**/
+            Exit 4
+            End
+         End
+      End
+
+   Exit 16

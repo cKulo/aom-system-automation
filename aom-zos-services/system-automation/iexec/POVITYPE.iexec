@@ -1,0 +1,216 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.11  2004.07.26   13:31:01.597303 */
+/*
+
+   POVITYPE:
+
+   Enter data on a POVI screen
+
+   Input:
+    arg1      contains
+              'ROW' nn 'COL' nnn
+              'FIELD#' nnn
+              'HOME'
+              'HERE'
+              'CURSOR' (alias for 'HERE')
+              (When arg1 is null, the response block is updated)
+    arg2      contains the data
+               'VAR' povivar
+               data
+    arg3      contains a valid stack_option
+
+   row 1 is the top row, col 1 is the leftmost col
+
+*/
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+
+Parse Arg Keyword, Data, Option
+
+StackOption = word(zstack(Src.Mode, Option),1)
+
+Call 'SYSVGET'('AOPOVITG')
+
+Keyword1 = word(Keyword,1)
+Upper Keyword1
+
+Select;
+   When Keyword1 = 'ROW'    Then Call TypeRow
+   When substr(Keyword1,1,6) = 'FIELD#' Then Call TypeField
+   When Keyword1 = 'HOME'   Then Do
+      Keyword  = 'FIELD# 1'
+      Call TypeField
+      End
+   When Keyword1 = 'HERE'   Then Call TypeCursor
+   When Keyword1 = 'CURSOR' Then Call TypeCursor
+   When Keyword1 = ''       Then Nop
+   Otherwise Do
+      Say 'POVITYPE: Invalid Keyword "'Keyword1'" - terminated '
+      ExitRC = 8
+      Signal BadExit
+      End
+   End
+
+Call "ZRESPBUF" 0, StackOption, 'LINE'
+
+Return RESULT
+
+/***************************************************************/
+BadExit:
+   If StackOption = 'FUNCTION' Then Return ''
+                               Else Return ExitRC
+
+TypeRow:
+   /* Handle input Keywords like:                      */
+   /*            ROW   rr     COL   cc                 */
+   /*            ROW   rr     COL   cc                 */
+   /* If Keyword VAR is not specified, create a POVI   */
+   /* variable called RrrCccc.                         */
+
+   Parse Var Keyword .  row Keyword2 col .
+   /*               ROW rr  COL      ccc         */
+
+   If translate(Keyword2) <> 'COL' Then Do
+      Say 'POVITYPE: Expecting COL Keyword, found:' Keyword2
+      ExitRC = 8
+      Signal BadExit
+      End
+
+   If 0 = datatype(row,'NUM') Then Do
+      Say 'POVITYPE: NonNumeric row number:' row
+      ExitRC = 8
+      Signal BadExit
+      End
+
+   If 0 = datatype(col,'NUM') Then Do
+      Say 'POVITYPE: NonNumeric col number:' col
+      ExitRC = 8
+      Signal BadExit
+      End
+
+   If row > 27 Then mcol = 80
+               Else mcol = 132
+   If col > 80 Then mrow = 27
+               Else mrow = 43
+
+   If row < 1 ! row > mrow Then Do
+      Say 'POVITYPE: Row must be between 1 and' mrow,
+          '"'!! row !! '" is invalid'
+      ExitRC = 8
+      Signal BadExit
+      End
+
+   If col < 1 ! col > mcol Then Do
+      Say 'POVITYPE: Col must be between 1 and' mcol,
+          '"'!! col !! '" is invalid'
+      ExitRC = 8
+      Signal BadExit
+      End
+
+   /* the \TYPE cmd uses (0,0) as origin, people use (1,1) */
+   row = right(row-1,2,'0')
+   col = right(col-1,3,'0')
+
+   VarName = SetVarName(Data, 'R' !! row !! 'C' !! col)
+   "'"AOPOVITG"õTYPE (" !! row !! col !! ")" !! VarName"'"
+
+   Return
+
+
+TypeField:
+   /* Handle input Keywords like:                    */
+   /*        FIELD# nn,   Var varname                */
+   /*        FIELD# nn,   data                       */
+   /* If Keyword VAR is not specified, create a POVI */
+   /* variable called FLDnnnnn or FLDMnnnn.          */
+
+   Parse Upper Var Keyword 'FIELD#' fld .
+   /*              FIELD#  nn                                */
+   /*              FIELD#nn                                  */
+
+   If 0 = datatype(fld,'NUM') Then Do
+      Say 'POVITYPE: NonNumeric field number:' fld
+      ExitRC = 8
+      Signal BadExit
+      End
+
+   If fld >= 0 Then VarName = 'FLD' !! right(fld,5,'0')
+               Else VarName = 'FLDM' !! right(fld*-1,4,'0')
+   VarName = SetVarName(Data, VarName)
+   "'"AOPOVITG"#TYPE (" !! fld !! ")" !! VarName"'"
+
+   Return
+
+
+TypeCursor:
+   /* Handle input Keywords like:                    */
+   /*        HERE,        VAR varname                */
+   /*        HERE,        data                       */
+   /*        CURSOR can be specified instead of HERE */
+   /* If Keyword VAR is not specified, create a POVI */
+   /* variable called HERE                           */
+
+   VarName = SetVarName(Data, 'HERE')
+   "'"AOPOVITG"TYPE" VarName"'"
+
+   Return
+
+
+SetVarName: Procedure
+
+   Parse Arg Data, VarName
+
+   If translate(word(Data,1)) = 'VAR' Then VarName = word(Data,2)
+                                      Else Call POVIVPUT VarName, Data
+   Return VarName
+

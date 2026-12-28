@@ -1,0 +1,1904 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ 3 message(s) reported. Highest severity code was 4 - Warning
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(AOI$NSRV))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(AOI$NSRV))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(AOI$NSRV))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(AOI$NSRV))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AOI$NSRV))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx */                                                                                  00010000
+                 2                                                                                               00020000
+                 3   parse source Src.Env Src.Mode Src.Exec,                                                     00021000
+                 4                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                            00022000
+                 5                Src.Asidname Src.Token                                                         00023000
+                 6                                                                                               00024000
+                 7   Parse Arg Socket.HostName Socket.Port                                                       00025000
+                 8                                                                                               00026000
+                 9   Address SYSCALL                                                                             00027000
+                10                                                                                               00028000
+                11                                                                                               00029000
+                12   Glb.$LinkId = "AOI2AOM"                                                                     00030000
+                13   Glb.$ClientId = sysvar("SYSUID")                                                            00040000
+                14                                                                                               00050000
+                15                                                                                               00060000
+                16     Call Init                                                                                 00070000
+                17     Call Connect                                                                              00080000
+                18                                                                                               00090000
+                19     Call SendId                                                                               00100000
+                20     Call ReceiveId                                                                            00110000
+                21                                                                                               00120000
+                22     Call DisplayMenu                                                                          00130001
+                23                                                                                               00140000
+                24     Call SendRequest "DISCONNECT"                                                             00150000
+                25     Call Disconnect                                                                           00160000
+                26     Call Terminate                                                                            00170000
+                27                                                                                               00180000
+                28   Return                                                                                      00190000
+                29                                                                                               00200000
+                30                                                                                               00210000
+                31   DisplayMenu:                                                                                00211001
+                32                                                                                               00212001
+                33      CUR = "ZCMD"                                                                             00215001
+                34      CSRROW = 0                                                                               00216001
+                35      Call CreateTable                                                                         00219601
+                36                                                                                               00219701
+                37   /* Address ISPEXEC "CONTROL DISPLAY SAVE"*/                                                 00219802
+                38      Address ISPEXEC "CONTROL ERRORS Return"                                                  00219901
+                39      DRC = 0                                                                                  00220001
+                40      Do Until DRC > 0                                                                         00220101
+       1        41         Address ISPEXEC "DISPLAY PANEL(AOINSRV)"                                              00220704
+       1        42         DRC = RC                                                                              00220801
+       1        43         IF DRC = 0 Then Do                                                                    00220901
+   1   2        44            Select                                                                             00221001
+                              !
+ +++FANPAR0250I No OTHERWISE found in SELECT instruction ending in line 49
+   1   2   1    45               When ZSEL = 'SERVICE' Then Call DisplayService                                  00221101
+   1   2   1    46               When ZSEL = 'GROUP'   Then Call DisplayGroup                                    00221201
+   1   2   1    47               When ZSEL = 'USER'    Then Call DisplayUser                                     00221301
+   1   2   1    48               When ZSEL = 'END'     Then DRC = 8                                              00221401
+   1   2        49               End                                                                             00221501
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   1   1        50            End                                                                                00221601
+                51         End                                                                                   00222001
+                52      Call DropTable                                                                           00223001
+                53   /* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/                                              00229102
+                54      Return                                                                                   00229201
+                55                                                                                               00229301
+                56                                                                                               00229401
+                57   DisplayService:                                                                             00229501
+                58                                                                                               00229601
+                59   /*Trace 'I'*/                                                                               00229701
+                60      TDTOP = 0                                                                                00229801
+                61      CUR = "ZCMD"                                                                             00229901
+                62      CSRROW = 0                                                                               00230001
+                63      Call AddService                                                                          00230802
+                64                                                                                               00230902
+                65   /* Address ISPEXEC "CONTROL DISPLAY SAVE"*/                                                 00231002
+                66                                                                                               00231101
+                67      TDRC = 0                                                                                 00231201
+                68      Do Until TDRC >= 8                                                                       00231301
+       1        69   /*    Address ISPEXEC "CONTROL ERRORS Return"*/                                             00231405
+       1        70         TBPANEL = ''                                                                          00231501
+       1        71         If TDRC < 4 Then Do                                                                   00231601
+   1   2        72            Address ISPEXEC "TBTOP SERVICE"                                                    00231701
+   1   2        73            Address ISPEXEC "TBSKIP SERVICE NUMBER("TDTOP")"                                   00231801
+   1   2        74            TBPANEL = "PANEL(AOINS)"                                                           00231904
+   1   1        75            End                                                                                00232001
+       1        76         Address ISPEXEC "TBDISPL SERVICE" TBPANEL,                                            00232101
+       1        77                                 "CURSOR("CUR")" ,                                             00232201
+       1        78                                 "CSRROW("CSRROW")" ,                                          00232301
+       1        79                                 "ROWID(CSRROW)" ,                                             00232401
+       1        80                                 "AUTOSEL(NO)"                                                 00232501
+       1        81         TDRC = RC                                                                             00232601
+       1        82         Address ISPEXEC "CONTROL ERRORS CANCEL"                                               00232701
+       1        83                                                                                               00232801
+       1        84         If TDRC > 8 Then Do                                                                   00232901
+   1   2        85            Say "ISPEXEC TBDISPL failed, RC="TDRC                                              00233001
+   1   2        86            Leave                                                                              00233101
+   1   1        87            End                                                                                00233201
+       1        88                                                                                               00233301
+       1        89         TDTOP = ZTDTOP                                                                        00233401
+       1        90         TDSELS = ZTDSELS                                                                      00233501
+       1        91                                                                                               00233601
+       1        92         Parse Var ZCMD PCMD .                                                                 00233701
+       1        93         Select                                                                                00233801
+       1   1    94            When PCMD = '' Then Nop                                                            00233901
+       1   1    95            When PCMD = 'ADD' Then Call AddVar                                                 00234001
+       1   1    96            When PCMD = 'REFRESH' Then Do                                                      00234101
+       2   2    97               Call AddService                                                                 00234202
+       2   2    98               ZCMD =                                                                          00234301
+       2   2    99               TDRC = 2                                                                        00234401
+       1   2   100               End                                                                             00234501
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1   1   101            Otherwise                                                                          00234601
+       1   2   102            ZERRHM = "AOIH"                                                                    00234701
+       1   2   103            ZERRALRM = "YES"                                                                   00234801
+       1   2   104            ZERRSM = "Invalid command"                                                         00234901
+       1   2   105            ZERRLM = PCMD "is not a valid primary command"                                     00235001
+       1   2   106            CUR = "ZCMD"                                                                       00235101
+       1   2   107            Address ISPEXEC "SETMSG MSG(AOI000)"                                               00235204
+       1   2   108            TDRC = 2                                                                           00235301
+       1       109            End                                                                                00235401
+       1       110                                                                                               00235501
+       1       111         If TDRC = 4 ! TDSELS > 0 Then Do                                                      00236901
+   1   2       112            CUR = "LCMD"                                                                       00237001
+   1   2       113            If LCMD = "=" Then LCMD = OCMD                                                     00237101
+   1   2       114                          Else OCMD = LCMD                                                     00237201
+   1   2       115            Select                                                                             00237301
+   1   2   1   116               When LCMD = "/" Then Call PromptService                                         00237403
+   1   2   1   117               When LCMD = "A" Then Call AddService                                            00239003
+   1   2   1   118               When LCMD = "D" Then Call DeleteService                                         00239403
+   1   2   1   119               When LCMD = "E" Then Call EditService                                           00240403
+   1   2   1   120               Otherwise                                                                       00241502
+   1   2       121               End                                                                             00241602
+   1   1       122            End                                                                                00241702
+               123         End                                                                                   00241802
+               124                                                                                               00241902
+               125   /* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/                                              00242002
+               126      Return                                                                                   00242102
+               127                                                                                               00242203
+               128                                                                                               00242303
+               129   PromptService:                                                                              00242403
+               130      TDRC = 0                                                                                 00242503
+               131      SNAME =                                                                                  00242603
+               132      SDESC =                                                                                  00242703
+               133      STEL =                                                                                   00242803
+               134      SAREA =                                                                                  00242903
+               135      LCMD =                                                                                   00243003
+               136      Address ISPEXEC "ADDPOP"                                                                 00243103
+               137      Address ISPEXEC "DISPLAY PANEL(AOINSP)"                                                  00243204
+               138      If RC = 0 Then Do                                                                        00243303
+   1   1       139         Address ISPEXEC "TBADD SERVICE"                                                       00243403
+   1           140         End                                                                                   00243503
+               141                                                                                               00243603
+               142      Address ISPEXEC "REMPOP"                                                                 00243703
+               143      Return                                                                                   00243803
+               144                                                                                               00243903
+               145                                                                                               00244003
+               146   AddService:                                                                                 00244103
+               147      TDRC = 0                                                                                 00244203
+               148      SNAME =                                                                                  00244303
+               149      SDESC =                                                                                  00244403
+               150      STEL =                                                                                   00244503
+               151      SAREA =                                                                                  00244603
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               152      LCMD =                                                                                   00244703
+               153      Address ISPEXEC "ADDPOP"                                                                 00244803
+               154      Address ISPEXEC "DISPLAY PANEL(AOINSE)"                                                  00244904
+               155      If RC = 0 Then Do                                                                        00245003
+   1   1       156         Address ISPEXEC "TBADD SERVICE"                                                       00245103
+   1           157         End                                                                                   00245203
+               158                                                                                               00245303
+               159      Address ISPEXEC "REMPOP"                                                                 00245403
+               160      Return                                                                                   00245503
+               161                                                                                               00245603
+               162   DeleteService:                                                                              00245703
+               163      TDRC = 0                                                                                 00245803
+               164      Address ISPEXEC "ADDPOP"                                                                 00245903
+               165      Address ISPEXEC "DISPLAY PANEL(AOINSD)"                                                  00246004
+               166      If RC = 0 Then Do                                                                        00246103
+   1   1       167         Address ISPEXEC "TBDELETE SERVICE"                                                    00246203
+   1           168         End                                                                                   00246303
+               169      Address ISPEXEC "REMPOP"                                                                 00246403
+               170      Return                                                                                   00246503
+               171                                                                                               00246603
+               172   EditService:                                                                                00246703
+               173      TDRC = 0                                                                                 00246803
+               174      Address ISPEXEC "ADDPOP"                                                                 00246903
+               175      Address ISPEXEC "DISPLAY PANEL(AOINSE)"                                                  00247004
+               176      If RC = 0 Then Do                                                                        00247103
+   1   1       177         LCMD =                                                                                00247203
+   1   1       178         Address ISPEXEC "TBMOD SERVICE"                                                       00247303
+   1           179         End                                                                                   00247403
+               180      Address ISPEXEC "REMPOP"                                                                 00247503
+               181      Return                                                                                   00247603
+               182                                                                                               00247703
+               183                                                                                               00247803
+               184   CreateTable:                                                                                00247903
+               185                                                                                               00248003
+               186      Address ISPEXEC "TBCREATE SERVICE NOWRITE REPLACE",                                      00249003
+               187                         "KEYS(SNAME)",                                                        00250000
+               188                         "NAMES(LCMD, CMD, SDESC, STEL, SAREA)"                                00260000
+               189      Address ISPEXEC "TBSORT   SERVICE FIELDS(SNAME)"                                         00270000
+               190                                                                                               00271000
+               191      Address ISPEXEC "TBCREATE GROUP NOWRITE REPLACE",                                        00271100
+               192                         "KEYS(GNAME)",                                                        00271200
+               193                         "NAMES(LCMD, CMD, GDESC, GUIDS, GVALIDS)"                             00271300
+               194      Address ISPEXEC "TBSORT   GROUP FIELDS(GNAME)"                                           00271400
+               195                                                                                               00271500
+               196      Address ISPEXEC "TBCREATE USER NOWRITE REPLACE",                                         00272000
+               197                         "KEYS(UID)",                                                          00273000
+               198                         "NAMES(LCMD, CMD, UNAME, UDESC, UNNAME,",                             00274000
+               199                                          "UEMAIL, UVOICE, UFAX,",                             00274100
+               200                                          "UMDEVS)"                                            00274200
+               201      Address ISPEXEC "TBSORT   USER FIELDS(UID)"                                              00275000
+               202                                                                                               00275100
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               203      Address ISPEXEC "TBCREATE MDEVS NOWRITE REPLACE",                                        00276000
+               204                         "KEYS(MUID, MID)",                                                    00277000
+               205                         "NAMES(LCMD, CMD, MPROV, MVOICE1, MVOICE2,",                          00278000
+               206                                          "MVOICEBX, MFAX, MDATA)"                             00279000
+               207      Address ISPEXEC "TBSORT   MDEVS FIELDS(MUID,C,A,MID)"                                    00279102
+               208      Return                                                                                   00280000
+               209                                                                                               00290000
+               210                                                                                               00300000
+               211   DropTable:                                                                                  00310001
+               212                                                                                               00320000
+               213      Address ISPEXEC "TBEND SERVICE"                                                          00320101
+               214      Address ISPEXEC "TBEND GROUP"                                                            00320201
+               215      Address ISPEXEC "TBEND USER"                                                             00320301
+               216      Address ISPEXEC "TBEND MDEVS"                                                            00320401
+               217      Return                                                                                   00321001
+               218                                                                                               00322001
+               219                                                                                               00323001
+               220   LoadVars:                                                                                   00324001
+               221                                                                                               00325001
+               222      Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data                          00330000
+               223      Parse Var Data dlm 2 Lines (dlm) Data                                                    00340000
+               224                                                                                               00350000
+               225      Do While length(Data) > 0                                                                00360000
+       1       226         Parse Var Data lLine (dlm) KEY LINE  (dlm) Data                                       00370000
+       1       227         LCMD = ''                                                                             00380000
+       1       228         CMD = ''                                                                              00390000
+       1       229         Address ISPEXEC "TBADD TEMP ORDER"                                                    00400000
+               230         End                                                                                   00410000
+               231                                                                                               00420000
+               232      Return                                                                                   00430000
+               233                                                                                               00440000
+               234                                                                                               00450000
+               235   AddService:                                                                                 00460002
+                     !
+ +++FANPAR0071W Duplicate label: Only first occurrence on line 146 used
+               236                                                                                               00470000
+               237      Mask = "AOM.SMS.SERVICE."                                                                00480002
+                        !
+ +++FANGAO0773I Instruction might never be executed
+               238      Pool = "SYSPLEX"                                                                         00490002
+               239      Call DefineVars Mask, Pool                                                               00491002
+               240                                                                                               00500002
+               241      Do i = 1 To AOM.SMS.Service.0                                                            00510002
+       1       242         SNAME = AOM.SMS.Service.i.Name                                                        00511002
+       1       243         SDESC = AOM.SMS.Service.i.Description                                                 00512002
+       1       244         STEL  = AOM.SMS.Service.i.ServiceNumber                                               00513002
+       1       245         SAREA = ''                                                                            00513102
+       1       246         Do a = 1 To AOM.SMS.Service.i.AreaCode.0                                              00514002
+       2       247            SAREA = SAREA AOM.SMS.Service.i.AreaCode.a                                         00515002
+       1       248            End                                                                                00516002
+       1       249         SAREA = space(SAREA)                                                                  00516102
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1       250         Address ISPEXEC "TBADD SERVICE ORDER"                                                 00516202
+               251         End                                                                                   00517002
+               252                                                                                               00520002
+               253                                                                                               00550000
+               254      Return                                                                                   00570000
+               255                                                                                               00580000
+               256                                                                                               00590000
+               257   DefineVars:                                                                                 00590102
+               258                                                                                               00590202
+               259   trace = trace('o')                                                                          00590302
+               260      Parse arg Mask, Pool                                                                     00590402
+               261                                                                                               00590502
+               262      Call SendRequest "SHARVLST . RSVS("Mask") POOL("Pool")"                                  00590602
+               263      Call ReceiveData                                                                         00590702
+               264                                                                                               00590802
+               265      Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data                          00590902
+               266      Parse Var Data dlm 2 Lines (dlm) Data                                                    00591002
+               267                                                                                               00591102
+               268      Do While length(Data) > 0                                                                00591202
+       1       269         Parse Var Data lLine (dlm) VarName VarValue (dlm) Data                                00591302
+       1       270         void = value(VarName, VarValue)                                                       00591402
+               271         End                                                                                   00591502
+               272                                                                                               00591602
+               273   trace = trace(trace)                                                                        00591702
+               274      Return                                                                                   00591902
+               275                                                                                               00592002
+               276                                                                                               00592102
+               277   AddVars:                                                                                    00592202
+               278                                                                                               00592302
+               279      parse arg Mask, Opts, Pool                                                               00593002
+               280                                                                                               00594002
+               281   trace = trace('o')                                                                          00595002
+               282      Call CreateTable                                                                         00596002
+               283      Call SendRequest "SHARVLST . RSVS("Mask") "Opts" POOL("Pool")"                           00597002
+               284      Call ReceiveData                                                                         00598002
+               285      Call LoadVars                                                                            00599002
+               286                                                                                               00599102
+               287   trace = trace(trace)                                                                        00599202
+               288      Return                                                                                   00599302
+               289                                                                                               00599402
+               290                                                                                               00599502
+               291   SendRequest:                                                                                00600000
+               292                                                                                               00610000
+               293      Parse Arg Request                                                                        00620000
+               294                                                                                               00630000
+               295      dType = "EXEC"                                                                           00640000
+               296      lReply = 32767                                                                           00650000
+               297      Data = Request                                                                           00660000
+               298      lSend = length(Data)                                                                     00670000
+               299                                                                                               00671000
+               300      Buffer = ''                                                                              00672000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               301      Buffer = overlay(Glb.$LinkId,   Buffer, 1, 8)                                            00673000
+               302      Buffer = overlay(dType,         Buffer, 9, 8)                                            00674000
+               303      Buffer = overlay(d2c(lReply,4), Buffer, 17, 4)                                           00675000
+               304      Buffer = overlay(d2c(lSend,4),  Buffer, 21, 4)                                           00676000
+               305      Buffer = overlay(Data,          Buffer, 25)                                              00677000
+               306                                                                                               00678000
+               307      Call SendData Buffer                                                                     00679000
+               308      Return RC                                                                                00679100
+               309                                                                                               00679200
+               310                                                                                               00679300
+               311   DisplayVars:                                                                                00679400
+               312                                                                                               00679500
+               313   /*Trace 'I'*/                                                                               00679600
+               314      TDTOP = 0                                                                                00679700
+               315      CUR = "ZCMD"                                                                             00679800
+               316      CSRROW = 0                                                                               00679900
+               317      ONAME =                                                                                  00680000
+               318      XNAME =                                                                                  00681000
+               319      OOPTS =                                                                                  00682000
+               320      XOPTS =                                                                                  00683000
+               321      OPOOL = "SYSTEM"                                                                         00684000
+               322      XPOOL = "SYSTEM"                                                                         00685000
+               323      OCMD =                                                                                   00686000
+               324   /* If ONAME <> XNAME Then Call AddVars XNAME, XOPTS, XPOOL*/                                00687000
+               325      Call CreateTable                                                                         00688000
+               326                                                                                               00689000
+               327      TDRC = 0                                                                                 00690000
+               328      Do Until TDRC >= 8                                                                       00700000
+       1       329         Address ISPEXEC "CONTROL ERRORS Return"                                               00710000
+       1       330         TBPANEL = ''                                                                          00720000
+       1       331         If TDRC < 4 Then Do                                                                   00730000
+   1   2       332            Address ISPEXEC "TBTOP TEMP"                                                       00740000
+   1   2       333            Address ISPEXEC "TBSKIP TEMP NUMBER("TDTOP")"                                      00750000
+   1   2       334            TBPANEL = "PANEL(AOIRSVS)"                                                         00760004
+   1   1       335            End                                                                                00770000
+       1       336         Address ISPEXEC "TBDISPL TEMP" TBPANEL,                                               00780000
+       1       337                                 "CURSOR("CUR")" ,                                             00790000
+       1       338                                 "CSRROW("CSRROW")" ,                                          00800000
+       1       339                                 "ROWID(CSRROW)" ,                                             00810000
+       1       340                                 "AUTOSEL(NO)"                                                 00820000
+       1       341         TDRC = RC                                                                             00830000
+       1       342         Address ISPEXEC "CONTROL ERRORS CANCEL"                                               00840000
+       1       343                                                                                               00850000
+       1       344         If TDRC > 8 Then Do                                                                   00860000
+   1   2       345            Say "ISPEXEC TBDISPL failed, RC="TDRC                                              00870000
+   1   2       346            Leave                                                                              00880000
+   1   1       347            End                                                                                00890000
+       1       348                                                                                               00900000
+       1       349         TDTOP = ZTDTOP                                                                        00910000
+       1       350         TDSELS = ZTDSELS                                                                      00920000
+       1       351                                                                                               00930000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1       352         Parse Var ZCMD PCMD .                                                                 00940000
+       1       353         Select                                                                                00950000
+       1   1   354            When PCMD = '' Then Nop                                                            00960000
+       1   1   355            When PCMD = 'ADD' Then Call AddVar                                                 00970000
+       1   1   356            When PCMD = 'REFRESH' Then Do                                                      00980000
+       2   2   357               Call AddVars ONAME, OOPTS, OPOOL                                                00990000
+       2   2   358               ZCMD =                                                                          01000000
+       2   2   359               TDRC = 2                                                                        01010000
+       1   2   360               End                                                                             01020000
+       1   1   361            Otherwise                                                                          01030000
+       1   2   362            ZERRHM = "AOIH"                                                                    01040000
+       1   2   363            ZERRALRM = "YES"                                                                   01050000
+       1   2   364            ZERRSM = "Invalid command"                                                         01060000
+       1   2   365            ZERRLM = PCMD "is not a valid primary command"                                     01070000
+       1   2   366            CUR = "ZCMD"                                                                       01080000
+       1   2   367            Address ISPEXEC "SETMSG MSG(AOI000)"                                               01090004
+       1   2   368            TDRC = 2                                                                           01100000
+       1       369            End                                                                                01110000
+       1       370                                                                                               01120000
+       1       371         If TDRC = 0 ! (TDRC <> 8 & TDSELS = 0) Then Do                                        01130000
+   1   2       372            If ONAME <> XNAME,                                                                 01140000
+   1   2       373             ! OOPTS <> XOPTS,                                                                 01150000
+   1   2       374             ! OPOOL <> XPOOL Then Do                                                          01160000
+   2   3       375               If pos('*',XNAME) > 0,                                                          01170000
+   2   3       376                & pos('PATTERN', XOPTS) = 0 Then XOPTS = XOPTS 'PATTERN'                       01180000
+   2   3       377               Call AddVars XNAME, XOPTS, XPOOL                                                01190000
+   2   3       378               ONAME = XNAME                                                                   01200000
+   2   3       379               OOPTS = XOPTS                                                                   01210000
+   2   3       380               OPOOL = XPOOL                                                                   01220000
+   2   2       381               End                                                                             01230000
+   1   1       382            End                                                                                01240000
+       1       383                                                                                               01250000
+       1       384         If TDRC = 4 ! TDSELS > 0 Then Do                                                      01260000
+   1   2       385            CUR = "LCMD"                                                                       01270000
+   1   2       386            If LCMD = "=" Then LCMD = OCMD                                                     01280000
+   1   2       387                          Else OCMD = LCMD                                                     01290000
+   1   2       388            Select                                                                             01300000
+   1   2   1   389               When LCMD = "A" Then Do                                                         01310000
+   1   3   2   390                  TDRC = 0                                                                     01320000
+   1   3   2   391                  Call AddVar                                                                  01330000
+   1   2   2   392                  End                                                                          01340000
+   1   2   1   393               When LCMD = "B" Then Do                                                         01350000
+   1   3   2   394                  TDRC = 0                                                                     01360000
+   1   3   2   395                  Call LMinit 32756                                                            01370000
+   1   3   2   396                  Call LMput KEY                                                               01380000
+   1   3   2   397                  Call LMput LINE                                                              01390000
+   1   3   2   398                  Call LMedit                                                                  01400000
+   1   3   2   399                  Call LMfree                                                                  01410000
+   1   2   2   400                  End                                                                          01420000
+   1   2   1   401               When LCMD = "D" Then Do                                                         01430000
+   1   3   2   402                  Call DeleteVar                                                               01440000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   1   2   2   403                  End                                                                          01450000
+   1   2   1   404               When LCMD = "E" Then Do                                                         01460000
+   1   3   2   405                  TDRC = 0                                                                     01470000
+   1   3   2   406                  Call LMinit 32756                                                            01480000
+   1   3   2   407                  Call LMput LINE                                                              01490000
+   1   3   2   408                  If LMedit() = 0 Then Call UpdateVar                                          01500000
+   1   3   2   409                  Else Call LMfree                                                             01510000
+   1   2   2   410                  End                                                                          01520000
+   1   2   1   411               Otherwise                                                                       01530000
+   1   2       412               End                                                                             01540000
+   1   1       413            End                                                                                01550000
+       1       414                                                                                               01560000
+       1       415         If TDRC = 8 Then Do                                                                   01570000
+   1   2       416            Address ISPEXEC "TBEND TEMP"                                                       01580000
+   1   1       417            End                                                                                01590000
+               418         End                                                                                   01600000
+               419                                                                                               01610000
+               420   /* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/                                              01620002
+               421      Return                                                                                   01630000
+               422                                                                                               01640000
+               423                                                                                               01650000
+               424   DeleteVar:                                                                                  01660000
+               425                                                                                               01670000
+               426      VarName = KEY                                                                            01680000
+               427      Address ISPEXEC "TBDELETE TEMP"                                                          01690000
+               428      Call SendRequest "SHARVDEL . "d2c(length(XPOOL),2) !! XPOOL !! ,                         01700000
+               429                                    d2c(length(VarName),2) !! VarName                          01710000
+               430      Call ReceiveData                                                                         01720000
+               431                                                                                               01730000
+               432      Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data                          01740000
+               433                                                                                               01750000
+               434      Call SetMessage Data                                                                     01760000
+               435      Return                                                                                   01770000
+               436                                                                                               01780000
+               437                                                                                               01790000
+               438   SetMessage: Procedure                                                                       01790100
+               439                                                                                               01790200
+               440      Parse Arg Data, Help, Alarm                                                              01790300
+               441                                                                                               01790400
+               442      If Arg(2, 'Omitted') then Help = "AOIH"                                                  01790500
+               443      If Arg(3, 'Omitted') then Alarm = "YES"                                                  01790600
+               444                                                                                               01790700
+               445      ZERRHM = Help                                                                            01790800
+               446      ZERRALRM = Alarm                                                                         01790900
+               447                                                                                               01791000
+               448      Parse Var Data dlm 2 Lines (dlm),                                                        01791100
+               449                             lSM (dlm) ZERRSM (dlm),                                           01791200
+               450                             lLM (dlm) ZERRLM (dlm)                                            01791300
+               451      Address ISPEXEC "SETMSG MSG(AOI000)"                                                     01791404
+               452      CUR = "ZCMD"                                                                             01791500
+               453                                                                                               01791600
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               454      Return                                                                                   01791700
+               455                                                                                               01791800
+               456                                                                                               01791900
+               457   AddVar:                                                                                     01792000
+               458                                                                                               01792100
+               459      Call LMinit 32756                                                                        01792200
+               460      Call LMedit                                                                              01792300
+               461      Call LMreopen                                                                            01792400
+               462      VarName = LMget()                                                                        01792500
+               463      VarValue = LMget()                                                                       01792600
+               464      If VarName >< '' Then Do                                                                 01792700
+   1   1       465         Call LMfree                                                                           01792800
+   1   1       466         Call SendRequest "SHARVPUT . "d2c(length(XPOOL),2)!!XPOOL!!,                          01792900
+   1   1       467                                       d2c(length(VarName),2)!!VarName !!,                     01793000
+   1   1       468                                       d2c(length(VarValue),2)!!VarValue                       01794000
+   1   1       469         Call ReceiveData                                                                      01794100
+   1   1       470         Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data                       01794200
+   1   1       471         Call SetMessage Data                                                                  01794300
+   1           472         End                                                                                   01794400
+               473      Else Do                                                                                  01794500
+   1   1       474         ZERRHM = "AOIH"                                                                       01794600
+   1   1       475         ZERRALRM = "YES"                                                                      01794700
+   1   1       476         ZERRSM = "Not added"                                                                  01794800
+   1   1       477         ZERRLM = "No VarName defined"                                                         01794900
+   1   1       478         CUR = "ZCMD"                                                                          01795000
+   1   1       479         Address ISPEXEC "SETMSG MSG(AOI000)"                                                  01795104
+   1           480         End                                                                                   01795200
+               481                                                                                               01795300
+               482      Return                                                                                   01795400
+               483                                                                                               01795500
+               484                                                                                               01795600
+               485   UpdateVar:                                                                                  01795700
+               486                                                                                               01795800
+               487      VarName = KEY                                                                            01795900
+               488      OldValue = LINE                                                                          01796000
+               489      Call LMreopen                                                                            01796100
+               490      NewValue = LMget()                                                                       01796200
+               491      Call LMfree                                                                              01796300
+               492      Call SendRequest "SHARVUPD . "d2c(length(XPOOL),2) !! XPOOL !! ,                         01796400
+               493                                    d2c(length(VarName),2) !! VarName !!,                      01796500
+               494                                    d2c(length(OldValue),2) !! OldValue !!,                    01796600
+               495                                    d2c(length(NewValue),2) !! NewValue                        01796700
+               496      Call ReceiveData                                                                         01796800
+               497                                                                                               01796900
+               498      Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data                          01797000
+               499      Call SetMessage Data                                                                     01797100
+               500                                                                                               01797200
+               501      Return                                                                                   01797300
+               502                                                                                               01797400
+               503                                                                                               01797500
+               504   Init:                                                                                       01797600
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   12
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               505      Parse Value Socket('Initialize',,                                                        01797700
+               506                         'RSCLIENT'),                                                          01797800
+               507             With API_RC,                                                                      01797900
+               508                  API_Data                                                                     01798000
+               509                                                                                               01799000
+               510      If API_RC = 0 Then Do                                                                    01800000
+   1   1       511         Parse Value API_Data,                                                                 01810000
+   1   1       512                With Socket.SubTaskId,                                                         01820000
+   1   1       513                     Socket.MaxDesc,                                                           01830000
+   1   1       514                     Socket.Service                                                            01840000
+   1           515         End                                                                                   01850000
+               516      Else Do                                                                                  01860000
+   1   1       517         Parse Value API_Data,                                                                 01870000
+   1   1       518                With Error.Name,                                                               01880000
+   1   1       519                     Error.Socket,                                                             01890000
+   1   1       520                     Error.Description                                                         01900000
+   1   1       521         Say "Socket(Initialize) failed,"                                                      01910000
+   1   1       522         Say "   Error Number" API_RC                                                          01920000
+   1   1       523         Say "   Message Name" Error.Name                                                      01930000
+   1   1       524         Say "   Socket Type " Error.Socket                                                    01940000
+   1   1       525         Say "   Description " Error.Description                                               01950000
+   1   1       526         Exit API_RC                                                                           01960000
+   1           527         End                                                                                   01970000
+               528                                                                                               01980000
+               529      Parse Value Socket('GetHostByName', Socket.HostName),                                    01990000
+               530             With API_RC,                                                                      02000000
+               531                  Socket.HostIpAddressList                                                     02010000
+               532                                                                                               02020000
+               533      If API_RC = 0 Then Do                                                                    02030000
+   1   1       534         ips = words(Socket.HostIpAddressList)                                                 02040000
+   1   1       535         Do i = 1 to ips                                                                       02050000
+   1   2       536            Socket.HostIpAddress.i = word(Socket.HostIpAddressList,i)                          02060000
+   1   1       537            End                                                                                02070000
+   1   1       538         Socket.HostIpAddress.0 = ips                                                          02080000
+   1           539         End                                                                                   02090000
+               540                                                                                               02100000
+               541      Return API_RC                                                                            02110000
+               542                                                                                               02120000
+               543                                                                                               02130000
+               544   Connect:                                                                                    02140000
+               545                                                                                               02150000
+               546   /*----------------------------------------------------------------*/                        02160000
+               547   /*                                                                */                        02170000
+               548   /* Connect to the server                                          */                        02180000
+               549   /*                                                                */                        02190000
+               550   /* If connect fails (ETIMEDOUT), we must close the socket,        */                        02200000
+               551   /* get a new one and try to connect to the next IP Address        */                        02210000
+               552   /* in the list, we received on the gethostbyname Call.            */                        02220000
+               553   /*                                                                */                        02230000
+               554   /*----------------------------------------------------------------*/                        02240000
+               555                                                                                               02250000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   13
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               556      connected = 0                                                                            02260000
+               557                                                                                               02270000
+               558      Do i = 1 to Socket.HostIpAddress.0 Until(connected)                                      02280000
+       1       559                                                                                               02290000
+       1       560         Parse Value Socket('Socket',,                                                         02300000
+       1       561                            'AF_INET',,                                                        02310000
+       1       562                            'SOCK_STREAM'),                                                    02320000
+       1       563                With API_RC,                                                                   02330000
+       1       564                     API_Data                                                                  02340000
+       1       565         If API_RC = 0 Then Do                                                                 02350000
+   1   2       566            Parse Value API_Data,                                                              02360000
+   1   2       567                   With Socket.SocketId                                                        02370000
+   1   1       568            End                                                                                02380000
+       1       569         Else Do                                                                               02390000
+   1   2       570            Parse Value API_Data,                                                              02400000
+   1   2       571                   With Error.Name,                                                            02410000
+   1   2       572                        Error.Socket,                                                          02420000
+   1   2       573                        Error.Description                                                      02430000
+   1   2       574            Say "Socket(Socket) failed,"                                                       02440000
+   1   2       575            Say "   Error Number" API_RC                                                       02450000
+   1   2       576            Say "   Message Name" Error.Name                                                   02460000
+   1   2       577            Say "   Socket Type " Error.Socket                                                 02470000
+   1   2       578            Say "   Description " Error.Description                                            02480000
+   1   2       579            Exit API_RC                                                                        02490000
+   1   1       580            End                                                                                02500000
+       1       581                                                                                               02510000
+       1       582         Parse Value Socket('Connect',,                                                        02520000
+       1       583                             Socket.SocketId,,                                                 02530000
+       1       584                            'AF_INET',                                                         02540000
+       1       585                             Socket.Port,                                                      02550000
+       1       586                             Socket.HostIpAddress.i),                                          02560000
+       1       587                With API_RC,                                                                   02570000
+       1       588                     API_Data                                                                  02580000
+       1       589         If API_RC = 0 Then Do                                                                 02590000
+   1   2       590            connected = 1                                                                      02600000
+   1   1       591            End                                                                                02610000
+       1       592         Else Do                                                                               02620000
+   1   2       593            Parse Value API_Data,                                                              02630000
+   1   2       594                   With Error.Name,                                                            02640000
+   1   2       595                        Error.Socket,                                                          02650000
+   1   2       596                        Error.Description                                                      02660000
+   1   2       597            Say "Socket(Connect) failed,"                                                      02670000
+   1   2       598            Say "   Error Number" API_RC                                                       02680000
+   1   2       599            Say "   Message Name" Error.Name                                                   02690000
+   1   2       600            Say "   Socket Type " Error.Socket                                                 02700000
+   1   2       601            Say "   Description " Error.Description                                            02710000
+   1   2       602            Say "   Socket Id   " Socket.SocketId                                              02720000
+   1   2       603            Say "   Port Number " Socket.Port                                                  02730000
+   1   2       604            Say "   Host Address" Socket.HostIpAddress.i                                       02740000
+   1   2       605                                                                                               02750000
+   1   2       606            Parse Value Socket('Close',,                                                       02760000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   14
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   1   2       607                                Socket.SocketId),                                              02770000
+   1   2       608                   With API_RC,                                                                02780000
+   1   2       609                        API_Data                                                               02790000
+   1   2       610            If API_RC > 0 Then Do                                                              02800000
+   2   3       611               Parse Value API_Data,                                                           02810000
+   2   3       612                      With Error.Name,                                                         02820000
+   2   3       613                           Error.Socket,                                                       02830000
+   2   3       614                           Error.Description                                                   02840000
+   2   3       615               Say "Socket(Close) failed,"                                                     02850000
+   2   3       616               Say "   Error Number" API_RC                                                    02860000
+   2   3       617               Say "   Message Name" Error.Name                                                02870000
+   2   3       618               Say "   Socket Type " Error.Socket                                              02880000
+   2   3       619               Say "   Description " Error.Description                                         02890000
+   2   3       620               Exit API_RC                                                                     02900000
+   2   2       621               End                                                                             02910000
+   1   1       622            End                                                                                02920000
+               623         End                                                                                   02930000
+               624                                                                                               02940000
+               625      If ^connected Then Exit API_RC                                                           02950000
+               626                                                                                               02960000
+               627      Return API_RC                                                                            02970000
+               628                                                                                               02980000
+               629                                                                                               02990000
+               630   SendId:                                                                                     03000000
+               631                                                                                               03010000
+               632      dType = "ID"                                                                             03020000
+               633      lReply = 4096                                                                            03030000
+               634      Data = "NAME=AO/INTERACTIVE;" !! ,                                                       03040000
+               635             "Version=1;" !! ,                                                                 03050000
+               636             "MAINTENANCE=INITIAL," !! ,                                                       03060000
+               637                         " (c) Copyright Christian Kulovits 2003;" !! ,                        03070000
+               638             "DATA=EBCDIC;" !! ,                                                               03080000
+               639             "CLIENTID="Glb.$ClientId";" !! ,                                                  03090000
+               640             "REPLY=YES;"                                                                      03100000
+               641      lSend = length(Data)                                                                     03110000
+               642                                                                                               03120000
+               643      Buffer = ''                                                                              03130000
+               644      Buffer = overlay(Glb.$LinkId,   Buffer, 1, 8)                                            03140000
+               645      Buffer = overlay(dType,         Buffer, 9, 8)                                            03150000
+               646      Buffer = overlay(d2c(lReply,4), Buffer, 17, 4)                                           03160000
+               647      Buffer = overlay(d2c(lSend,4),  Buffer, 21, 4)                                           03170000
+               648      Buffer = overlay(Data,          Buffer, 25)                                              03180000
+               649                                                                                               03190000
+               650      Parse Value Socket('Send',,                                                              03200000
+               651                          Socket.SocketId,,                                                    03210000
+               652                          Buffer),                                                             03220000
+               653             With API_RC,                                                                      03230000
+               654                  API_Data                                                                     03240000
+               655      If API_RC > 0 Then Do                                                                    03250000
+   1   1       656         Parse Value API_Data,                                                                 03260000
+   1   1       657                With Error.Name,                                                               03270000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   15
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   1   1       658                     Error.Socket,                                                             03280000
+   1   1       659                     Error.Description                                                         03290000
+   1   1       660         Say "Socket(Send) failed,"                                                            03300000
+   1   1       661         Say "   Error Number" API_RC                                                          03310000
+   1   1       662         Say "   Message Name" Error.Name                                                      03320000
+   1   1       663         Say "   Socket Type " Error.Socket                                                    03330000
+   1   1       664         Say "   Description " Error.Description                                               03340000
+   1           665         End                                                                                   03350000
+               666      Return API_RC                                                                            03360000
+               667                                                                                               03370000
+               668                                                                                               03380000
+               669   ReceiveId:                                                                                  03390000
+               670                                                                                               03400000
+               671      Parse Value Socket('Recv',,                                                              03410000
+               672                          Socket.SocketId),                                                    03420000
+               673             With API_RC,                                                                      03430000
+               674                  API_Data                                                                     03440000
+               675      If API_RC > 0 Then Do                                                                    03450000
+   1   1       676         Parse Value API_Data,                                                                 03460000
+   1   1       677                With Error.Name,                                                               03470000
+   1   1       678                     Error.Socket,                                                             03480000
+   1   1       679                     Error.Description                                                         03490000
+   1   1       680         Say "Socket(Recv) failed,"                                                            03500000
+   1   1       681         Say "   Error Number" API_RC                                                          03510000
+   1   1       682         Say "   Message Name" Error.Name                                                      03520000
+   1   1       683         Say "   Socket Type " Error.Socket                                                    03530000
+   1   1       684         Say "   Description " Error.Description                                               03540000
+   1           685         End                                                                                   03550000
+               686      Return API_RC                                                                            03560000
+               687                                                                                               03570000
+               688                                                                                               03580000
+               689   SendData:                                                                                   03590000
+               690                                                                                               03600000
+               691      Parse Arg Buffer                                                                         03610000
+               692                                                                                               03620000
+               693      Parse Value Socket('Send',,                                                              03630000
+               694                          Socket.SocketId,,                                                    03640000
+               695                          Buffer),                                                             03650000
+               696             With API_RC,                                                                      03660000
+               697                  API_Data                                                                     03670000
+               698                                                                                               03680000
+               699      If API_RC > 0 Then Do                                                                    03690000
+   1   1       700         Parse Value API_Data,                                                                 03700000
+   1   1       701                With Error.Name,                                                               03710000
+   1   1       702                     Error.Socket,                                                             03720000
+   1   1       703                     Error.Description                                                         03730000
+   1   1       704         Say "Socket(Send) failed,"                                                            03740000
+   1   1       705         Say "   Error Number" API_RC                                                          03750000
+   1   1       706         Say "   Message Name" Error.Name                                                      03760000
+   1   1       707         Say "   Socket Type " Error.Socket                                                    03770000
+   1   1       708         Say "   Description " Error.Description                                               03780000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   16
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   1   1       709         Exit API_RC                                                                           03790000
+   1           710         End                                                                                   03800000
+               711      Return API_RC                                                                            03810000
+               712                                                                                               03820000
+               713                                                                                               03830000
+               714   ReceiveData:                                                                                03840000
+               715                                                                                               03850000
+               716   trace = trace('O')                                                                          03860000
+               717      Packet = ''                                                                              03870000
+               718      lSend = 0                                                                                03880000
+               719      Do While length(Packet) < lSend + 24                                                     03890000
+       1       720         Parse Value Socket('Recv',,                                                           03900000
+       1       721                             Socket.SocketId),                                                 03910000
+       1       722                With API_RC,                                                                   03920000
+       1       723                     API_Data                                                                  03930000
+       1       724                                                                                               03940000
+       1       725         If API_RC = 0 Then Do                                                                 03950000
+   1   2       726            Parse Var API_Data lData Data                                                      03960000
+   1   2       727            If Packet = '' Then Do                                                             03970000
+   2   3       728               Parse Var Data 1 LinkId 9 dType 17 lReply 21 lSend 25 .                         03980000
+   2   3       729               lSend = c2d(lSend)                                                              03990000
+   2   3       730               Packet = Data                                                                   04000000
+   2   2       731               End                                                                             04010000
+   1   2       732            Else Packet = Packet !! Data                                                       04020000
+   1   1       733            End                                                                                04030000
+       1       734         Else Do                                                                               04040000
+   1   2       735            Say "Socket(Recv) failed,"                                                         04050000
+   1   2       736            Say "   Error Number" API_RC                                                       04060000
+   1   2       737            Say "   Error Text  " API_Data                                                     04070000
+   1   2       738            Leave                                                                              04080000
+   1   1       739            End                                                                                04090000
+               740         End                                                                                   04100000
+               741                                                                                               04110000
+               742      trace = trace(trace)                                                                     04120000
+               743      Return API_RC                                                                            04130000
+               744                                                                                               04140000
+               745                                                                                               04150000
+               746   Disconnect:                                                                                 04160000
+               747                                                                                               04170000
+               748      Parse Value Socket('Close',,                                                             04180000
+               749                          Socket.SocketId),                                                    04190000
+               750             With API_RC,                                                                      04200000
+               751                  API_Data                                                                     04210000
+               752      If API_RC > 0 Then Do                                                                    04220000
+   1   1       753         Parse Value API_Data,                                                                 04230000
+   1   1       754                With Error.Name,                                                               04240000
+   1   1       755                     Error.Socket,                                                             04250000
+   1   1       756                     Error.Description                                                         04260000
+   1   1       757         Say "Socket(Close) failed,"                                                           04270000
+   1   1       758         Say "   Error Number" API_RC                                                          04280000
+   1   1       759         Say "   Message Name" Error.Name                                                      04290000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   17
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   1   1       760         Say "   Socket Type " Error.Socket                                                    04300000
+   1   1       761         Say "   Description " Error.Description                                               04310000
+   1           762         End                                                                                   04320000
+               763                                                                                               04330000
+               764      Return API_RC                                                                            04340000
+               765                                                                                               04350000
+               766                                                                                               04360000
+               767   Terminate:                                                                                  04370000
+               768                                                                                               04380000
+               769      Parse Value Socket('Terminate',,                                                         04390000
+               770                          Socket.SubTaskId),                                                   04400000
+               771             With API_RC,                                                                      04410000
+               772                  API_Data                                                                     04420000
+               773      If API_RC > 0 Then Do                                                                    04430000
+   1   1       774         Parse Value API_Data,                                                                 04440000
+   1   1       775                With Error.Name,                                                               04450000
+   1   1       776                     Error.Socket,                                                             04460000
+   1   1       777                     Error.Description                                                         04470000
+   1   1       778         Say "Socket(Terminate) failed,"                                                       04480000
+   1   1       779         Say "   Error Number" API_RC                                                          04490000
+   1   1       780         Say "   Message Name" Error.Name                                                      04500000
+   1   1       781         Say "   Socket Type " Error.Socket                                                    04510000
+   1   1       782         Say "   Description " Error.Description                                               04520000
+   1   1       783         Exit API_RC                                                                           04530000
+   1           784         End                                                                                   04540000
+               785                                                                                               04550000
+               786      Return API_RC                                                                            04560000
+               787                                                                                               04570000
+               788                                                                                               04580000
+               789   LMinit: Procedure expose AOICTL AOICTLID                                                    04590000
+               790                                                                                               04600000
+               791      Parse Arg LRECL                                                                          04610000
+               792                                                                                               04620000
+               793      Address ISPEXEC "VGET (ZSCREEN)"                                                         04630000
+               794      AOICTL = "AOICTL" !! ZSCREEN                                                             04640000
+               795      Address TSO "ALLOC FILE("AOICTL") UNIT(SYSSQ) SP(1 1) TRACK",                            04650000
+               796                        "NEW DEL REUS",                                                        04660000
+               797                        "DSORG(PS) RECFM(V B)",                                                04670000
+               798                        "LRECL("LRECL") BLKSIZE(32760)"                                        04680000
+               799                                                                                               04690000
+               800      Address ISPEXEC "LMINIT DATAID(AOICTLID) DDNAME("AOICTL") ENQ(EXCLU)"                    04700000
+               801      Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(OUTPUT)"                               04710000
+               802      Return                                                                                   04720000
+               803                                                                                               04730000
+               804                                                                                               04740000
+               805   LMput: Procedure expose AOICTLID                                                            04750000
+               806                                                                                               04760000
+               807      Parse Arg Line                                                                           04770000
+               808                                                                                               04780000
+               809      Address ISPEXEC "LMPUT DATAID("AOICTLID")",                                              04790000
+               810                      "MODE(INVAR)",                                                           04800000
+1===> Source Listing                             AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   18
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               811                      "DATALOC(LINE)",                                                         04810000
+               812                      "DATALEN("length(Line)")"                                                04820000
+               813                                                                                               04830000
+               814      Return                                                                                   04840000
+               815                                                                                               04850000
+               816                                                                                               04860000
+               817   LMreopen: Procedure expose AOICTLID                                                         04870000
+               818                                                                                               04880000
+               819      Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"                                             04890000
+               820      Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(INPUT)"                                04900000
+               821      Return                                                                                   04910000
+               822                                                                                               04920000
+               823                                                                                               04930000
+               824   LMget: Procedure expose AOICTLID                                                            04940000
+               825                                                                                               04950000
+               826      Address ISPEXEC "LMGET DATAID("AOICTLID")",                                              04960000
+               827                      "MODE(INVAR)",                                                           04970000
+               828                      "DATALOC(LINE)",                                                         04980000
+               829                      "DATALEN(LLINE)",                                                        04990000
+               830                      "MAXLEN(32760)"                                                          05000000
+               831      If RC > 0 Then LINE = ''                                                                 05010000
+               832      Return strip(LINE,'T')                                                                   05020000
+               833                                                                                               05030000
+               834                                                                                               05040000
+               835   LMedit: Procedure expose AOICTLID KEY                                                       05050000
+               836      Parse Arg PANEL, MACRO, PROFILE                                                          05060000
+               837                                                                                               05070000
+               838      If arg(1,'Exists') Then PANEL = "PANEL("PANEL")"                                         05080000
+               839      IF arg(2,'Exists') Then MACRO = "MACRO("MACRO")"                                         05090000
+               840      IF arg(3,'Exists') Then PROFILE = "PROFILE("PROFILE")"                                   05100000
+               841                                                                                               05110000
+               842      Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"                                             05120000
+               843   /* Address ISPEXEC "CONTROL DISPLAY SAVE"*/                                                 05130002
+               844      TITLE = KEY                                                                              05140000
+               845      Address ISPEXEC "EDIT DATAID("AOICTLID") PRESERVE",                                      05150000
+               846                            PANEL MACRO PROFILE                                                05160000
+               847      EDRC = RC                                                                                05170000
+               848   /* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/                                              05180002
+               849                                                                                               05190000
+               850      Return EDRC                                                                              05200000
+               851                                                                                               05210000
+               852                                                                                               05220000
+               853   LMfree: Procedure expose AOICTL AOICTLID                                                    05230000
+               854                                                                                               05240000
+               855      Address ISPEXEC "LMFREE DATAID("AOICTLID")"                                              05250000
+               856      Address TSO "FREE F("AOICTL")"                                                           05260000
+               857                                                                                               05270000
+               858      Return                                                                                   05280000
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   19
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ADDSERVICE                     LABEL+++   63(c)  97(c) 117(c) 146(d) 235(m)
+ ADDVAR                         LABEL      95(c) 355(c) 391(c) 457(d)
+ ADDVARS                        LABEL     277(d) 357(c) 377(c)
+ ARG                            BUILT-IN  442(f) 443(f) 838(f) 839(f) 840(f)
+ CONNECT                        LABEL      17(c) 544(d)
+ CREATETABLE                    LABEL      35(c) 184(d) 282(c) 325(c)
+ C2D                            BUILT-IN  729(f)
+ DEFINEVARS                     LABEL     239(c) 257(d)
+ DELETESERVICE                  LABEL     118(c) 162(d)
+ DELETEVAR                      LABEL     402(c) 424(d)
+ DISCONNECT                     LABEL      25(c) 746(d)
+ DISPLAYGROUP                   EXT RTN    46(c)
+ DISPLAYMENU                    LABEL      22(c)  31(d)
+ DISPLAYSERVICE                 LABEL      45(c)  57(d)
+ DISPLAYUSER                    EXT RTN    47(c)
+ DISPLAYVARS                    LABEL     311(d)
+ DROPTABLE                      LABEL      52(c) 211(d)
+ D2C                            BUILT-IN  303(f) 304(f) 428(f) 429(f) 466(f) 467(f) 468(f) 492(f) 493(f) 494(f) 495(f)
+                                          646(f) 647(f)
+ EDITSERVICE                    LABEL     119(c) 172(d)
+ INIT                           LABEL      16(c) 504(d)
+ LENGTH                         BUILT-IN  225(f) 268(f) 298(f) 428(f) 429(f) 466(f) 467(f) 468(f) 492(f) 493(f) 494(f)
+                                          495(f) 641(f) 719(f) 812(f)
+ LMEDIT                         LABEL     398(c) 408(f) 460(c) 835(d)
+ LMFREE                         LABEL     399(c) 409(c) 465(c) 491(c) 853(d)
+ LMGET                          LABEL     462(f) 463(f) 490(f) 824(d)
+ LMINIT                         LABEL     395(c) 406(c) 459(c) 789(d)
+ LMPUT                          LABEL     396(c) 397(c) 407(c) 805(d)
+ LMREOPEN                       LABEL     461(c) 489(c) 817(d)
+ LOADVARS                       LABEL     220(d) 285(c)
+ OVERLAY                        BUILT-IN  301(f) 302(f) 303(f) 304(f) 305(f) 644(f) 645(f) 646(f) 647(f) 648(f)
+ POS                            BUILT-IN  375(f) 376(f)
+ PROMPTSERVICE                  LABEL     116(c) 129(d)
+ RECEIVEDATA                    LABEL     263(c) 284(c) 430(c) 469(c) 496(c) 714(d)
+ RECEIVEID                      LABEL      20(c) 669(d)
+ SENDDATA                       LABEL     307(c) 689(d)
+ SENDID                         LABEL      19(c) 630(d)
+ SENDREQUEST                    LABEL      24(c) 262(c) 283(c) 291(d) 428(c) 466(c) 492(c)
+ SETMESSAGE                     LABEL     434(c) 438(d) 471(c) 499(c)
+ SOCKET                         SYSTM RTN 505(f) 529(f) 560(f) 582(f) 606(f) 650(f) 671(f) 693(f) 720(f) 748(f) 769(f)
+ SPACE                          BUILT-IN  249(f)
+ STRIP                          BUILT-IN  832(f)
+ SYSVAR                         SYSTM RTN  13(f)
+ TERMINATE                      LABEL      26(c) 767(d)
+ TRACE                          BUILT-IN  259(f) 273(f) 281(f) 287(f) 716(f) 742(f)
+ UPDATEVAR                      LABEL     408(c) 485(d)
+ VALUE                          BUILT-IN  270(f)
+ WORD                           BUILT-IN  536(f)
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   20
+ Item                           Attribute Line References
+  
+ WORDS                          BUILT-IN  534(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    70     94    227    228    245    300    330    354    464    643    717   
+                                          727    831   
+ '   Description '              LIT STR   525    578    601    619    664    684    708    761    782   
+ '   Error Number'              LIT STR   522    575    598    616    661    681    705    736    758    779   
+ '   Error Text  '              LIT STR   737   
+ '   Host Address'              LIT STR   604   
+ '   Message Name'              LIT STR   523    576    599    617    662    682    706    759    780   
+ '   Port Number '              LIT STR   603   
+ '   Socket Id   '              LIT STR   602   
+ '   Socket Type '              LIT STR   524    577    600    618    663    683    707    760    781   
+ ' (c) Copyright Christian Kulo LIT STR   637   
+ vits 2003;'                    
+ ' POOL('                       LIT STR   283   
+ '*'                            LIT STR   375   
+ ')'                            LIT STR    73     77     78    262    283    333    337    338    809    812    819   
+                                          826    838    839    840    842    855    856   
+ ') '                           LIT STR   283   
+ ') BLKSIZE(32760)'             LIT STR   798   
+ ') ENQ(EXCLU)'                 LIT STR   800   
+ ') OPTION(INPUT)'              LIT STR   820   
+ ') OPTION(OUTPUT)'             LIT STR   801   
+ ') POOL('                      LIT STR   262   
+ ') PRESERVE'                   LIT STR   845   
+ ') UNIT(SYSSQ) SP(1 1) TRACK'  LIT STR   795   
+ ';'                            LIT STR   639   
+ '/'                            LIT STR   116   
+ '='                            LIT STR   113    386   
+ 'is not a valid primary comman LIT STR   105    365   
+ d'                             
+ 'o'                            LIT STR   259    281   
+ 'A'                            LIT STR   117    389   
+ 'ADD'                          LIT STR    95    355   
+ 'ADDPOP'                       LIT STR   136    153    164    174   
+ 'AF_INET'                      LIT STR   561    584   
+ 'ALLOC FILE('                  LIT STR   795   
+ 'AOICTL'                       LIT STR   794   
+ 'AOIH'                         LIT STR   102    362    442    474   
+ 'AOI2AOM'                      LIT STR    12   
+ 'AOM.SMS.SERVICE.'             LIT STR   237   
+ 'AUTOSEL(NO)'                  LIT STR    80    340   
+ 'B'                            LIT STR   393   
+ 'Close'                        LIT STR   606    748   
+ 'Connect'                      LIT STR   582   
+ 'CLIENTID='                    LIT STR   639   
+ 'CONTROL ERRORS CANCEL'        LIT STR    82    342   
+ 'CONTROL ERRORS Return'        LIT STR    38    329   
+ 'CSRROW('                      LIT STR    78    338   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   21
+ Item                           Attribute Line References
+  
+ 'CURSOR('                      LIT STR    77    337   
+ 'D'                            LIT STR   118    401   
+ 'DATA=EBCDIC;'                 LIT STR   638   
+ 'DATALEN('                     LIT STR   812   
+ 'DATALEN(LLINE)'               LIT STR   829   
+ 'DATALOC(LINE)'                LIT STR   811    828   
+ 'DISCONNECT'                   LIT STR    24   
+ 'DISPLAY PANEL(AOINSD)'        LIT STR   165   
+ 'DISPLAY PANEL(AOINSE)'        LIT STR   154    175   
+ 'DISPLAY PANEL(AOINSP)'        LIT STR   137   
+ 'DISPLAY PANEL(AOINSRV)'       LIT STR    41   
+ 'DSORG(PS) RECFM(V B)'         LIT STR   797   
+ 'E'                            LIT STR   119    404   
+ 'Exists'                       LIT STR   838    839    840   
+ 'EDIT DATAID('                 LIT STR   845   
+ 'END'                          LIT STR    48   
+ 'EXEC'                         LIT STR   295   
+ 'FREE F('                      LIT STR   856   
+ 'GetHostByName'                LIT STR   529   
+ 'GROUP'                        LIT STR    46   
+ 'Initialize'                   LIT STR   505   
+ 'Invalid command'              LIT STR   104    364   
+ 'ID'                           LIT STR   632   
+ ISPEXEC                        CONST SYM  38     41     72     73     76     82    107    136    137    139    142   
+                                          153    154    156    159    164    165    167    169    174    175    178   
+                                          180    186    189    191    194    196    201    203    207    213    214   
+                                          215    216    229    250    329    332    333    336    342    367    416   
+                                          427    451    479    793    800    801    809    819    820    826    842   
+                                          845    855   
+ 'ISPEXEC TBDISPL failed, RC='  LIT STR    85    345   
+ 'KEYS(GNAME)'                  LIT STR   192   
+ 'KEYS(MUID, MID)'              LIT STR   204   
+ 'KEYS(SNAME)'                  LIT STR   187   
+ 'KEYS(UID)'                    LIT STR   197   
+ 'LCMD'                         LIT STR   112    385   
+ 'LMCLOSE DATAID('              LIT STR   819    842   
+ 'LMFREE DATAID('               LIT STR   855   
+ 'LMGET DATAID('                LIT STR   826   
+ 'LMINIT DATAID(AOICTLID) DDNAM LIT STR   800   
+ E('                            
+ 'LMOPEN DATAID('               LIT STR   801    820   
+ 'LMPUT DATAID('                LIT STR   809   
+ 'LRECL('                       LIT STR   798   
+ 'MACRO('                       LIT STR   839   
+ 'MAINTENANCE=INITIAL,'         LIT STR   636   
+ 'MAXLEN(32760)'                LIT STR   830   
+ 'MODE(INVAR)'                  LIT STR   810    827   
+ 'MVOICEBX, MFAX, MDATA)'       LIT STR   206   
+ 'No VarName defined'           LIT STR   477   
+ 'Not added'                    LIT STR   476   
+ 'NAME=AO/INTERACTIVE;'         LIT STR   634   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   22
+ Item                           Attribute Line References
+  
+ 'NAMES(LCMD, CMD, GDESC, GUIDS LIT STR   193   
+ , GVALIDS)'                    
+ 'NAMES(LCMD, CMD, MPROV, MVOIC LIT STR   205   
+ E1, MVOICE2,'                  
+ 'NAMES(LCMD, CMD, SDESC, STEL, LIT STR   188   
+  SAREA)'                       
+ 'NAMES(LCMD, CMD, UNAME, UDESC LIT STR   198   
+ , UNNAME,'                     
+ 'NEW DEL REUS'                 LIT STR   796   
+ 'O'                            LIT STR   716   
+ 'Omitted'                      LIT STR   442    443   
+ 'PANEL('                       LIT STR   838   
+ 'PANEL(AOINS)'                 LIT STR    74   
+ 'PANEL(AOIRSVS)'               LIT STR   334   
+ 'PATTERN'                      LIT STR   376    376   
+ 'PROFILE('                     LIT STR   840   
+ 'Recv'                         LIT STR   671    720   
+ 'REFRESH'                      LIT STR    96    356   
+ 'REMPOP'                       LIT STR   142    159    169    180   
+ 'REPLY=YES;'                   LIT STR   640   
+ 'ROWID(CSRROW)'                LIT STR    79    339   
+ 'RSCLIENT'                     LIT STR   506   
+ 'Send'                         LIT STR   650    693   
+ 'Socket'                       LIT STR   560   
+ 'Socket(Close) failed,'        LIT STR   615    757   
+ 'Socket(Connect) failed,'      LIT STR   597   
+ 'Socket(Initialize) failed,'   LIT STR   521   
+ 'Socket(Recv) failed,'         LIT STR   680    735   
+ 'Socket(Send) failed,'         LIT STR   660    704   
+ 'Socket(Socket) failed,'       LIT STR   574   
+ 'Socket(Terminate) failed,'    LIT STR   778   
+ 'SERVICE'                      LIT STR    45   
+ 'SETMSG MSG(AOI000)'           LIT STR   107    367    451    479   
+ 'SHARVDEL . '                  LIT STR   428   
+ 'SHARVLST . RSVS('             LIT STR   262    283   
+ 'SHARVPUT . '                  LIT STR   466   
+ 'SHARVUPD . '                  LIT STR   492   
+ 'SOCK_STREAM'                  LIT STR   562   
+ SYSCALL                        CONST SYM   9   
+ 'SYSPLEX'                      LIT STR   238   
+ 'SYSTEM'                       LIT STR   321    322   
+ 'SYSUID'                       LIT STR    13   
+ 'T'                            LIT STR   832   
+ 'Terminate'                    LIT STR   769   
+ 'TBADD SERVICE'                LIT STR   139    156   
+ 'TBADD SERVICE ORDER'          LIT STR   250   
+ 'TBADD TEMP ORDER'             LIT STR   229   
+ 'TBCREATE GROUP NOWRITE REPLAC LIT STR   191   
+ E'                             
+ 'TBCREATE MDEVS NOWRITE REPLAC LIT STR   203   
+ E'                             
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   23
+ Item                           Attribute Line References
+  
+ 'TBCREATE SERVICE NOWRITE REPL LIT STR   186   
+ ACE'                           
+ 'TBCREATE USER NOWRITE REPLACE LIT STR   196   
+ '                              
+ 'TBDELETE SERVICE'             LIT STR   167   
+ 'TBDELETE TEMP'                LIT STR   427   
+ 'TBDISPL SERVICE'              LIT STR    76   
+ 'TBDISPL TEMP'                 LIT STR   336   
+ 'TBEND GROUP'                  LIT STR   214   
+ 'TBEND MDEVS'                  LIT STR   216   
+ 'TBEND SERVICE'                LIT STR   213   
+ 'TBEND TEMP'                   LIT STR   416   
+ 'TBEND USER'                   LIT STR   215   
+ 'TBMOD SERVICE'                LIT STR   178   
+ 'TBSKIP SERVICE NUMBER('       LIT STR    73   
+ 'TBSKIP TEMP NUMBER('          LIT STR   333   
+ 'TBSORT   GROUP FIELDS(GNAME)' LIT STR   194   
+ 'TBSORT   MDEVS FIELDS(MUID,C, LIT STR   207   
+ A,MID)'                        
+ 'TBSORT   SERVICE FIELDS(SNAME LIT STR   189   
+ )'                             
+ 'TBSORT   USER FIELDS(UID)'    LIT STR   201   
+ 'TBTOP SERVICE'                LIT STR    72   
+ 'TBTOP TEMP'                   LIT STR   332   
+ TSO                            CONST SYM 795    856   
+ 'UEMAIL, UVOICE, UFAX,'        LIT STR   199   
+ 'UMDEVS)'                      LIT STR   200   
+ 'USER'                         LIT STR    47   
+ 'Version=1;'                   LIT STR   635   
+ 'VGET (ZSCREEN)'               LIT STR   793   
+ 'YES'                          LIT STR   103    363    443    475   
+ 'ZCMD'                         LIT STR    33     61    106    315    366    452    478   
+ 0                              NUMBER     34     39     40     43     60     62     67    111    130    138    147   
+                                          155    163    166    173    176    225    241    246    268    314    316   
+                                          327    371    371    375    376    384    390    394    405    408    510   
+                                          533    538    556    558    565    589    610    655    675    699    718   
+                                          725    752    773    831   
+ 1                              NUMBER    222    241    246    265    301    432    470    498    535    558    590   
+                                          644    728    838   
+ 17                             NUMBER    222    265    303    432    470    498    646    728   
+ 2                              NUMBER     99    108    223    266    359    368    428    429    442    448    466   
+                                          467    468    492    493    494    495    839   
+ 21                             NUMBER    222    265    304    432    470    498    647    728   
+ 24                             NUMBER    719   
+ 25                             NUMBER    222    265    305    432    470    498    648    728   
+ 3                              NUMBER    443    840   
+ 32756                          NUMBER    395    406    459   
+ 32767                          NUMBER    296   
+ 4                              NUMBER     71    111    303    303    304    304    331    384    646    646    647   
+                                          647   
+ 4096                           NUMBER    633   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   24
+ Item                           Attribute Line References
+  
+ 8                              NUMBER     48     68     84    301    302    328    344    371    415    644    645   
+ 9                              NUMBER    222    265    302    432    470    498    645    728   
+  
+ ----- Simple Variables -----
+  
+ $CLIENTID                      SIMPV+++   13    639   
+ $LINKID                        SIMPV+++   12    301    644   
+ A                              SIMP VAR  246(s) 247   
+ ALARM                          SIMP VAR  440(s) 443(s) 446   
+ AOICTL                         SIMP VAR  789(e) 794(s) 795    800    853(e) 856   
+ AOICTLID                       SIMPV+++  789(e) 801    805(e) 809    817(e) 819    820    824(e) 826    835(e) 842   
+                                          845    853(e) 855   
+ API_DATA                       SIMP VAR  508(s) 511    517    564(s) 566    570    588(s) 593    609(s) 611    654(s)
+                                          656    674(s) 676    697(s) 700    723(s) 726    737    751(s) 753    772(s)
+                                          774   
+ API_RC                         SIMP VAR  507(s) 510    522    526    530(s) 533    541    563(s) 565    575    579   
+                                          587(s) 589    598    608(s) 610    616    620    625    627    653(s) 655   
+                                          661    666    673(s) 675    681    686    696(s) 699    705    709    711   
+                                          722(s) 725    736    743    750(s) 752    758    764    771(s) 773    779   
+                                          783    786   
+ AREACODE                       SIMPV+++  246    247   
+ ASIDNAME                       SIMPV+++    5   
+ BUFFER                         SIMP VAR  300(s) 301(s) 301    302(s) 302    303(s) 303    304(s) 304    305(s) 305   
+                                          307    643(s) 644(s) 644    645(s) 645    646(s) 646    647(s) 647    648(s)
+                                          648    652    691(s) 695   
+ CMD                            SIMP VAR    4    228(s)
+ CONNECTED                      SIMP VAR  556(s) 558    590(s) 625   
+ CSRROW                         SIMP VAR   34(s)  62(s)  78    316(s) 338   
+ CUR                            SIMP VAR   33(s)  61(s)  77    106(s) 112(s) 315(s) 337    366(s) 385(s) 452(s) 478(s)
+ DATA                           SIMP VAR  222(s) 223    223(s) 225    226    226(s) 265(s) 266    266(s) 268    269   
+                                          269(s) 297(s) 298    305    432(s) 434    440(s) 448    470(s) 471    498(s)
+                                          499    634(s) 641    648    726(s) 728    730    732   
+ DATATYPE                       SIMP VAR  222(s) 265(s) 432(s) 470(s) 498(s)
+ DD                             SIMPV+++    4   
+ DESCRIPTION                    SIMPV+++  243    520    525    573    578    596    601    614    619    659    664   
+                                          679    684    703    708    756    761    777    782   
+ DLM                            SIMP VAR  223(s) 223    226    226    266(s) 266    269    269    448(s) 448    449   
+                                          449    450    450   
+ DRC                            SIMP VAR   39(s)  40     42(s)  43     48(s)
+ DSN                            SIMPV+++    4   
+ DTYPE                          SIMP VAR  295(s) 302    632(s) 645    728(s)
+ EDRC                           SIMP VAR  847(s) 850   
+ ENV                            SIMPV+++    3   
+ EXEC                           SIMPV+++    3   
+ HELP                           SIMP VAR  440(s) 442(s) 445   
+ HOSTCMD                        SIMPV+++    4   
+ HOSTIPADDRESS                  SIMPV+++  536    538    558    586    604   
+ HOSTIPADDRESSLIST              SIMPV+++  531    534    536   
+ HOSTNAME                       SIMPV+++    7    529   
+ I                              SIMP VAR  241(s) 242    243    244    246    247    535(s) 536    536    558(s) 586   
+                                          604   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   25
+ Item                           Attribute Line References
+  
+ IPS                            SIMP VAR  534(s) 535    538   
+ KEY                            SIMP VAR  226(s) 396    426    487    835(e) 844   
+ LCMD                           SIMP VAR  113    113(s) 114    116    117    118    119    135(s) 152(s) 177(s) 227(s)
+                                          386    386(s) 387    389    393    401    404   
+ LDATA                          SIMP VAR  726(s)
+ LINE                           SIMP VAR  226(s) 397    407    488    807(s) 812    831(s) 832   
+ LINES                          SIMP VAR  223(s) 266(s) 448(s)
+ LINKID                         SIMP VAR  222(s) 265(s) 432(s) 470(s) 498(s) 728(s)
+ LLINE                          SIMP VAR  226(s) 269(s)
+ LLM                            SIMP VAR  450(s)
+ LRECL                          SIMP VAR  791(s) 798   
+ LREPLY                         SIMP VAR  222(s) 265(s) 296(s) 303    432(s) 470(s) 498(s) 633(s) 646    728(s)
+ LSEND                          SIMP VAR  222(s) 265(s) 298(s) 304    432(s) 470(s) 498(s) 641(s) 647    718(s) 719   
+                                          728(s) 729(s) 729   
+ LSM                            SIMP VAR  449(s)
+ MACRO                          SIMP VAR  836(s) 839(s) 839    846   
+ MASK                           SIMP VAR  237(s) 239    260(s) 262    279(s) 283   
+ MAXDESC                        SIMPV+++  513   
+ MODE                           SIMPV+++    3   
+ NAME                           SIMPV+++  242    518    523    571    576    594    599    612    617    657    662   
+                                          677    682    701    706    754    759    775    780   
+ NEWVALUE                       SIMP VAR  490(s) 495    495   
+ OCMD                           SIMP VAR  113    114(s) 323(s) 386    387(s)
+ OLDVALUE                       SIMP VAR  488(s) 494    494   
+ ONAME                          SIMP VAR  317(s) 357    372    378(s)
+ OOPTS                          SIMP VAR  319(s) 357    373    379(s)
+ OPOOL                          SIMP VAR  321(s) 357    374    380(s)
+ OPTS                           SIMP VAR  279(s) 283   
+ PACKET                         SIMP VAR  222    265    432    470    498    717(s) 719    727    730(s) 732(s) 732   
+ PANEL                          SIMP VAR  836(s) 838(s) 838    846   
+ PCMD                           SIMP VAR   92(s)  94     95     96    105    352(s) 354    355    356    365   
+ POOL                           SIMP VAR  238(s) 239    260(s) 262    279(s) 283   
+ PORT                           SIMPV+++    7    585    603   
+ PROFILE                        SIMP VAR  836(s) 840(s) 840    846   
+ RC                             SIMP VAR   42     81    138    155    166    176    308    341    831    847   
+ REQUEST                        SIMP VAR  293(s) 297   
+ SAREA                          SIMP VAR  134(s) 151(s) 245(s) 247(s) 247    249(s) 249   
+ SDESC                          SIMP VAR  132(s) 149(s) 243(s)
+ SERVICE                        SIMPV+++  241    242    243    244    246    247    514   
+ SERVICENUMBER                  SIMPV+++  244   
+ SMS                            SIMPV+++  241    242    243    244    246    247   
+ SNAME                          SIMP VAR  131(s) 148(s) 242(s)
+ SOCKET                         SIMPV+++  519    524    572    577    595    600    613    618    658    663    678   
+                                          683    702    707    755    760    776    781   
+ SOCKETID                       SIMPV+++  567    583    602    607    651    672    694    721    749   
+ STEL                           SIMP VAR  133(s) 150(s) 244(s)
+ SUBTASKID                      SIMPV+++  512    770   
+ TBPANEL                        SIMP VAR   70(s)  74(s)  76    330(s) 334(s) 336   
+ TDRC                           SIMP VAR   67(s)  68     71     81(s)  84     85     99(s) 108(s) 111    130(s) 147(s)
+                                          163(s) 173(s) 327(s) 328    331    341(s) 344    345    359(s) 368(s) 371   
+                                          371    384    390(s) 394(s) 405(s) 415   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   26
+ Item                           Attribute Line References
+  
+ TDSELS                         SIMP VAR   90(s) 111    350(s) 371    384   
+ TDTOP                          SIMP VAR   60(s)  73     89(s) 314(s) 333    349(s)
+ TITLE                          SIMP VAR  844(s)
+ TOKEN                          SIMPV+++    5   
+ TRACE                          SIMP VAR  259(s) 273(s) 273    281(s) 287(s) 287    716(s) 742(s) 742   
+ VARNAME                        SIMP VAR  269(s) 270    426(s) 429    429    462(s) 464    467    467    487(s) 493   
+                                          493   
+ VARVALUE                       SIMP VAR  269(s) 270    463(s) 468    468   
+ VOID                           SIMP VAR  270(s)
+ XNAME                          SIMP VAR  318(s) 372    375    377    378   
+ XOPTS                          SIMP VAR  320(s) 373    376    376(s) 376    377    379   
+ XPOOL                          SIMP VAR  322(s) 374    377    380    428    428    466    466    492    492   
+ ZCMD                           SIMP VAR   92     98(s) 352    358(s)
+ ZERRALRM                       SIMP VAR  103(s) 363(s) 446(s) 475(s)
+ ZERRHM                         SIMP VAR  102(s) 362(s) 445(s) 474(s)
+ ZERRLM                         SIMP VAR  105(s) 365(s) 450(s) 477(s)
+ ZERRSM                         SIMP VAR  104(s) 364(s) 449(s) 476(s)
+ ZSCREEN                        SIMPV+++  794   
+ ZSEL                           SIMPV+++   45     46     47     48   
+ ZTDSELS                        SIMPV+++   90    350   
+ ZTDTOP                         SIMPV+++   89    349   
+  
+ ----- Stems and Compound Variables -----
+  
+ AOM.                           STEM     
+   AOM.SMS.SERVICE.I.AREACODE.A COMP VAR  247   
+   AOM.SMS.SERVICE.I.AREACODE.0 COMP VAR  246   
+   AOM.SMS.SERVICE.I.DESCRIPTIO COMP VAR  243   
+     N                          
+   AOM.SMS.SERVICE.I.NAME       COMP VAR  242   
+   AOM.SMS.SERVICE.I.SERVICENUM COMP VAR  244   
+     BER                        
+   AOM.SMS.SERVICE.0            COMP VAR  241   
+ ERROR.                         STEM     
+   ERROR.DESCRIPTION            COMP VAR  520(s) 525    573(s) 578    596(s) 601    614(s) 619    659(s) 664    679(s)
+                                          684    703(s) 708    756(s) 761    777(s) 782   
+   ERROR.NAME                   COMP VAR  518(s) 523    571(s) 576    594(s) 599    612(s) 617    657(s) 662    677(s)
+                                          682    701(s) 706    754(s) 759    775(s) 780   
+   ERROR.SOCKET                 COMP VAR  519(s) 524    572(s) 577    595(s) 600    613(s) 618    658(s) 663    678(s)
+                                          683    702(s) 707    755(s) 760    776(s) 781   
+ GLB.                           STEM     
+   GLB.$CLIENTID                COMP VAR   13(s) 639   
+   GLB.$LINKID                  COMP VAR   12(s) 301    644   
+ SOCKET.                        STEM     
+   SOCKET.HOSTIPADDRESS.I       COMP VAR  536(s) 586    604   
+   SOCKET.HOSTIPADDRESS.0       COMP VAR  538(s) 558   
+   SOCKET.HOSTIPADDRESSLIST     COMP VAR  531(s) 534    536   
+   SOCKET.HOSTNAME              COMP VAR    7(s) 529   
+   SOCKET.MAXDESC               COMP VAR  513(s)
+   SOCKET.PORT                  COMP VAR    7(s) 585    603   
+   SOCKET.SERVICE               COMP VAR  514(s)
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   27
+ Item                           Attribute Line References
+  
+   SOCKET.SOCKETID              COMP VAR  567(s) 583    602    607    651    672    694    721    749   
+   SOCKET.SUBTASKID             COMP VAR  512(s) 770   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR    5(s)
+   SRC.CMD                      COMP VAR    4(s)
+   SRC.DD                       COMP VAR    4(s)
+   SRC.DSN                      COMP VAR    4(s)
+   SRC.ENV                      COMP VAR    3(s)
+   SRC.EXEC                     COMP VAR    3(s)
+   SRC.HOSTCMD                  COMP VAR    4(s)
+   SRC.MODE                     COMP VAR    3(s)
+   SRC.TOKEN                    COMP VAR    5(s)
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 9   Address SYSCALL                                                                             00027000
+                38      Address ISPEXEC "CONTROL ERRORS Return"                                                  00219901
+       1        41         Address ISPEXEC "DISPLAY PANEL(AOINSRV)"                                              00220704
+   1   2        72            Address ISPEXEC "TBTOP SERVICE"                                                    00231701
+   1   2        73            Address ISPEXEC "TBSKIP SERVICE NUMBER("TDTOP")"                                   00231801
+       1        76         Address ISPEXEC "TBDISPL SERVICE" TBPANEL,                                            00232101
+       1        77                                 "CURSOR("CUR")" ,                                             00232201
+       1        78                                 "CSRROW("CSRROW")" ,                                          00232301
+       1        79                                 "ROWID(CSRROW)" ,                                             00232401
+       1        80                                 "AUTOSEL(NO)"                                                 00232501
+       1        82         Address ISPEXEC "CONTROL ERRORS CANCEL"                                               00232701
+       1   2   107            Address ISPEXEC "SETMSG MSG(AOI000)"                                               00235204
+               136      Address ISPEXEC "ADDPOP"                                                                 00243103
+               137      Address ISPEXEC "DISPLAY PANEL(AOINSP)"                                                  00243204
+   1   1       139         Address ISPEXEC "TBADD SERVICE"                                                       00243403
+               142      Address ISPEXEC "REMPOP"                                                                 00243703
+               153      Address ISPEXEC "ADDPOP"                                                                 00244803
+               154      Address ISPEXEC "DISPLAY PANEL(AOINSE)"                                                  00244904
+   1   1       156         Address ISPEXEC "TBADD SERVICE"                                                       00245103
+               159      Address ISPEXEC "REMPOP"                                                                 00245403
+               164      Address ISPEXEC "ADDPOP"                                                                 00245903
+               165      Address ISPEXEC "DISPLAY PANEL(AOINSD)"                                                  00246004
+   1   1       167         Address ISPEXEC "TBDELETE SERVICE"                                                    00246203
+               169      Address ISPEXEC "REMPOP"                                                                 00246403
+               174      Address ISPEXEC "ADDPOP"                                                                 00246903
+               175      Address ISPEXEC "DISPLAY PANEL(AOINSE)"                                                  00247004
+   1   1       178         Address ISPEXEC "TBMOD SERVICE"                                                       00247303
+               180      Address ISPEXEC "REMPOP"                                                                 00247503
+               186      Address ISPEXEC "TBCREATE SERVICE NOWRITE REPLACE",                                      00249003
+               187                         "KEYS(SNAME)",                                                        00250000
+               188                         "NAMES(LCMD, CMD, SDESC, STEL, SAREA)"                                00260000
+               189      Address ISPEXEC "TBSORT   SERVICE FIELDS(SNAME)"                                         00270000
+               191      Address ISPEXEC "TBCREATE GROUP NOWRITE REPLACE",                                        00271100
+               192                         "KEYS(GNAME)",                                                        00271200
+               193                         "NAMES(LCMD, CMD, GDESC, GUIDS, GVALIDS)"                             00271300
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   28
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               194      Address ISPEXEC "TBSORT   GROUP FIELDS(GNAME)"                                           00271400
+               196      Address ISPEXEC "TBCREATE USER NOWRITE REPLACE",                                         00272000
+               197                         "KEYS(UID)",                                                          00273000
+               198                         "NAMES(LCMD, CMD, UNAME, UDESC, UNNAME,",                             00274000
+               199                                          "UEMAIL, UVOICE, UFAX,",                             00274100
+               200                                          "UMDEVS)"                                            00274200
+               201      Address ISPEXEC "TBSORT   USER FIELDS(UID)"                                              00275000
+               203      Address ISPEXEC "TBCREATE MDEVS NOWRITE REPLACE",                                        00276000
+               204                         "KEYS(MUID, MID)",                                                    00277000
+               205                         "NAMES(LCMD, CMD, MPROV, MVOICE1, MVOICE2,",                          00278000
+               206                                          "MVOICEBX, MFAX, MDATA)"                             00279000
+               207      Address ISPEXEC "TBSORT   MDEVS FIELDS(MUID,C,A,MID)"                                    00279102
+               213      Address ISPEXEC "TBEND SERVICE"                                                          00320101
+               214      Address ISPEXEC "TBEND GROUP"                                                            00320201
+               215      Address ISPEXEC "TBEND USER"                                                             00320301
+               216      Address ISPEXEC "TBEND MDEVS"                                                            00320401
+       1       229         Address ISPEXEC "TBADD TEMP ORDER"                                                    00400000
+       1       250         Address ISPEXEC "TBADD SERVICE ORDER"                                                 00516202
+       1       329         Address ISPEXEC "CONTROL ERRORS Return"                                               00710000
+   1   2       332            Address ISPEXEC "TBTOP TEMP"                                                       00740000
+   1   2       333            Address ISPEXEC "TBSKIP TEMP NUMBER("TDTOP")"                                      00750000
+       1       336         Address ISPEXEC "TBDISPL TEMP" TBPANEL,                                               00780000
+       1       337                                 "CURSOR("CUR")" ,                                             00790000
+       1       338                                 "CSRROW("CSRROW")" ,                                          00800000
+       1       339                                 "ROWID(CSRROW)" ,                                             00810000
+       1       340                                 "AUTOSEL(NO)"                                                 00820000
+       1       342         Address ISPEXEC "CONTROL ERRORS CANCEL"                                               00840000
+       1   2   367            Address ISPEXEC "SETMSG MSG(AOI000)"                                               01090004
+   1   2       416            Address ISPEXEC "TBEND TEMP"                                                       01580000
+               427      Address ISPEXEC "TBDELETE TEMP"                                                          01690000
+               451      Address ISPEXEC "SETMSG MSG(AOI000)"                                                     01791404
+   1   1       479         Address ISPEXEC "SETMSG MSG(AOI000)"                                                  01795104
+               793      Address ISPEXEC "VGET (ZSCREEN)"                                                         04630000
+               795      Address TSO "ALLOC FILE("AOICTL") UNIT(SYSSQ) SP(1 1) TRACK",                            04650000
+               796                        "NEW DEL REUS",                                                        04660000
+               797                        "DSORG(PS) RECFM(V B)",                                                04670000
+               798                        "LRECL("LRECL") BLKSIZE(32760)"                                        04680000
+               800      Address ISPEXEC "LMINIT DATAID(AOICTLID) DDNAME("AOICTL") ENQ(EXCLU)"                    04700000
+               801      Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(OUTPUT)"                               04710000
+               809      Address ISPEXEC "LMPUT DATAID("AOICTLID")",                                              04790000
+               810                      "MODE(INVAR)",                                                           04800000
+               811                      "DATALOC(LINE)",                                                         04810000
+               812                      "DATALEN("length(Line)")"                                                04820000
+               819      Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"                                             04890000
+               820      Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(INPUT)"                                04900000
+               826      Address ISPEXEC "LMGET DATAID("AOICTLID")",                                              04960000
+               827                      "MODE(INVAR)",                                                           04970000
+               828                      "DATALOC(LINE)",                                                         04980000
+               829                      "DATALEN(LLINE)",                                                        04990000
+               830                      "MAXLEN(32760)"                                                          05000000
+               842      Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"                                             05120000
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   29
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               845      Address ISPEXEC "EDIT DATAID("AOICTLID") PRESERVE",                                      05150000
+               846                            PANEL MACRO PROFILE                                                05160000
+               855      Address ISPEXEC "LMFREE DATAID("AOICTLID")"                                              05250000
+               856      Address TSO "FREE F("AOICTL")"                                                           05260000
+  
+ ----- Optimizing Stoppers -----
+  
+                13   Glb.$ClientId = sysvar("SYSUID")                                                            00040000
+                                     !
+                16     Call Init                                                                                 00070000
+                            !
+                17     Call Connect                                                                              00080000
+                            !
+                19     Call SendId                                                                               00100000
+                            !
+                20     Call ReceiveId                                                                            00110000
+                            !
+                22     Call DisplayMenu                                                                          00130001
+                            !
+                24     Call SendRequest "DISCONNECT"                                                             00150000
+                            !
+                25     Call Disconnect                                                                           00160000
+                            !
+                26     Call Terminate                                                                            00170000
+                            !
+                31   DisplayMenu:                                                                                00211001
+                     !
+                35      Call CreateTable                                                                         00219601
+                             !
+                38      Address ISPEXEC "CONTROL ERRORS Return"                                                  00219901
+                        !
+       1        41         Address ISPEXEC "DISPLAY PANEL(AOINSRV)"                                              00220704
+                           !
+   1   2   1    45               When ZSEL = 'SERVICE' Then Call DisplayService                                  00221101
+                                                                 !
+   1   2   1    46               When ZSEL = 'GROUP'   Then Call DisplayGroup                                    00221201
+                                                                 !
+   1   2   1    47               When ZSEL = 'USER'    Then Call DisplayUser                                     00221301
+                                                                 !
+                52      Call DropTable                                                                           00223001
+                             !
+                57   DisplayService:                                                                             00229501
+                     !
+                63      Call AddService                                                                          00230802
+                             !
+   1   2        72            Address ISPEXEC "TBTOP SERVICE"                                                    00231701
+                              !
+   1   2        73            Address ISPEXEC "TBSKIP SERVICE NUMBER("TDTOP")"                                   00231801
+                              !
+       1        76         Address ISPEXEC "TBDISPL SERVICE" TBPANEL,                                            00232101
+                           !
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   30
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1        82         Address ISPEXEC "CONTROL ERRORS CANCEL"                                               00232701
+                           !
+       1   1    95            When PCMD = 'ADD' Then Call AddVar                                                 00234001
+                                                          !
+       2   2    97               Call AddService                                                                 00234202
+                                      !
+       1   2   107            Address ISPEXEC "SETMSG MSG(AOI000)"                                               00235204
+                              !
+   1   2   1   116               When LCMD = "/" Then Call PromptService                                         00237403
+                                                           !
+   1   2   1   117               When LCMD = "A" Then Call AddService                                            00239003
+                                                           !
+   1   2   1   118               When LCMD = "D" Then Call DeleteService                                         00239403
+                                                           !
+   1   2   1   119               When LCMD = "E" Then Call EditService                                           00240403
+                                                           !
+               129   PromptService:                                                                              00242403
+                     !
+               136      Address ISPEXEC "ADDPOP"                                                                 00243103
+                        !
+               137      Address ISPEXEC "DISPLAY PANEL(AOINSP)"                                                  00243204
+                        !
+   1   1       139         Address ISPEXEC "TBADD SERVICE"                                                       00243403
+                           !
+               142      Address ISPEXEC "REMPOP"                                                                 00243703
+                        !
+               146   AddService:                                                                                 00244103
+                     !
+               153      Address ISPEXEC "ADDPOP"                                                                 00244803
+                        !
+               154      Address ISPEXEC "DISPLAY PANEL(AOINSE)"                                                  00244904
+                        !
+   1   1       156         Address ISPEXEC "TBADD SERVICE"                                                       00245103
+                           !
+               159      Address ISPEXEC "REMPOP"                                                                 00245403
+                        !
+               162   DeleteService:                                                                              00245703
+                     !
+               164      Address ISPEXEC "ADDPOP"                                                                 00245903
+                        !
+               165      Address ISPEXEC "DISPLAY PANEL(AOINSD)"                                                  00246004
+                        !
+   1   1       167         Address ISPEXEC "TBDELETE SERVICE"                                                    00246203
+                           !
+               169      Address ISPEXEC "REMPOP"                                                                 00246403
+                        !
+               172   EditService:                                                                                00246703
+                     !
+               174      Address ISPEXEC "ADDPOP"                                                                 00246903
+                        !
+               175      Address ISPEXEC "DISPLAY PANEL(AOINSE)"                                                  00247004
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   31
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                        !
+   1   1       178         Address ISPEXEC "TBMOD SERVICE"                                                       00247303
+                           !
+               180      Address ISPEXEC "REMPOP"                                                                 00247503
+                        !
+               184   CreateTable:                                                                                00247903
+                     !
+               186      Address ISPEXEC "TBCREATE SERVICE NOWRITE REPLACE",                                      00249003
+                        !
+               189      Address ISPEXEC "TBSORT   SERVICE FIELDS(SNAME)"                                         00270000
+                        !
+               191      Address ISPEXEC "TBCREATE GROUP NOWRITE REPLACE",                                        00271100
+                        !
+               194      Address ISPEXEC "TBSORT   GROUP FIELDS(GNAME)"                                           00271400
+                        !
+               196      Address ISPEXEC "TBCREATE USER NOWRITE REPLACE",                                         00272000
+                        !
+               201      Address ISPEXEC "TBSORT   USER FIELDS(UID)"                                              00275000
+                        !
+               203      Address ISPEXEC "TBCREATE MDEVS NOWRITE REPLACE",                                        00276000
+                        !
+               207      Address ISPEXEC "TBSORT   MDEVS FIELDS(MUID,C,A,MID)"                                    00279102
+                        !
+               211   DropTable:                                                                                  00310001
+                     !
+               213      Address ISPEXEC "TBEND SERVICE"                                                          00320101
+                        !
+               214      Address ISPEXEC "TBEND GROUP"                                                            00320201
+                        !
+               215      Address ISPEXEC "TBEND USER"                                                             00320301
+                        !
+               216      Address ISPEXEC "TBEND MDEVS"                                                            00320401
+                        !
+               220   LoadVars:                                                                                   00324001
+                     !
+       1       229         Address ISPEXEC "TBADD TEMP ORDER"                                                    00400000
+                           !
+               239      Call DefineVars Mask, Pool                                                               00491002
+                             !
+       1       250         Address ISPEXEC "TBADD SERVICE ORDER"                                                 00516202
+                           !
+               257   DefineVars:                                                                                 00590102
+                     !
+               262      Call SendRequest "SHARVLST . RSVS("Mask") POOL("Pool")"                                  00590602
+                             !
+               263      Call ReceiveData                                                                         00590702
+                             !
+       1       270         void = value(VarName, VarValue)                                                       00591402
+                                  !
+               277   AddVars:                                                                                    00592202
+                     !
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   32
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               282      Call CreateTable                                                                         00596002
+                             !
+               283      Call SendRequest "SHARVLST . RSVS("Mask") "Opts" POOL("Pool")"                           00597002
+                             !
+               284      Call ReceiveData                                                                         00598002
+                             !
+               285      Call LoadVars                                                                            00599002
+                             !
+               291   SendRequest:                                                                                00600000
+                     !
+               307      Call SendData Buffer                                                                     00679000
+                             !
+               325      Call CreateTable                                                                         00688000
+                             !
+       1       329         Address ISPEXEC "CONTROL ERRORS Return"                                               00710000
+                           !
+   1   2       332            Address ISPEXEC "TBTOP TEMP"                                                       00740000
+                              !
+   1   2       333            Address ISPEXEC "TBSKIP TEMP NUMBER("TDTOP")"                                      00750000
+                              !
+       1       336         Address ISPEXEC "TBDISPL TEMP" TBPANEL,                                               00780000
+                           !
+       1       342         Address ISPEXEC "CONTROL ERRORS CANCEL"                                               00840000
+                           !
+       1   1   355            When PCMD = 'ADD' Then Call AddVar                                                 00970000
+                                                          !
+       2   2   357               Call AddVars ONAME, OOPTS, OPOOL                                                00990000
+                                      !
+       1   2   367            Address ISPEXEC "SETMSG MSG(AOI000)"                                               01090004
+                              !
+   2   3       377               Call AddVars XNAME, XOPTS, XPOOL                                                01190000
+                                      !
+   1   3   2   391                  Call AddVar                                                                  01330000
+                                         !
+   1   3   2   395                  Call LMinit 32756                                                            01370000
+                                         !
+   1   3   2   396                  Call LMput KEY                                                               01380000
+                                         !
+   1   3   2   397                  Call LMput LINE                                                              01390000
+                                         !
+   1   3   2   398                  Call LMedit                                                                  01400000
+                                         !
+   1   3   2   399                  Call LMfree                                                                  01410000
+                                         !
+   1   3   2   402                  Call DeleteVar                                                               01440000
+                                         !
+   1   3   2   406                  Call LMinit 32756                                                            01480000
+                                         !
+   1   3   2   407                  Call LMput LINE                                                              01490000
+                                         !
+   1   3   2   408                  If LMedit() = 0 Then Call UpdateVar                                          01500000
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   33
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                                       !
+                                                              !
+   1   3   2   409                  Else Call LMfree                                                             01510000
+                                              !
+   1   2       416            Address ISPEXEC "TBEND TEMP"                                                       01580000
+                              !
+               424   DeleteVar:                                                                                  01660000
+                     !
+               427      Address ISPEXEC "TBDELETE TEMP"                                                          01690000
+                        !
+               428      Call SendRequest "SHARVDEL . "d2c(length(XPOOL),2) !! XPOOL !! ,                         01700000
+                             !
+               430      Call ReceiveData                                                                         01720000
+                             !
+               434      Call SetMessage Data                                                                     01760000
+                             !
+               438   SetMessage: Procedure                                                                       01790100
+                     !
+               451      Address ISPEXEC "SETMSG MSG(AOI000)"                                                     01791404
+                        !
+               457   AddVar:                                                                                     01792000
+                     !
+               459      Call LMinit 32756                                                                        01792200
+                             !
+               460      Call LMedit                                                                              01792300
+                             !
+               461      Call LMreopen                                                                            01792400
+                             !
+               462      VarName = LMget()                                                                        01792500
+                                  !
+               463      VarValue = LMget()                                                                       01792600
+                                   !
+   1   1       465         Call LMfree                                                                           01792800
+                                !
+   1   1       466         Call SendRequest "SHARVPUT . "d2c(length(XPOOL),2)!!XPOOL!!,                          01792900
+                                !
+   1   1       469         Call ReceiveData                                                                      01794100
+                                !
+   1   1       471         Call SetMessage Data                                                                  01794300
+                                !
+   1   1       479         Address ISPEXEC "SETMSG MSG(AOI000)"                                                  01795104
+                           !
+               485   UpdateVar:                                                                                  01795700
+                     !
+               489      Call LMreopen                                                                            01796100
+                             !
+               490      NewValue = LMget()                                                                       01796200
+                                   !
+               491      Call LMfree                                                                              01796300
+                             !
+               492      Call SendRequest "SHARVUPD . "d2c(length(XPOOL),2) !! XPOOL !! ,                         01796400
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   34
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                             !
+               496      Call ReceiveData                                                                         01796800
+                             !
+               499      Call SetMessage Data                                                                     01797100
+                             !
+               504   Init:                                                                                       01797600
+                     !
+               505      Parse Value Socket('Initialize',,                                                        01797700
+                                    !
+               529      Parse Value Socket('GetHostByName', Socket.HostName),                                    01990000
+                                    !
+               544   Connect:                                                                                    02140000
+                     !
+       1       560         Parse Value Socket('Socket',,                                                         02300000
+                                       !
+       1       582         Parse Value Socket('Connect',,                                                        02520000
+                                       !
+   1   2       606            Parse Value Socket('Close',,                                                       02760000
+                                          !
+               630   SendId:                                                                                     03000000
+                     !
+               650      Parse Value Socket('Send',,                                                              03200000
+                                    !
+               669   ReceiveId:                                                                                  03390000
+                     !
+               671      Parse Value Socket('Recv',,                                                              03410000
+                                    !
+               689   SendData:                                                                                   03590000
+                     !
+               693      Parse Value Socket('Send',,                                                              03630000
+                                    !
+               714   ReceiveData:                                                                                03840000
+                     !
+       1       720         Parse Value Socket('Recv',,                                                           03900000
+                                       !
+               746   Disconnect:                                                                                 04160000
+                     !
+               748      Parse Value Socket('Close',,                                                             04180000
+                                    !
+               767   Terminate:                                                                                  04370000
+                     !
+               769      Parse Value Socket('Terminate',,                                                         04390000
+                                    !
+               789   LMinit: Procedure expose AOICTL AOICTLID                                                    04590000
+                     !
+               793      Address ISPEXEC "VGET (ZSCREEN)"                                                         04630000
+                        !
+               795      Address TSO "ALLOC FILE("AOICTL") UNIT(SYSSQ) SP(1 1) TRACK",                            04650000
+                        !
+               800      Address ISPEXEC "LMINIT DATAID(AOICTLID) DDNAME("AOICTL") ENQ(EXCLU)"                    04700000
+                        !
+1===> Cross Reference Listing                    AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   35
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               801      Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(OUTPUT)"                               04710000
+                        !
+               805   LMput: Procedure expose AOICTLID                                                            04750000
+                     !
+               809      Address ISPEXEC "LMPUT DATAID("AOICTLID")",                                              04790000
+                        !
+               817   LMreopen: Procedure expose AOICTLID                                                         04870000
+                     !
+               819      Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"                                             04890000
+                        !
+               820      Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(INPUT)"                                04900000
+                        !
+               824   LMget: Procedure expose AOICTLID                                                            04940000
+                     !
+               826      Address ISPEXEC "LMGET DATAID("AOICTLID")",                                              04960000
+                        !
+               835   LMedit: Procedure expose AOICTLID KEY                                                       05050000
+                     !
+               842      Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"                                             05120000
+                        !
+               845      Address ISPEXEC "EDIT DATAID("AOICTLID") PRESERVE",                                      05150000
+                        !
+               853   LMfree: Procedure expose AOICTL AOICTLID                                                    05230000
+                     !
+               855      Address ISPEXEC "LMFREE DATAID("AOICTLID")"                                              05250000
+                        !
+               856      Address TSO "FREE F("AOICTL")"                                                           05260000
+                        !
+1===> Compilation Statistics                     AOM.LIB.EXEC(AOI$NSRV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:23       Date: 2008-03-11                    Page:   36
+                                                                                                                         
+  
+ REXX Lines  858
+  
+ Size of compiled program in bytes  71568
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              3               2         1       0        0             0
+  
+ The following lines have been flagged
+  
+  44 235 237 
+  
+ Error No.  Line
+  
+        71  235
+  
+       250  44
+  
+       773  237 
+  
+  
+ Finishing time of compilation:  10:55:24

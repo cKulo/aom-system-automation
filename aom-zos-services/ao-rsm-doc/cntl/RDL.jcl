@@ -1,0 +1,57 @@
+//B48835AA JOB ,'KULOVITS',NOTIFY=&SYSUID,
+//             CLASS=C,
+//             MSGCLASS=T
+//*MAIN SYSTEM=SY1
+//IKJEFT01 EXEC PGM=IKJEFT01,DYNAMNBR=50,REGION=4M
+//STEPLIB  DD DSN=B48835A.LIB.LOAD,DISP=SHR
+//SYSEXEC  DD DSN=AOM.LIB.EXEC,DISP=SHR
+//SYSTSPRT DD SYSOUT=*
+//SYSTSIN  DD *
+ %§RDL OSPLEX
+//ISPPROF  DD UNIT=SYSSQ,SPACE=(TRK,(1,1,1)),
+//            DCB=(RECFM=FB,LRECL=80,BLKSIZE=3120)
+//ISPPLIB  DD DSN=ISP.SISPPENU,DISP=SHR
+//ISPMLIB  DD DSN=ISP.SISPMENU,DISP=SHR
+//ISPSLIB  DD DSN=ISP.SISPSLIB,DISP=SHR
+//         DD DSN=ISP.SISPSENU,DISP=SHR
+//ISPTLIB  DD DSN=ISP.SISPTENU,DISP=SHR
+//         DD DISP=SHR,DSN=CANDLE.AF340.RKANISP   V340
+//*        DD DISP=SHR,DSN=CANDLE.AFOP.RKANISP    V320
+//*        DD DISP=SHR,DSN=CANDLE.AF.RKANISP      V250
+//*        DD DISP=SHR,DSN=CANDLE.AO.RKAOTBLI     V240
+//ISPLOG   DD SYSOUT=*,DCB=(RECFM=VA,LRECL=125,BLKSIZE=129)
+//*SYSPRINT DD SYSOUT=*
+//*
+//SYSPRINT DD DISP=(,PASS),UNIT=SYSDA,DSN=&&RSMPROF,
+//            SPACE=(TRK,(10,10)),
+//            DCB=(RECFM=FBA,LRECL=132,BLKSIZE=0)
+//*
+//MAILIT   EXEC XMITIP
+//RSMPROF  DD DISP=(OLD,DELETE),DSN=&&RSMPROF
+//SYSIN    DD *
+xmitip christian.kulovitsõaua.com +
+   subject 'AOM System Automation, RSM profile OSPLEX' +
+   from christian.kulovitsõaua.com +
+   msgt 'This is the current version of RSM profile OSPLEX, +
+        ™created at &date &day +
+        ™on system &sysid by user &userid ' +
+   filedd rsmprof +
+   filename RSM_profile_OSPLEX.pdf +
+   pdfidx 5/1/12 +
+   format pdf/dd:TXT2PDF
+/*
+//TXT2PDF  DD *
+* TXT2PDF Configuration File
+ENCRYPT ST///128/NOEDIT/NOCOPY/NOEDITNOTES
+COMPRESS 9
+CONFIRM Yes
+FONT 7
+PAPER A4
+ORIENT portrait
+LPI 12
+LM 0.4
+RM 0.4
+TM 0.6
+BM 0.6
+OUTLINE RC/1/1/50
+CC Yes

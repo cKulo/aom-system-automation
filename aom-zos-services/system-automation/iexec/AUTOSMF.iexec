@@ -1,0 +1,389 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.20  2008.03.11   11:14:17.246908 */
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'IEE351I' Then Nop
+      When msgid = 'IEE362A' Then Call EnterDumpSYS1MANx
+      When msgid = 'IEE362I' Then Call EnterDumpSYS1MANx
+      When msgid = 'IEE366I' Then Call DataBeingBuffered
+      When msgid = 'IEE391A' Then Call EnterDump
+      When msgid = 'IEE392I' Then Call EnterDump
+      When msgid = 'IEE979W' Then Call DataLost
+      When msgid = 'IEE985A' Then Call LastAvailableDataSet
+      When msgid = 'IEE986E' Then Call UsedBufferSpace
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+    IEE351I SMF SYS1.MAN RECORDING NOT BEING USED
+*/
+         "TRAP ADD("Src.TrapId"IEE351I)",
+          "WTO('IEE351I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEE362A SMF ENTER DUMP FOR SYS1.MANn ON ser
+    IEE362I SMF ENTER DUMP FOR SYS1.MANn ON ser
+*/
+         "TRAP ADD("Src.TrapId"IEE362)",
+          "WTO('IEE362? *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEE366I NO SMF DATA SETS AVAILABLE
+*/
+         "TRAP ADD("Src.TrapId"IEE366I)",
+          "WTO('IEE366I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEE391A SMF ENTER DUMP FOR DATA SET ON VOLSER OS390B,
+                    DSN=SYS1.IPO2.MAN1
+*/
+         "TRAP ADD("Src.TrapId"IEE391A)",
+          "WTO('IEE391A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEE392I SMF ENTER DUMP FOR DATA SET ON VOLSER OS390B,
+                    DSN=SYS1.IPO2.MAN1
+*/
+         "TRAP ADD("Src.TrapId"IEE392I)",
+          "WTO('IEE392I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEE979W SMF DATA LOST - NO BUFFERSPACE
+*/
+         "TRAP ADD("Src.TrapId"IEE979W)",
+          "WTO('IEE979W *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEE985A SMF IS PROCESSING ITS LAST AVAILABLE DATASET
+*/
+         "TRAP ADD("Src.TrapId"IEE985A)",
+          "WTO('IEE985A *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+    IEE986E SMF HAS USED nn% OF AVAILABLE BUFFER SPACE
+*/
+         "TRAP ADD("Src.TrapId"IEE986E)",
+          "WTO('IEE986E *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"ISMF)",
+          "TOD(24:00:00)",
+          "INTERVAL(24:00:00)",
+          "ACTION('OPER ''I SMF''')",
+          "LOG",
+          "ENABLE"
+
+         RSV.SMF.SwitchDate = ''
+         RC = SHARVGET("SYSTEM","RSV.SMF.")
+         If RSV.SMF.SwitchDate >< date('S') Then Do
+            "OPER 'I SMF'"
+            End
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      When activity = '' Then Do
+         Call DisplaySMFandDump
+         End
+
+      Otherwise
+      End
+   End
+
+Return
+
+
+EnterDumpSYS1MANx: Procedure Expose Src. aotext aosid
+/*
+   IEE362A SMF ENTER DUMP FOR SYS1.MAN1 ON OS390C
+   IEE362I SMF ENTER DUMP FOR SYS1.MAN1 ON OS390C
+*/
+   Parse Var AOTEXT msgid "SMF ENTER DUMP FOR SYS1.MAN" man " ON" ser
+   "OPER 'RO "aosid",S SMFDUMP,MAN="man"'"
+   Call SetSwitchDate
+   Return
+
+
+SetSwitchDate: Procedure
+   RSV.SMF.SwitchDate = date('S')
+   RC = SHARVPUT("SYSTEM","RSV.SMF.","CKPT")
+   Return
+
+
+EnterDump: Procedure Expose Src. aotext aosid
+/*
+   IEE391A SMF ENTER DUMP FOR DATA SET ON VOLSER OS390B,
+                   DSN=SYS1.IPO2.MAN2
+   IEE392I SMF ENTER DUMP FOR DATA SET ON VOLSER OS390C, DSN=
+                   SYS1.IPO3.MAN1
+*/
+   mlwto = GLBVGET('AOTXT#')
+   If mlwto = 1 Then Do i = 2 to AOTXT#
+      ret = GLBVGET('AOTXT'i)
+      AOTEXT = AOTEXT !! value('AOTXT'i)
+      End
+
+   Parse Var AOTEXT msgid . "VOLSER" ser "," . "DSN=" dsn .
+   "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"
+   Call SetSwitchDate
+   Return
+
+
+LastAvailableDataSet: Procedure Expose Src. aotext aosid
+/*
+   IEE985A SMF IS PROCESSING ITS LAST AVAILABLE DATASET
+*/
+   Call DisplaySMFandDump
+   Return
+
+
+DataBeingBuffered: Procedure Expose Src. aotext aosid
+/*
+IEE366I NO SMF DATA SETS AVAILABLE--DATA BEING BUFFERED TIME=00:00:02
+*/
+   Call DisplaySMFandDump
+   Return
+
+
+UsedBufferSpace: Procedure Expose Src. aotext aosid
+/*
+   IEE986E SMF HAS USED    37% OF AVAILABLE BUFFER SPACE
+*/
+   Return
+
+
+DataLost: Procedure Expose Src. aotext aosid
+   Return
+
+
+DisplaySMFandDump: Procedure Expose Src. aosid
+
+/*
+D SMF
+IEE974I 08.59.49 SMF DATA SETS 917
+          NAME                VOLSER SIZE(BLKS) %FULL  STATUS
+        P-OS.IPO2.MAN1        OS390B     72000    19  ACTIVE
+        S-OS.IPO2.MAN2        OS390B     72000     0  ALTERNATE
+        S-OS.IPO2.MAN3        OS390B     18000     0  ALTERNATE
+D SMF
+IEE366I NO SMF DATA SETS AVAILABLE--DATA BEING BUFFERED TIME=08.39.30
+*/
+  "TRAP DISABLE("Src.TrapId"IEE366I)"
+   If active('JES3') Then Do
+      RC = REDIRECT("line.", "*")
+      "OPER 'RO "aosid",D SMF' RESP"
+      Do l = 1 to line.0
+         If l = 1 Then Do
+            Parse Var Line.l msgid .
+            If msgid = "IEE366I" Then Do
+               "OPER 'RO "aosid",SET SMF="RxIPA('SMF')"'"
+               End
+            If msgid = "IEE974I" Then l = min(3, line.0)
+            End
+         Parse Var line.l type '-' dsn ser blks used status
+         If status = 'DUMP REQUIRED' Then,
+            "OPER 'RO "aosid",S SMFDUMP,MAN="dsn"'"
+         End
+      End
+  "TRAP ENABLE("Src.TrapId"IEE366I)"
+   Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

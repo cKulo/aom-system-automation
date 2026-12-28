@@ -1,0 +1,42 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+*/
+trace 'I'
+Parse Source . Mode Exec .
+If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do
+   VarName = translate(arg(1))
+   SysName = translate(arg(2))
+   End
+Else Parse Upper Arg VarName, SysName, .
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE'
+
+If AOTTYPE = 'COM' Then Do
+   RC = SYSVGET(VarName)
+   If RC = 1 Then Data = value(VarName)
+   RC = COMSDRCV(, Data, 'DATARPLY')
+   End
+
+Else Do
+   If AOSYSID = SysName Then Do
+      RC = SYSVGET(VarName)
+      If RC = 1 Then RV = value(VarName)
+                Else RV = ''
+      End
+   Else Do
+      RC = LNKCHECK(SysName)
+      If RC = 0 Then Do
+         CMD = "EX "Exec "'"VarName SysName"'"
+         RC = COMSDRCV(SysName, CMD, 'EXEC', 256)
+         If RC > 4 Then RV = ''
+                   Else RV = COMDATA.1
+         End
+      Else RV = ''
+      End
+   If Mode = "FUNCTION" Then Return RV
+   Say VarName 'on' SysName '=' RV
+   Return 0
+   End

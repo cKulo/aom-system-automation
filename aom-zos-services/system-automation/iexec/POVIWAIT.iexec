@@ -1,0 +1,95 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+
+   POVIWAIT:
+
+   Wait Until an environment returns data containing a string
+   (asynchronously)
+
+   Input:
+     arg1    WaitTime
+     arg2    count
+     arg3-argn pattern
+
+   Output:
+     RC  0    not found
+         n    Number of pattern that matches first
+
+*/
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+
+Parse Arg WaitTime, MaxCount
+
+p = 0
+Do a = 3 to arg()
+   If arg(a,'E') Then Do
+      p = p + 1
+      Pattern.p = arg(a)
+      End
+   End
+Pattern.0 = p
+
+If datatype(WaitTime, 'Whole') = 0 Then WaitTime = 1
+If MaxCount = '' Then MaxCount = 1
+
+Call 'SYSVGET' 'AOPOVITG'
+
+found = 0
+Do MaxCount Until found > 0
+
+   Call 'GLBVGET' 'LINE#'
+
+   Do l = 1 to LINE# Until found > 0
+      Call 'GLBVGET' 'LINE'l, 'NOTRUNC'
+      Do p = 1 to Pattern.0
+         If match(value('LINE'l),Pattern.p) Then Do
+            found = p
+            Leave
+            End
+         End
+      End
+
+   If found = 0 Then "'"AOPOVITG"WAIT" WaitTime
+   End
+
+Return found

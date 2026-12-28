@@ -1,0 +1,797 @@
+/* Rexx */
+/*%Copyright Copyright (c)  2005.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.20  2005.02.17   10:05:09.943041 */
+
+Parse Source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+
+Parse Arg argHostName argPort
+
+Address SYSCALL
+
+Address ISPEXEC "VGET ZSCREEN"
+
+Socket. = ''
+Socket.LinkId = "AOI2AOM"
+Socket.ClientId = sysvar("SYSUID")ZSCREEN
+
+If Socket.SocketId = '' Then Do
+   LASTCC = SockInit()
+   If LASTCC = 0 Then Do
+      LASTCC = SockConnect(argHostName, argPort, 3 20)
+      If LASTCC = 0 Then Do
+         LASTCC = SockSendId()
+         If LASTCC = 0 Then LASTCC = SockReceiveId()
+         End
+      End
+   If LASTCC = 0 Then Call DisplayVars
+
+   If Socket.SocketId >< '' Then Do
+      Call SockSendRequest "DISCONNECT"
+      Call SockDisconnect
+      Call SockTerminate
+      End
+   End
+
+Return
+
+
+CreateTable:
+
+   Address ISPEXEC "TBCREATE TEMP NOWRITE REPLACE",
+                      "KEYS(KEY)",
+                      "NAMES(LCMD, CMD, LINE)"
+   Address ISPEXEC "TBSORT   TEMP FIELDS(KEY)"
+   Return
+
+
+AddVars:
+
+   Parse arg Mask, Opts, Pool
+
+trace = trace('O')
+   Call CreateTable
+   Call SockSendRequest "SHARVLST . RSVS("Mask") "Opts" POOL("Pool")"
+   Call SockReceiveData
+   Parse Var RESULT LASTCC Packet
+   Parse Var Packet 1 LinkId 9 DataType 17 lReply 19 lSend 21 Data
+   Parse Var Data dlm 2 Lines (dlm) Data
+
+   Do While length(Data) > 0
+      Parse Var Data lLine (dlm) KEY LINE  (dlm) Data
+      LCMD = ''
+      CMD = ''
+      Address ISPEXEC "TBADD TEMP ORDER"
+      End
+
+trace = trace(trace)
+   Return
+
+
+DisplayVars:
+
+/*Trace 'I'*/
+   TDTOP = 0
+   CUR = "ZCMD"
+   CSRROW = 0
+   ONAME =
+   XNAME =
+   OOPTS =
+   XOPTS =
+   OPOOL = "SYSTEM"
+   XPOOL = "SYSTEM"
+   OCMD =
+/* If ONAME <> XNAME Then Call AddVars XNAME, XOPTS, XPOOL*/
+   Call CreateTable
+
+   Address ISPEXEC "CONTROL DISPLAY SAVE"
+
+   TDRC = 0
+   Do Until TDRC >= 8
+/*    Address ISPEXEC "CONTROL ERRORS Return"*/
+      TBPANEL = ''
+      If TDRC < 4 Then Do
+         Address ISPEXEC "TBTOP TEMP"
+         Address ISPEXEC "TBSKIP TEMP NUMBER("TDTOP")"
+/*       TBPANEL = "PANEL(AOI$RSVS)" */
+         TBPANEL = "PANEL(AOIRSVS)"
+         End
+      Address ISPEXEC "TBDISPL TEMP" TBPANEL,
+                              "CURSOR("CUR")" ,
+                              "CSRROW("CSRROW")" ,
+                              "ROWID(CSRROW)" ,
+                              "AUTOSEL(NO)"
+      TDRC = RC
+      Address ISPEXEC "CONTROL ERRORS CANCEL"
+
+      If TDRC > 8 Then Do
+         Say "ISPEXEC TBDISPL failed, RC="TDRC
+         Leave
+         End
+
+      TDTOP = ZTDTOP
+      TDSELS = ZTDSELS
+
+      Parse Upper Var ZCMD PCMD .
+      Select
+         When PCMD = '' Then Nop
+         When PCMD = 'BROWSE' Then Call BrowseVars
+         When PCMD = 'EDIT' Then Call BrowseVars
+         When PCMD = 'ADD' Then Call AddVar
+         When PCMD = 'REFRESH' Then Do
+            Call AddVars ONAME, OOPTS, OPOOL
+            ZCMD =
+            TDRC = 2
+            End
+         Otherwise
+         ZERRHM = "AOIH"
+         ZERRALRM = "YES"
+         ZERRSM = "Invalid command"
+         ZERRLM = PCMD "is not a valid primary command"
+         CUR = "ZCMD"
+         Address ISPEXEC "SETMSG MSG(AOI000)"
+         TDRC = 2
+         End
+
+      If TDRC = 0 ! (TDRC <> 8 & TDSELS = 0) Then Do
+         If ONAME <> XNAME,
+          ! OOPTS <> XOPTS,
+          ! OPOOL <> XPOOL Then Do
+            If pos('*',XNAME) > 0,
+             & pos('PATTERN', XOPTS) = 0 Then XOPTS = XOPTS 'PATTERN'
+            Call AddVars XNAME, XOPTS, XPOOL
+            ONAME = XNAME
+            OOPTS = XOPTS
+            OPOOL = XPOOL
+            End
+         End
+
+      If TDRC = 4 ! TDSELS > 0 Then Do
+         CUR = "LCMD"
+         If LCMD = "=" Then LCMD = OCMD
+                       Else OCMD = LCMD
+         Select
+            When LCMD = "A" Then Do
+               TDRC = 0
+               Call AddVar
+               End
+            When LCMD = "B" Then Do
+               TDRC = 0
+               Call LMinit 32756
+               Call LMput KEY
+               Call LMput LINE
+               Call LMedit
+               Call LMfree
+               End
+            When LCMD = "D" Then Do
+               Call DeleteVar
+               End
+            When LCMD = "E" Then Do
+               TDRC = 0
+               Call LMinit 32756
+               Call LMput LINE
+               If LMedit() = 0 Then Call UpdateVar
+               Else Call LMfree
+               End
+            Otherwise
+            End
+         End
+
+      If TDRC = 8 Then Do
+         Address ISPEXEC "TBEND TEMP"
+         End
+      End
+
+   Address ISPEXEC "CONTROL DISPLAY RESTORE"
+   Return
+
+
+DeleteVar:
+
+   VarName = KEY
+   Address ISPEXEC "TBDELETE TEMP"
+   Call SockSendRequest "SHARVDEL . "d2c(length(XPOOL),2) !! XPOOL !! ,
+                                     d2c(length(VarName),2) !! VarName
+   Call SockReceiveData
+   Parse Var RESULT LASTCC Packet
+   Parse Var Packet 1 LinkId 9 DataType 17 lReply 19 lSend 21 Data
+
+   Call SetMessage Data
+   Return
+
+
+SetMessage: Procedure
+
+   Parse Arg Data, Help, Alarm
+
+   If Arg(2, 'Omitted') then Help = "AOIH"
+   If Arg(3, 'Omitted') then Alarm = "YES"
+
+   ZERRHM = Help
+   ZERRALRM = Alarm
+
+   Parse Var Data dlm 2 Lines (dlm),
+                          lSM (dlm) ZERRSM (dlm),
+                          lLM (dlm) ZERRLM (dlm)
+   Address ISPEXEC "SETMSG MSG(AOI000)"
+   CUR = "ZCMD"
+
+   Return
+
+
+AddVar:
+
+   Call LMinit 32756
+   Call LMedit
+   Call LMreopen
+   VarName = LMget()
+   VarValue = LMget()
+   If VarName >< '' Then Do
+      Call LMfree
+      Call SockSendRequest "SHARVPUT . "d2c(length(XPOOL),2)!!XPOOL!!,
+                                    d2c(length(VarName),2)!!VarName !!,
+                                    d2c(length(VarValue),2)!!VarValue
+      Call SockReceiveData
+      Parse Var RESULT LASTCC Packet
+      Parse Var Packet 1 LinkId 9 DataType 17 lReply 19 lSend 21 Data
+      Call SetMessage Data
+      End
+   Else Do
+      ZERRHM = "AOIH"
+      ZERRALRM = "YES"
+      ZERRSM = "Not added"
+      ZERRLM = "No VarName defined"
+      CUR = "ZCMD"
+      Address ISPEXEC "SETMSG MSG(AOI000)"
+      End
+
+   Return
+
+
+UpdateVar:
+
+   VarName = KEY
+   OldValue = LINE
+   Call LMreopen
+   NewValue = LMget()
+   Call LMfree
+   Call SockSendRequest "SHARVUPD . "d2c(length(XPOOL),2) !! XPOOL !! ,
+                                 d2c(length(VarName),2) !! VarName !!,
+                                 d2c(length(OldValue),2) !! OldValue !!,
+                                 d2c(length(NewValue),2) !! NewValue
+   Call SockReceiveData
+   Parse Var RESULT LASTCC Packet
+   Parse Var Packet 1 LinkId 9 DataType 17 lReply 19 lSend 21 Data
+   Call SetMessage Data
+
+   Return
+
+
+BrowseVars:
+   Address ISPEXEC "TBTOP TEMP"
+   Call LMinit 32756
+   Address ISPEXEC "TBSKIP TEMP"
+   Do While RC = 0
+      Call LMput KEY'='LINE
+      Address ISPEXEC "TBSKIP TEMP"
+      End
+   Call LMedit
+   Call LMfree
+   Return
+
+
+LMinit: Procedure expose AOICTL AOICTLID
+
+   Parse Arg LRECL
+
+   Address ISPEXEC "VGET (ZSCREEN)"
+   AOICTL = "AOICTL" !! ZSCREEN
+   Address TSO "ALLOC FILE("AOICTL") UNIT(SYSSQ) SP(1 1) TRACK",
+                     "NEW DEL REUS",
+                     "DSORG(PS) RECFM(V B)",
+                     "LRECL("LRECL") BLKSIZE(32760)"
+
+   Address ISPEXEC "LMINIT DATAID(AOICTLID) DDNAME("AOICTL") ENQ(EXCLU)"
+   Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(OUTPUT)"
+   Return
+
+
+LMput: Procedure expose AOICTLID
+
+   Parse Arg Line
+
+   If length(Line) = 0 then Line = ' '
+
+   Address ISPEXEC "LMPUT DATAID("AOICTLID")",
+                   "MODE(INVAR)",
+                   "DATALOC(LINE)",
+                   "DATALEN("length(Line)")"
+
+   Return
+
+
+LMreopen: Procedure expose AOICTLID
+
+   Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"
+   Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(INPUT)"
+   Return
+
+
+LMget: Procedure expose AOICTLID
+
+   Address ISPEXEC "LMGET DATAID("AOICTLID")",
+                   "MODE(INVAR)",
+                   "DATALOC(LINE)",
+                   "DATALEN(LLINE)",
+                   "MAXLEN(32760)"
+   If RC > 0 Then LINE = ''
+   Return strip(LINE,'T')
+
+
+LMedit: Procedure expose AOICTLID KEY
+   Parse Arg PANEL, MACRO, PROFILE
+
+   If arg(1,'Exists') Then PANEL = "PANEL("PANEL")"
+   IF arg(2,'Exists') Then MACRO = "MACRO("MACRO")"
+   IF arg(3,'Exists') Then PROFILE = "PROFILE("PROFILE")"
+
+   Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"
+   Address ISPEXEC "CONTROL DISPLAY SAVE"
+   TITLE = KEY
+   Address ISPEXEC "EDIT DATAID("AOICTLID") PRESERVE",
+                         PANEL MACRO PROFILE
+   EDRC = RC
+   Address ISPEXEC "CONTROL DISPLAY RESTORE"
+
+   Return EDRC
+
+
+LMfree: Procedure expose AOICTL AOICTLID
+
+   Address ISPEXEC "LMFREE DATAID("AOICTLID")"
+   Address TSO "FREE F("AOICTL")"
+
+   Return
+
+/*-INCLUDE AO$SOCK  */
+/*         AO$SOCK - TCPIP Socket Client Connection to AF/Operator    */
+/*                   for use in Environments where COMSDRCV is        */
+/*                   unavailable                                      */
+/* ------------------------------------------------------------------ */
+
+/*
+On Entry:
+      Socket. = ''
+      Socket.SubTaskId = 'AO/BATCH'
+      Socket.ConnectHostName = 'LOCALHOST'
+      Socket.ConnectPort = 2087
+
+      Socket.LinkId            for SendId
+      Socket.ClientId          for SendId
+
+On Return:
+      Socket.Version
+      Socket.HostId
+      Socket.HostName
+      Socket.Domain
+*/
+
+SockInit: Procedure expose Socket. Src.
+
+   If Socket.SubTaskId = '' Then,
+      Socket.SubTaskId = left(translate('123456789ABXYZ',,
+                              time('L'),'12X34Y56Z789AB'),8)
+
+   Parse Value Socket('Version'),
+          With API_RC,
+               Socket.Version
+
+   Parse Value Socket('Initialize',,
+                      Socket.SubTaskId),
+          With API_RC,
+               API_Data
+
+   If API_RC = 0 Then Do
+      Parse Value API_Data,
+             With Socket.SubTaskId,
+                  Socket.MaxDesc,
+                  Socket.Service
+      End
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "Socket(Initialize) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Parse Value Socket('GetHostId'),
+          With API_RC,
+               Socket.HostId
+
+   Parse Value Socket('GetHostName'),
+          With API_RC,
+               Socket.HostName
+
+   Parse Value Socket('GetDomainName'),
+          With API_RC,
+               Socket.Domain
+
+   Return API_RC
+
+
+SockConnect: Procedure expose Socket. Src.
+
+/*----------------------------------------------------------------*/
+/*                                                                */
+/* Connect to the server                                          */
+/*                                                                */
+/* If connect fails (ETIMEDOUT), we must close the socket,        */
+/* get a new one and try to connect to the next IP Address        */
+/* in the list, we received on the gethostbyname Call.            */
+/*                                                                */
+/*----------------------------------------------------------------*/
+
+   Parse Arg ConnectHostName, ConnectPort, Retries, Option
+
+   If words(Retries) > 1 Then Do
+      Delay = word(Retries,2)
+      Retries = word(Retries,1)
+      End
+   If Retries = '' Then Do
+      Retries = 1
+      Delay = ''
+      End
+   Else Do
+      If verify(Retries,'0123456789') > 0 Then Retries = 1
+      If Retries > 5 Then Retries = 5
+      Delay = ''
+      End
+   If Delay = '' Then Delay = 20
+   Else Do
+      If verify(Delay,'0123456789') > 0 Then Delay = 20
+      If Delay > 120  Then Delay = 120
+      End
+
+   connected = 0
+   E = "++" Src.Exec ":"
+
+   Parse Value Socket('GetHostByName', ConnectHostName),
+          With API_RC,
+               ConnectHostIpAddressList
+
+   If API_RC = 0 Then Do
+      ips = words(ConnectHostIpAddressList)
+      Do i = 1 to ips
+         ConnectHostIpAddress.i = word(ConnectHostIpAddressList,i)
+         End
+      ConnectHostIpAddress.0 = ips
+      End
+   Else Do
+      ConnectHostIpAddress.1 = ConnectHostName
+      ConnectHostIpAddress.0 = 1
+      End
+
+   Do r = 1 To Retries Until(connected)
+      Do i = 1 To ConnectHostIpAddress.0 Until(connected)
+
+         Parse Value Socket('Socket',,
+                            'AF_INET',,
+                            'SOCK_STREAM'),
+                With API_RC,
+                     API_Data
+         If API_RC = 0 Then Do
+            Parse Value API_Data,
+                   With Socket.SocketId
+            End
+         Else Do
+            Parse Value API_Data,
+                   With Error.Name,
+                        Error.Socket,
+                        Error.Description
+            Say E "Socket(Socket) failed at" stck()","
+            Say E "   Error Number" API_RC
+            Say E "   Message Name" Error.Name
+            Say E "   Socket Type " Error.Socket
+            Say E "   Description " Error.Description
+            Exit API_RC
+            End
+
+         If API_RC = 0 & Option >< '' Then Do until Option = ''
+            Parse Var Option OptName '(' OptVal ')' Option
+            OptName = strip(OptName)
+            OptVal = strip(OptVal)
+            Parse Value Socket('SetSockOpt',,
+                                Socket.SocketId,,
+                               'SOL_SOCKET',,
+                                OptName,,
+                                OptVal),
+                   With API_RC,
+                        API_Data
+            If API_RC > 0 Then Do
+               Parse Value API_Data,
+                      With Error.Name,
+                           Error.Socket,
+                           Error.Description
+               Say E "Socket(SetSockOpt) failed at" stck()","
+               Say E "   Error Number" API_RC
+               Say E "   Message Name" Error.Name
+               Say E "   Socket Type " Error.Socket
+               Say E "   Description " Error.Description
+               Exit API_RC
+               End
+            End
+
+         Parse Value Socket('Connect',,
+                             Socket.SocketId,,
+                            'AF_INET',
+                             ConnectPort,
+                             ConnectHostIpAddress.i),
+                With API_RC,
+                     API_Data
+         If API_RC = 0 Then Do
+            connected = 1
+            End
+         Else Do
+            Parse Value API_Data,
+                   With Error.Name,
+                        Error.Socket,
+                        Error.Description
+            Say E "Socket(Connect) failed at" stck()","
+            Say E "   Error Number" API_RC
+            Say E "   Message Name" Error.Name
+            Say E "   Socket Type " Error.Socket
+            Say E "   Description " Error.Description
+            Say E "   Socket Id   " Socket.SocketId
+            Say E "   Port Number " ConnectPort
+            Say E "   Host Address" ConnectHostIpAddress.i
+
+            Parse Value Socket('Close',,
+                                Socket.SocketId),
+                   With CLAPI_RC,
+                        CLAPI_Data
+            Socket.SocketId = ''
+            If CLAPI_RC > 0 Then Do
+               Parse Value CLAPI_Data,
+                      With Error.Name,
+                           Error.Socket,
+                           Error.Description
+               Say E "Socket(Close) failed at" stck()","
+               Say E "   Error Number" CLAPI_RC
+               Say E "   Message Name" Error.Name
+               Say E "   Socket Type " Error.Socket
+               Say E "   Description " Error.Description
+               Exit CLAPI_RC
+               End
+            If r < Retries Then Do
+               If syscalls('ON') = 0 Then Do
+                  Address SYSCALL "sleep " Delay
+                  RC = syscalls('OFF')
+                  End
+               End
+            End
+         End
+      End
+
+   Return API_RC
+
+
+SockSendId: Procedure expose Socket. Src.
+
+   dType = "ID"
+   lReply = 4096
+   Data = "NAME=AO/SOCKET;" !! ,
+          "Version=1;" !! ,
+          "MAINTENANCE=INITIAL," !! ,
+                      " (c) Copyright Christian Kulovits 2004;" !! ,
+          "DATA=EBCDIC;" !! ,
+          "CLIENTID="Socket.ClientId";" !! ,
+          "REPLY=YES;"
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Socket.LinkId, Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,2), Buffer, 17, 2)
+   Buffer = overlay(d2c(lSend,2),  Buffer, 19, 2)
+   Buffer = overlay(Data,          Buffer, 21)
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "Socket(Send) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+   Return API_RC
+
+
+SockReceive: Procedure expose Socket. Src.
+
+   Parse Value Socket('Recv',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "Socket(Recv) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+   Return API_RC API_Data
+
+
+SockReceiveId: Procedure expose Socket. Src.
+   Parse Value SockReceive(),
+          With API_RC,
+               API_Data
+   Return API_RC
+
+
+SockSendData: Procedure expose Socket. Src.
+
+   Parse Arg Buffer
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "Socket(Send) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+   Return API_RC
+
+
+SockReceiveData: Procedure expose Socket. Src.
+
+   Packet = ''
+   lSend = 0
+   Do While length(Packet) < lSend + 20
+      Parse Value Socket('Recv',,
+                          Socket.SocketId),
+             With API_RC,
+                  API_Data
+
+      If API_RC = 0 Then Do
+         Parse Var API_Data lData Data
+         If Packet = '' Then Do
+            Parse Var Data 1 LinkId 9 dType 17 lReply 19 lSend 21 .
+            lSend = c2d(lSend)
+            Packet = Data
+            End
+         Else Packet = Packet !! Data
+         End
+      Else Do
+         E = "++" Src.Exec ":"
+         Say E "Socket(Recv) failed at" stck()","
+         Say E "   Error Number" API_RC
+         Say E "   Error Text  " API_Data
+         Leave
+         End
+      End
+
+   Return API_RC Packet
+
+
+SockSendRequest: Procedure expose Socket. Src.
+
+   Parse Arg Request
+
+   dType = "EXEC"
+   lReply = 32767
+   Data = Request
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Socket.LinkId, Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,2), Buffer, 17, 2)
+   Buffer = overlay(d2c(lSend,2),  Buffer, 19, 2)
+   Buffer = overlay(Data,          Buffer, 21)
+
+   RC = SockSendData(Buffer)
+   Return RC
+
+
+SockDisconnect: Procedure expose Socket. Src.
+
+   Parse Value Socket('Close',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC = 0 Then Socket.SocketId = ''
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "Socket(Close) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      End
+
+   Return API_RC
+
+
+SockTerminate: Procedure expose Socket. Src.
+
+
+   Parse Value Socket('Terminate',,
+                       Socket.SubTaskId),
+          With API_RC,
+               API_Data
+   If API_RC = 0 Then Socket.SubTaskId = ''
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      E = "++" Src.Exec ":"
+      Say E "Socket(Terminate) failed at" stck()","
+      Say E "   Error Number" API_RC
+      Say E "   Message Name" Error.Name
+      Say E "   Socket Type " Error.Socket
+      Say E "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Return API_RC
+
+
+a2e: Procedure
+
+   RC = SHARVGET("SYSTEM", "AOASCII")
+   RC = SHARVGET("SYSTEM", "AOEBCDIC")
+   Return translate(arg(1), AOEBCDIC, AOASCII)
+
+
+e2a: Procedure
+
+   RC = SHARVGET("SYSTEM", "AOASCII")
+   RC = SHARVGET("SYSTEM", "AOEBCDIC")
+   Return translate(arg(1), AOASCII, AOEBCDIC)
+
+
+stck: Procedure
+
+  Return translate('1234.56.78',date('S'),'12345678')"  "time('L')
+

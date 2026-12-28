@@ -1,0 +1,315 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'
+
+id = 0
+autostop = '?'
+
+do until autostop.status = 'ok'
+   "WTOR 'Request AUTOSTOP for System" aosid "''Y'' or ''N'';",
+         "Default = ''N'' after 30 secs'",
+         "MSGID(!AOM000A)",
+         "ROUT(1)",
+         "DESC(2)",
+         "REPLY(AUTOSTOP)",
+         "TIMEOUT(30,'N')"
+
+   call GLBVGET('AUTOSTOP')
+   upper autostop
+   select
+      when autostop = 'Y' then do
+         autostop.status = 'ok'
+         end
+      when autostop = 'N' then do
+         autostop.status = 'ok'
+         end
+      otherwise
+         "WTO 'Invalid Reply'",
+              "MSGID(!AOM000I)",
+              "ROUT(1)"
+      end
+   end
+
+if autostop = 'Y' then do
+   S = MVSVAR('SYMDEF','S')
+   SYSN = MVSVAR('SYMDEF','SYSN')
+   SYSNAME = MVSVAR('SYMDEF','SYSNAME')
+   AFOPõ    = "AFOP"S
+   AFOPõM   = "AFOP"S"M"
+   DFHSMõ   = "DFHSM"S
+   NSPYõ    = "NSPY"S
+   CMSõ     = "CMS"S
+   OMõCSA   = "OM"S"CSA"
+   OMõETE   = "OM"S"ETE"
+   OMõRCOL  = "OM"S"RCOL"
+   OMõHDI   = "OM"S"HDI"
+   OMõEPZM  = "OM"S"EPZM"
+   OMõMVS   = "OM"S"MVS"
+   OCõ      = "OC"S
+   OCõCI    = "OC"S"CI"
+   O2õ      = "O2"S
+   O2õCI    = "O2"S"CI"
+   ONõ      = "ON"S
+   OSõ      = "OS"S
+   NMõ      = "NM"SYSN
+
+                              call Attach('JES3  STOP BATCH'SYSNAME)
+   if active('LPDXWTR' ) then call Attach('LPDXWTR  STOP')
+   if active('CSUBSYS' ) then call Attach('CSUBSYS  STOP')
+   if active('CMS'     ) then call Attach('CMS      STOP')
+   if active('OMCSA'   ) then call Attach('OMCSA    STOP')
+   if active('OMETE'   ) then call Attach('OMETE    STOP')
+   if active('OMRCOL'  ) then call Attach('OMRCOL   STOP')
+   if active('OMHDI'   ) then call Attach('OMHDI    STOP')
+   if active('OMEPZM'  ) then call Attach('OMEPZM   STOP')
+   if active('OMMVS'   ) then call Attach('OMMVS    STOP')
+   if active('OC'      ) then call Attach('OC       STOP')
+   if active('OCCI'    ) then call Attach('OCCI     STOP')
+   if active('O2'      ) then call Attach('O2       STOP')
+   if active('ON'      ) then call Attach('ON       STOP')
+   if active('OS'      ) then call Attach('OS       STOP')
+   if active('OVW'     ) then call Attach('OVW      STOP')
+   if active('O2CI'    ) then call Attach('O2CI     STOP')
+   if active( CMSõ     ) then call Attach('CMSõ     STOP')
+   if active( OMõCSA   ) then call Attach('OMõCSA   STOP')
+   if active( OMõETE   ) then call Attach('OMõETE   STOP')
+   if active( OMõRCOL  ) then call Attach('OMõRCOL  STOP')
+   if active( OMõHDI   ) then call Attach('OMõHDI   STOP')
+   if active( OMõEPZM  ) then call Attach('OMõEPZM  STOP')
+   if active( OMõMVS   ) then call Attach('OMõMVS   STOP')
+   if active( OCõ      ) then call Attach('OCõ      STOP')
+   if active( OCõCI    ) then call Attach('OCõCI    STOP')
+   if active( O2õ      ) then call Attach('O2õ      STOP')
+   if active( O2õCI    ) then call Attach('O2õCI    STOP')
+   if active('ONB'     ) then call Attach('ONB      STOP')
+   if active('OSA'     ) then call Attach('OSA      STOP')
+   if active('OVA'     ) then call Attach('OVA      STOP')
+   if active('BCSSAESP') then call Attach('BCSS     STOP . AESP')
+   if active('BCSSAES1') then call Attach('BCSS     STOP . AES1')
+   if active('BCSSAES2') then call Attach('BCSS     STOP . AES2')
+   if active('BCSSAES3') then call Attach('BCSS     STOP . AES3')
+   if active('BCSSAES4') then call Attach('BCSS     STOP . AES4')
+   if active('BCSSAES5') then call Attach('BCSS     STOP . AES5')
+   if active('BMCP'    ) then call Attach('BMCP     STOP')
+   if active('RCMS'    ) then call Attach('RCMS     STOP')
+   if active('SASSRV1' ) then call Attach('SASSRV   STOP . 1')
+   if active('SASSRV2' ) then call Attach('SASSRV   STOP . 2')
+   if active('SASSRV3' ) then call Attach('SASSRV   STOP . 3')
+   if active( NMõ      ) then call Attach('NMõ      STOP')
+   if active('NM'      ) then call Attach('NM       STOP')
+   if active('NMSSI'   ) then call Attach('NMSSI    STOP')
+   if active('MVSNFS'  ) then call Attach('MVSNFS   STOP')
+   if active('IMWEBSRV') then call Attach('IMWEBSRV STOP')
+   if active('CADS'    ) then call Attach('CADS     STOP')
+   if active('CA11'    ) then call Attach('CA11     STOP')
+   if active('CA7ICOM' ) then call Attach('CA7ICOM  STOP')
+   if active('CA7'     ) then call Attach('CA7      STOP')
+   if active('APPC'    ) then call Attach('APPC     STOP')
+   if active('ASCH'    ) then call Attach('ASCH     STOP')
+   if active('DLF'     ) then call Attach('DLF      STOP')
+   if active('TCPIP'   ) then call Attach('TCPIP    STOP')
+   if active('FTPQH'   ) then call Attach('FTPQH    STOP')
+   if active('OSASF'   ) then call Attach('OSASF    STOP')
+   if active('DSNAMSTR') then call Attach('DSNA     STOP')
+   if active('DSNBMSTR') then call Attach('DSNB     STOP')
+   if active('DSNCMSTR') then call Attach('DSNC     STOP')
+   if active('RACF'    ) then call Attach('RACF     STOP')
+   if active('RMFGAT'  ) then call Attach('RMF      STOP III')
+   if active('RMF'     ) then call Attach('RMF      STOP')
+   if active('OAM'     ) then call Attach('OAM      STOP')
+   if active('ROSCOE'  ) then call Attach('ROSCOE   STOP')
+   if active('TSO'     ) then call Attach('TSO      STOP')
+   if active('NMP'     ) then call Attach('NMP      STOP')
+   if active( NSPYõ    ) then call Attach('NSPYõ    STOP')
+   if active('NSPY'    ) then call Attach('NSPY     STOP')
+   if active('ELD'     ) then call Attach('ELD      STOP')
+   if active('LLA'     ) then call Attach('LLA      STOP')
+   if active('VLF'     ) then call Attach('VLF      STOP')
+   if active( DFHSMõ   ) then call Attach('DFHSMõ   STOP')
+   if active('DFHSM'   ) then call Attach('DFHSM    STOP')
+   if active('AFPOVI'  ) then call Attach('AFPOVI   STOP')
+   if active('EJES'    ) then call Attach('EJES     STOP')
+   if active('EJESCAS' ) then call Attach('EJESCAS  STOP')
+/* if active('NET'     ) then call Attach('NET      STOP')   */
+   if active('EPWFFST' ) then call Attach('EPWFFST  STOP')
+   if active( AFOPõ    ) then call Attach('AFOPõ    STOP')
+   if active('AFOP'    ) then call Attach('AFOP     STOP')
+   end
+
+exit
+
+
+Attach:
+
+   parse arg Resource Activity
+
+   "TRAP ADD("Src.TrapId''right(value('id',id+1),8,'0')")",
+    "TOD(*)",
+    "ACTION('EX "Resource" ''"space(Activity)"''')"
+
+   return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

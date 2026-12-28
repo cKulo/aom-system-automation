@@ -1,0 +1,35 @@
+APPLID T2
+IF LASTCC = 4 THEN DO
+   WTOR 'TCICS2 will be started now, +
+         Enter YES or NO  (YES after 60 secs)' +
+         TIMEOUT(60 YES) VALID(YES NO)
+   IF REPLY = YES THEN DO
+      WTO 'Starting now TCICS2 .......'
+      RSM 'RCF START TCICS2' TIMEOUT(300) PROMPT(120 W)
+      IF LASTCC = 0 THEN DO
+         APPLID T2
+         IF LASTCC = 0 THEN DO
+            DOM
+            WTO 'TCICS2 is started ......'
+            EXCI 'CEMT SET FILE(*) OPE ENA'
+            EXCI 'CEMT SET TERM(*) INS CRE' OPTIONS(NOLIST)
+            RESETRC
+            END
+         END
+      ELSE DO
+         WTO 'TCICS2 failed to start'
+         SMS ONCALL-MVS 'TCICS2 failed to start'
+         SET MAXCC = 8
+         EXIT
+         END
+      END
+   ELSE DO
+      WTO 'TCICS2 was not started on operators request'
+      SET MAXCC = 8
+      END
+   END
+ELSE DO
+   WTO 'TCICS2 is already started'
+   RESETRC
+   END
+DOM DELAY(60)

@@ -1,0 +1,565 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.11  2005.02.16   15:29:29.482897 */
+/*
+<help>
+
+    Automated Operation Interactive
+    AOI is a ISPF/PDF Interface to AF/Operator.
+    Enables and processes requests from AOI.
+
+    Available activities
+       START
+       ENABLE
+       DISABLE
+       MANAGE CONNECTION
+       STOP
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'
+
+If AOTTYPE = 'WTO' Then Do
+   Return
+   End
+
+If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do
+   Parse Upper Var Arg arg1 arg2 arg3 .
+
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+      /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         "COMM START TYPE(TCPIP)",
+                    "PORTNUMBER(2088)",
+                    "AFPACKET(OFF)",
+                    "CONNECT_EXEC("Src.Exec")"
+         End
+
+      When activity = 'ENABLE' Then Do
+         "TRAP CHANGE("Src.TrapId"*) ENABLE"
+         End
+
+      When activity = 'DISABLE' Then Do
+         "TRAP CHANGE("Src.TrapId"*) DISABLE"
+         End
+
+      When activity = 'MANAGE CONNECTION' Then Do
+         rc = COMADMIN('TAKE', arg3)
+         say "COMADMIN TAKE RC =" RC
+
+         If RC = 0 Then Do
+            Call ConnectionManager arg3
+            If RESULT > 0 Then Do
+               Data = 'Disconnected ...'
+               Out.LinkId = ""
+               Out.dType = "DATARERR"
+               Out.lReply = 0
+               Out.lData = length(Data)
+               Buffer = BuildBuffer(Data)
+
+               RC = COMSDRCV(arg3, Buffer, 'SEND')
+               End
+            End
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+      Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+If AOTTYPE = 'COM' Then Do
+
+   Call GLBVGET 'AOCLNTID', 'AOMATNUM'
+
+   AOCLNTID = AOCLNTID
+   AOMATNUM = AOMATNUM
+
+   RC = COMSDRCV(,, 'RECEIVE',4096)
+
+   AOCLNTID = AOCLNTID
+   AOMATNUM = AOMATNUM
+
+   Packet = COMDATA.1
+   Data = ParseBuffer(Packet)
+
+   If In.dType = 'ID' Then Do
+      Parse Var Data . 'NAME=' Conn.Name ';' .
+      Parse Var Data . 'VERSION=' Conn.Version ';' .
+      Parse Var Data . 'MAINTENANCE=' Conn.Maint ';' .
+      Parse Var Data . 'DATA=' Conn.DType ';' .
+      Parse Var Data . 'CLIENTID=' Conn.ConnId ';' .
+      Parse Var Data . 'REPLY=' Conn.Reply ';' .
+
+      Data = "NAME="Src.Exec";",
+             "VERSION=1;",
+             "MAINTENANCE=INITIAL," !! ,
+                      " (c) Copyright Christian Kulovits 2003;" !! ,
+             "DATA=EBCDIC",
+             "REPLY=NO"
+
+      Out.LinkId = In.LinkId
+      Out.dType = "ID"
+      Out.lReply = 0
+      Out.lData = length(Data)
+      Buffer = BuildBuffer(Data)
+
+      RC = COMSDRCV(, Buffer, 'SEND')
+      say "COMSDRCV SEND, RC =" RC
+
+      Do 10
+         RC = COMADMIN('ASSIGN', Conn.ConnId)
+         say "COMADMIN ASSIGN RC =" RC
+         If RC = 0 Then Leave
+         "WAIT SECONDS(1)"
+         End
+
+     "TRAP ADD("Src.TrapId"CONN"AOMATNUM")",
+          "TOD(*)",
+          "ENABLE LOG",
+          "ACTION('EX "Src.Exec" ''MANAGE CONNECTION ",
+                                   Conn.ConnId"''')"
+
+      rc = COMADMIN('GIVE', Conn.ConnId, 30)
+      say "COMADMIN GIVE RC =" RC
+
+      End
+   End
+
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+
+ConnectionManager:
+
+   Parse Arg ConnId
+
+   Do Forever
+
+      Packet = ''
+      In.lSend = 0
+      Do While length(Packet) < In.lSend + 20
+         RC = COMSDRCV(ConnId,, 'RECEIVE',4096)
+         If RC = 0 Then Do
+            Data = COMDATA.1
+            If Packet = '' Then Do
+               void = ParseBuffer(Data)
+               Packet = Data
+               End
+            Else Packet = Packet !! Data
+            End
+         Else Do
+            Say "++ COMSDRCV RECEIVE failed, RC="RC
+            Return 16
+            End
+         End
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+      Data = ParseBuffer(Packet)
+
+      Parse Var Data arg1 arg2 .
+
+      If arg2 = '.' Then arg2 = ''
+      activity = space(arg1 arg2)
+
+      Select
+
+         When activity = 'SHARVLST' Then Do
+            l = 0
+            Parse Var Data "RSVS" "("Mask")" Data
+            Parse Var Data d1 "POOL" "("Pool")" d2
+            Data = d1 !! d2
+            Parse Var Data d1 "NODATA" d2
+            Data = d1 !! d2
+
+            showcmd = "SHOW RSVS("Mask")",
+                      "POOL("Pool") "Data" NODATA"
+            Say "AFSHOW("showcmd")"
+            RC = afshow(showcmd)
+            Say "AFSHOW.0="afshow.0
+            If RC = 0 Then Do
+               VarName = ''
+               Do i = 1 To AFSHOW.0
+                  Parse Var AFSHOW.i msgid msg
+                  If msgid = 'šAOP0767' Then Do
+                     If substr(msg,1,6) = 'NAME =' Then Do
+                        If VarName >< '' Then Do
+                           l = l + 1
+                           Line.l = VarName GetVarValue(Pool, VarName)
+                           End
+                        Varname = strip(substr(msg,7))
+                        End
+                     Else Do
+                        VarName = VarName !! strip(msg)
+                        End
+                     End
+                  End
+               If VarName >< '' Then Do
+                  l = l + 1
+                  Line.l = VarName GetVarValue(Pool, VarName)
+                  End
+               End
+            Line.0 = l
+            End
+
+         When activity = 'SHARVPUT' Then Do
+            Parse Var Data . . Data
+            Pool = ParseVarParms(Data)
+            VarName = ParseVarParms(Data)
+            VarValue = ParseVarParms(Data)
+            RC = value(VarName, VarValue)
+            RC = SHARVPUT(Pool, VarName)
+            Line.0 = 2
+            If RC = 0 Then Line.1 = 'Variable added'
+                      Else Line.1 = 'Variable not added'
+            Line.2 = 'SHARVPUT Completed, RC='RC
+            End
+
+         When activity = 'SHARVUPD' Then Do
+            Parse Var Data . . Data
+            Pool = ParseVarParms(Data)
+            VarName = ParseVarParms(Data)
+            OldValue = ParseVarParms(Data)
+            NewValue = ParseVarParms(Data)
+            RC = value(VarName, NewValue)
+            RC = SHARVUPD(Pool, VarName, OldValue)
+            Line.0 = 2
+            If RC = 0 Then Line.1 = 'Variable changed'
+                      Else Line.1 = 'Variable not changed'
+            Line.2 = 'SHARVUPD Completed, RC='RC
+            End
+
+         When activity = 'SHARVDEL' Then Do
+            Parse Var Data . . Data
+            Pool = ParseVarParms(Data)
+            VarName = ParseVarParms(Data)
+            RC = SHARVDEL(Pool, VarName)
+            Line.0 = 2
+            If RC = 0 Then Line.1 = 'Variable deleted'
+                      Else Line.1 = 'Deleted failed'
+            Line.2 = 'SHARVDEL Completed, RC='RC
+            End
+
+         When activity = 'DISCONNECT' Then Do
+            Say 'Disconnect Request received ...'
+            Leave
+            End
+
+         Otherwise
+         Line.0 = 1
+         Line.1 = "Exec" Src.Exec "does not support activity" activity
+         End
+
+      dlm = '00'x
+      COMReply = dlm !! line.0 !! dlm
+      Do l = 1 To Line.0
+         COMReply = COMReply !! length(line.l) !! dlm !! line.l !! dlm
+         End
+
+      Out.LinkId = In.LinkId
+      Out.dType = "DATARESP"
+      Out.lReply = 0
+      Out.lData = length(COMReply)
+      Buffer = BuildBuffer(COMReply)
+
+      Do While length(Buffer) > In.lReply
+         RC = COMSDRCV(ConnId, left(Buffer,In.lReply), 'SEND')
+         Buffer = substr(Buffer,In.lReply+1)
+         say "COMSDRCV SEND, RC =" RC
+         If RC > 0 Then Return 16
+         End
+      RC = COMSDRCV(ConnId, Buffer, 'SEND')
+      say "COMSDRCV SEND, RC =" RC
+      If RC > 0 Then Return 16
+      End
+
+   Return 0
+
+
+BuildBuffer:
+
+   $Buffer = ''
+   $Buffer = overlay(Out.LinkId,        $Buffer, 1, 8)
+   $Buffer = overlay(Out.dType,         $Buffer, 9, 8)
+   $Buffer = overlay(d2c(Out.lReply,2), $Buffer, 17, 2)
+   $Buffer = overlay(d2c(Out.lData,2),  $Buffer, 19, 2)
+   If arg(1, 'Exists') Then Do
+      $Buffer = overlay(arg(1), $Buffer, 21)
+      End
+   Return $Buffer
+
+
+ParseBuffer:
+
+   Parse arg $Packet
+   Parse Var $Packet 1 In.LinkId,
+                     9 In.dType,
+                    17 In.lReply,
+                    19 In.lSend,
+                    21 $Data
+   In.lReply = c2d(In.lReply)
+   In.lSend  = c2d(In.lSend)
+   Return $Data
+
+
+GetVarValue: Procedure
+
+   Parse Arg Pool, VarName
+
+   RC = SHARVGET(Pool, VarName)
+   If RC = 0 Then VarValue = value(VarName)
+             Else VarValue = '++ SHARVGET RC='RC
+
+   Return VarValue
+
+
+ParseVarParms:
+
+   lValue = c2d(left(Data,2))
+   Data = substr(Data,3)
+   cValue = left(Data,lValue)
+   Data = substr(Data,lValue+1)
+   Return cValue
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

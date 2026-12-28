@@ -1,0 +1,509 @@
+1===> Compilation Summary                          AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(RXDIR))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(RXDIR))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(RXDIR))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(RXDIR))                    RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(RXDIR))                      RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                               AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1999.  Christian Kulovits  */                         00002000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003000          3
+                 4   /*%Copyright Version 01.6  2006.04.27   10:24:28.734800 */                       00003105          4
+                 5                                                                                    00004000          5
+                 6   /*%INCLUDE AO$EXC */                                                             00005000          6
+                 7   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                 8   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                 9   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                10     Signal On Error   name HandleException                                         00020004    2     2
+                11   /* End of  AO$EXCE                                                 */            00030002    2     3
+                12   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                13   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                14     Signal On Halt    name HandleException                                         00020003    3     2
+                15   /* End of  AO$EXCH                                                 */            00030001    3     3
+                16   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                17   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                18     Signal On Novalue name HandleException                                         00020003    4     2
+                19   /* End of  AO$EXCN                                                 */            00030001    4     3
+                20   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                21   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                22     Signal On Syntax  name HandleException                                         00020002    5     2
+                23   /* End of  AO$EXCS                                                  */           00030000    5     3
+                24   /* End of  AO$EXC                                                  */            00060003    1     6
+                25   /*%INCLUDE AO$TRACE */                                                           00006000          7
+                26   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                27                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                28                                                                                    00030000    6     3
+                29   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                30   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                31   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                32                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                33                Src.Asidname Src.Token                                              00040000    7     4
+                34   Src.Resource = Src.Exec                                                          00050002    7     5
+                35   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                36   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                37   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                38   /* End of  AO$TRPID                                                  */          00070000    8     3
+                39   /* End of  AO$PARSE                                                  */          00070000    7     7
+                40   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        41      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        44      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        45      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        46      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        47      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        48         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        49         Do i = 1 To 5                                                              00170312    6    14
+   2   3        50            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        51            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+1===> Source Listing                               AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   4        52               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        53               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        54               Leave                                                                00170915    6    19
+   3   3        55               End                                                                  00171015    6    20
+   2   2        56            End                                                                     00171115    6    21
+   2   2        57         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        58         End                                                                        00171315    6    23
+   1   1        59      RC = trace($TR)                                                               00171415    6    24
+   1            60      End                                                                           00172006    6    25
+                61   /* End of  AO$TRACE                                                */            00180006    6    26
+                62   /*                                                                               00008000          8
+                63      this EXEC returns directory information for the                               00009000          9
+                64       specified pds                                                                00010000         10
+                65   */                                                                               00011000         11
+                66                                                                                    00012000         12
+                67   parse arg dsn pattern                                                            00020001         13
+                68                                                                                    00030000         14
+                69   Call Free                                                                        00043004         15
+                70                                                                                    00050204         16
+                71   RC = ENQUEUE('DDNAME','RXDIR','STEP','EXCL','WAIT')                              00050305         17
+                72                                                                                    00050405         18
+                73   "ALLOC DSN("dsn") DDNAME(RXDIR) DSORG(PS) RECFM(F) LRECL(256)",                  00051002         19
+                74     " BLKSIZE(256) SHR"                                                            00060002         20
+                75   address MVS "EXECIO * DISKR RXDIR 1 (STEM block. FINIS)"                         00070002         21
+                76                                                                                    00071000         22
+                77   if rc > 0 then return 0                                                          00080000         23
+                78                                                                                    00081000         24
+                79   members = 0   /* member count */                                                 00090000         25
+                80                                                                                    00100000         26
+                81   do i = 1 to block.0                                                              00110000         27
+       1        82      BlockLength = c2d(substr(block.i,1,2))                                        00120000         28
+       1        83      j = 3                                                                         00130000         29
+       1        84      do while j <= BlockLength                                                     00140000         30
+       2        85         member = substr(block.i,j,8)                    /* member name */          00150000         31
+       2        86         if member = 'FFFFFFFFFFFFFFFF'x then leave                                 00160000         32
+       2        87         ttr = c2x(substr(block.i,j+8,3))                /* ttr in pds */           00170000         33
+       2        88         alias = c2d(substr(block.i,j+11,1))%128         /* an alias */             00180000         34
+       2        89         len = c2d(bitand(substr(block.i,j+11,1),'1f'x))*2                          00190000         35
+       2        90         data = c2x(substr(block.i,j+12,len))            /* user data */            00200000         36
+       2        91           /* length of entry is 12 bytes plus */                                   00210000         37
+       2        92           /* 2 * the number of half words     */                                   00220000         38
+       2        93         if match(member,pattern) then,                                             00221001         39
+   1   2        94            queue member ttr len alias data                                         00230001         40
+       2        95           /* we stack member name ttr length alias-indicator */                    00240000         41
+       2        96         j = j+len+12                   /* next member */                           00250000         42
+       2        97         members = members + 1                                                      00260000         43
+       1        98         end                                                                        00270000         44
+       1        99      if member = 'FFFFFFFFFFFFFFFF'x then leave                                    00280000         45
+               100      end                                                                           00290000         46
+               101                                                                                    00291000         47
+               102   drop block. member                                                               00300000         48
+1===> Source Listing                               AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103   Call Free                                                                        00310004         49
+               104   return members                                                                   00320000         50
+               105                                                                                    00321004         51
+               106   Free:                                                                            00330004         52
+               107                                                                                    00330104         53
+               108      Signal Off Error                                                              00330204         54
+               109                                                                                    00330304         55
+               110      RC = DEQUEUE('DDNAME','RXDIR','STEP')                                         00330405         56
+               111      "FREE DDNAME(RXDIR)"                                                          00331004         57
+               112      Return                                                                        00332004         58
+               113                                                                                    00340000         59
+               114   /*%INCLUDE AO$ERROR */                                                           00350000         60
+               115   /*         AO$ERROR - Exception handling routine. */                             00010008    9     1
+               116   /*                                                                               00020007    9     2
+               117      This is the default Error Routine for all user writen EXECS                   00030007    9     3
+               118   */                                                                               00040007    9     4
+               119   /* ------------------------------------------------------------------ */         00050007    9     5
+               120   HandleException:                                                                 00060007    9     6
+               121                                                                                    00070014    9     7
+               122     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026    9     8
+               123     $Current.$TraceOpt = trace('O')                                                00080024    9     9
+               124     Parse source . $Mode $ModN .                                                   00090024    9    10
+               125     $ModN = "++ "$ModN":"                                                          00100024    9    11
+               126                                                                                    00110007    9    12
+               127     Drop $Type $Description $Location $Source                                      00120025    9    13
+               128     $Condition.           = ""                                                     00130024    9    14
+               129     $Condition.$Type      = condition("c")                                         00140024    9    15
+               130     $Condition.$Description = condition("d")                                       00150024    9    16
+               131     $Condition.$State     = condition("s")                                         00160024    9    17
+               132     $Condition.$Location  = SIGL                                                   00170024    9    18
+               133     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024    9    19
+               134     FF = 'ff'x                                                                     00190016    9    20
+               135                                                                                    00200007    9    21
+               136     pad = 16   /* Pad size */                                                      00210007    9    22
+               137     pc  = "."  /* Pad character */                                                 00220007    9    23
+               138                                                                                    00230007    9    24
+               139     Do i = 4 To 5                                                                  00230226    9    25
+       1       140        $Line = sourceline(i)                                                       00230326    9    26
+       1       141        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426    9    27
+   1   2       142           $Version = subword($Line,3,3)                                            00230526    9    28
+   1   2       143           Leave                                                                    00230726    9    29
+   1   1       144           End                                                                      00230826    9    30
+               145        End                                                                         00230926    9    31
+               146                                                                                    00231026    9    32
+               147     Say $ModN left("Version",pad,pc) $Version                                      00231426    9    33
+               148     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024    9    34
+               149     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024    9    35
+               150     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024    9    36
+               151     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024    9    37
+               152     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028    9    38
+               153     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024    9    39
+1===> Source Listing                               AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               154     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024    9    40
+               155                                                                                    00300016    9    41
+               156     Select                                                                         00310007    9    42
+           1   157        When $Condition.$Type = "ERROR",                                            00320024    9    43
+           1   158           ! $Condition.$Type = "FAILURE",                                          00330024    9    44
+           1   159        Then Do                                                                     00340024    9    45
+       1   2   160           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024    9    46
+       1   2   161           Say $ModN left("Return Code",pad,pc) RC                                  00360024    9    47
+           2   162           End                                                                      00370014    9    48
+           2   163                                                                                    00380014    9    49
+           1   164        When $Condition.$Type = "HALT",                                             00390024    9    50
+           1   165        Then Do                                                                     00400024    9    51
+       1   2   166           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024    9    52
+           2   167           End                                                                      00420014    9    53
+           2   168                                                                                    00430014    9    54
+           1   169        When $Condition.$Type = "SYNTAX",                                           00440024    9    55
+           1   170        Then Do                                                                     00450024    9    56
+       1   2   171           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024    9    57
+       1   2   172           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024    9    58
+           2   173           End                                                                      00480014    9    59
+           2   174                                                                                    00490014    9    60
+           1   175        When $Condition.$Type = "NOVALUE",                                          00500024    9    61
+           1   176        Then Do                                                                     00510024    9    62
+       1   2   177           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024    9    63
+           2   178           End                                                                      00530014    9    64
+           2   179                                                                                    00540014    9    65
+           1   180        Otherwise Do                                                                00550024    9    66
+       1   2   181           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024    9    67
+       1   2   182                                                                                    00570014    9    68
+       1   2   183           If symbol("RC") = "VAR",                                                 00580014    9    69
+       1   2   184           Then Do                                                                  00590024    9    70
+   1   2   2   185              Say $ModN left("Return Code",pad,pc) RC                               00600024    9    71
+   1   1   2   186              End                                                                   00610016    9    72
+           2   187           End                                                                      00620014    9    73
+               188        End /* select */                                                            00630014    9    74
+               189                                                                                    00640007    9    75
+               190     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024    9    76
+               191     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024    9    77
+               192     Return 16                                                                      00670014    9    78
+               193                                                                                    00680014    9    79
+               194   /* End of  AO$ERROR                                                */            00690011    9    80
+               195                                                                                    00360000         61
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    6
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ BITAND                         BUILT-IN   89(f)
+ CONDITION                      BUILT-IN  129(f) 130(f) 131(f)
+ COPIES                         BUILT-IN   48(f)
+ C2D                            BUILT-IN   82(f)  88(f)  89(f)
+ C2X                            BUILT-IN   87(f)  90(f)
+ DATE                           BUILT-IN  122(f)
+ DEQUEUE                        EXT RTN   110(f)
+ ENQUEUE                        EXT RTN    71(f)
+ ERRORTEXT                      BUILT-IN  172(f)
+ FREE                           LABEL      69(c) 103(c) 106(d)
+ HANDLEEXCEPTION                LABEL      10(S)  14(S)  18(S)  22(S) 120(d)
+ LEFT                           BUILT-IN   37(f)  45(f)  46(f)  53(f) 147(f) 148(f) 149(f) 150(f) 151(f) 152(f) 153(f)
+                                          154(f) 160(f) 161(f) 166(f) 171(f) 172(f) 177(f) 181(f) 185(f)
+ MATCH                          EXT RTN    93(f)
+ OVERLAY                        BUILT-IN   52(f)
+ POS                            BUILT-IN   51(f) 141(f)
+ SHARVGET                       EXT RTN    42(f)  43(f)
+ SOURCELINE                     BUILT-IN   50(f) 133(f) 140(f)
+ STRIP                          BUILT-IN   37(f) 133(f)
+ SUBSTR                         BUILT-IN   82(f)  85(f)  87(f)  88(f)  89(f)  90(f)
+ SUBWORD                        BUILT-IN   52(f) 142(f)
+ SYMBOL                         BUILT-IN   44(f) 183(f)
+ TIME                           BUILT-IN  122(f)
+ TRACE                          BUILT-IN   59(f) 123(f) 190(f)
+ TRANSLATE                      BUILT-IN   45(f)  46(f) 122(f)
+ VALUE                          BUILT-IN   45(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   128   
+ '1F'X                          HEX STR    89   
+ ' '                            LIT STR    52     52   
+ '  '                           LIT STR   122   
+ ' BLKSIZE(256) SHR'            LIT STR    74   
+ '.'                            LIT STR   137   
+ '.TraceOpt'                    LIT STR    43     44     45   
+ '++ '                          LIT STR   125   
+ ') DDNAME(RXDIR) DSORG(PS) REC LIT STR    73   
+ FM(F) LRECL(256)'              
+ '-'                            LIT STR    48   
+ '---- Start of'                LIT STR    57   
+ '/*%Copyright'                 LIT STR    51    141   
+ ','                            LIT STR   172   
+ ':'                            LIT STR   125   
+ 'õ'                            LIT STR    37   
+ 'c'                            LIT STR   129   
+ 'd'                            LIT STR   130   
+ 's'                            LIT STR   131   
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    7
+ Item                           Attribute Line References
+  
+ 't'                            LIT STR   133   
+ 'AFHOST'                       LIT STR    40   
+ 'ALLOC DSN('                   LIT STR    73   
+ 'AOM.Exec.'                    LIT STR    43     44     45   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    42   
+ 'Check method'                 LIT STR   149   
+ 'Description'                  LIT STR   181   
+ 'DDNAME'                       LIT STR    71    110   
+ 'Error text'                   LIT STR   171   
+ 'Exception condition detected. LIT STR   149   
+ '                              
+ 'Exception state'              LIT STR   151   
+ 'Exception type'               LIT STR   150   
+ 'ERROR'                        LIT STR   157    191   
+ 'EXCL'                         LIT STR    71   
+ 'EXECIO * DISKR RXDIR 1 (STEM  LIT STR    75   
+ block. FINIS)'                 
+ 'Failed cmd'                   LIT STR   160   
+ 'FAILURE'                      LIT STR   158   
+ 'FREE DDNAME(RXDIR)'           LIT STR   111   
+ 'FUNCTION'                     LIT STR   191   
+ 'Halt reqst'                   LIT STR   166   
+ 'HALT'                         LIT STR   164   
+ 'Invocation Mode'              LIT STR   148   
+ 'L'                            LIT STR   122   
+ MVS                            CONST SYM  75   
+ 'NOVALUE'                      LIT STR   175   
+ 'O'                            LIT STR    47    123   
+ 'Off'                          LIT STR    41   
+ 'Return Code'                  LIT STR   161    185   
+ 'RC'                           LIT STR   183   
+ 'REXX error'                   LIT STR   172   
+ 'RXDIR'                        LIT STR    71    110   
+ 'S'                            LIT STR   122   
+ 'Source'                       LIT STR   154   
+ 'Source line #'                LIT STR   153   
+ 'STEP'                         LIT STR    71    110   
+ 'SYNTAX'                       LIT STR   169   
+ 'SYSTEM'                       LIT STR    42     43   
+ 'Time of Error'                LIT STR   152   
+ 'Variable'                     LIT STR   177   
+ 'Version'                      LIT STR    51    141    147   
+ 'VAR'                          LIT STR    44    183   
+ 'WAIT'                         LIT STR    71   
+ 0                              NUMBER     51     77     77     79     81    141   
+ 1                              NUMBER     45     46     49     81     82     88     89     97   
+ 11                             NUMBER     88     89   
+ 12                             NUMBER     90     96   
+ '1234.56.78'                   LIT STR   122   
+ '12345678'                     LIT STR   122   
+ 128                            NUMBER     88   
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    8
+ Item                           Attribute Line References
+  
+ 16                             NUMBER     52    136    192   
+ 2                              NUMBER     52     82     89   
+ 3                              NUMBER     83     87    142    142   
+ 4                              NUMBER     52    139   
+ 5                              NUMBER     49    139   
+ 67                             NUMBER     48     53   
+ 8                              NUMBER     37     85     87   
+ 'FF'X                          HEX STR   134   
+ 'FFFFFFFFFFFFFFFF'X            HEX STR    86     99   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  127(d) 130    160    166    171    177    181   
+ $LINE                          SIMP VAR   50(s)  51     52    140(s) 141    142   
+ $LOCATION                      SIMPV+++  127(d) 132    153   
+ $MODE                          SIMP VAR  124(s) 148    191   
+ $MODN                          SIMP VAR  124(s) 125(s) 125    147    148    149    150    151    152    153    154   
+                                          160    161    166    171    172    177    181    185   
+ $SOURCE                        SIMPV+++  127(d) 133    154   
+ $STATE                         SIMPV+++  131    151   
+ $TIME                          SIMP VAR  122(s) 152   
+ $TR                            SIMP VAR   45(s)  46(s)  47     59   
+ $TRACEOPT                      SIMPV+++  123    190    190   
+ $TYPE                          SIMPV+++  127(d) 129    150    157    158    164    169    175   
+ $VERSION                       SIMP VAR   48(s)  52(s)  52     53(s)  53     57    142(s) 147   
+ ALIAS                          SIMP VAR   88(s)  94   
+ ASIDNAME                       SIMPV+++   33   
+ BLOCKLENGTH                    SIMP VAR   82(s)  84   
+ CMD                            SIMPV+++   32   
+ DATA                           SIMP VAR   90(s)  94   
+ DD                             SIMPV+++   32   
+ DSN                            SIMP VAR   32     67(s)  73   
+ ENV                            SIMPV+++   31   
+ EXEC                           SIMPV+++   31     34     41     43     44     45     46     57   
+ FF                             SIMP VAR  134(s)
+ GLOBALEXEC                     SIMPV+++   41     46   
+ HOSTCMD                        SIMPV+++   32     40   
+ I                              SIMP VAR   49(s)  50     81(s)  82     85     87     88     89     90    139(s) 140   
+ J                              SIMP VAR   83(s)  84     85     87     88     89     90     96(s)  96   
+ LEN                            SIMP VAR   89(s)  90     94     96   
+ MEMBER                         SIMP VAR   85(s)  86     93     94     99    102(d)
+ MEMBERS                        SIMP VAR   79(s)  97(s)  97    104   
+ MODE                           SIMPV+++   31   
+ PAD                            SIMP VAR  136(s) 147    148    149    150    151    152    153    154    160    161   
+                                          166    171    172    177    181    185   
+ PATTERN                        SIMP VAR   67(s)  93   
+ PC                             SIMP VAR  137(s) 147    148    149    150    151    152    153    154    160    161   
+                                          166    171    172    177    181    185   
+ RC                             SIMP VAR   42(s)  43(s)  59(s)  71(s)  77    110(s) 161    172    172    185   
+ RESOURCE                       SIMPV+++   34     37   
+ SIGL                           SIMP VAR  132    133   
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:    9
+ Item                           Attribute Line References
+  
+ TOKEN                          SIMPV+++   33   
+ TRACEOPT                       SIMPV+++   41     46   
+ TRAPID                         SIMPV+++   37   
+ TTR                            SIMP VAR   87(s)  94   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      128(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  130(s) 160    166    171    177    181   
+   $CONDITION.$LOCATION         COMP VAR  132(s) 153   
+   $CONDITION.$SOURCE           COMP VAR  133(s) 154   
+   $CONDITION.$STATE            COMP VAR  131(s) 151   
+   $CONDITION.$TYPE             COMP VAR  129(s) 150    157    158    164    169    175   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  123(s) 190(s) 190   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   41(s)  46   
+ BLOCK.                         STEM      102(d)
+   BLOCK.I                      COMP VAR   82     85     87     88     89     90   
+   BLOCK.0                      COMP VAR   81   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   33(s)
+   SRC.CMD                      COMP VAR   32(s)
+   SRC.DD                       COMP VAR   32(s)
+   SRC.DSN                      COMP VAR   32(s)
+   SRC.ENV                      COMP VAR   31(s)
+   SRC.EXEC                     COMP VAR   31(s)  34     43     44     45     57   
+   SRC.HOSTCMD                  COMP VAR   32(s)  40   
+   SRC.MODE                     COMP VAR   31(s)
+   SRC.RESOURCE                 COMP VAR   34(s)  37   
+   SRC.TOKEN                    COMP VAR   33(s)
+   SRC.TRAPID                   COMP VAR   37(s)
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                73   "ALLOC DSN("dsn") DDNAME(RXDIR) DSORG(PS) RECFM(F) LRECL(256)",                  00051002         19
+                74     " BLKSIZE(256) SHR"                                                            00060002         20
+                75   address MVS "EXECIO * DISKR RXDIR 1 (STEM block. FINIS)"                         00070002         21
+               111      "FREE DDNAME(RXDIR)"                                                          00331004         57
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+                69   Call Free                                                                        00043004         15
+                          !
+                71   RC = ENQUEUE('DDNAME','RXDIR','STEP','EXCL','WAIT')                              00050305         17
+                          !
+1===> Cross Reference Listing                      AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                73   "ALLOC DSN("dsn") DDNAME(RXDIR) DSORG(PS) RECFM(F) LRECL(256)",                  00051002         19
+                     !
+                75   address MVS "EXECIO * DISKR RXDIR 1 (STEM block. FINIS)"                         00070002         21
+                     !
+       2        93         if match(member,pattern) then,                                             00221001         39
+                              !
+               103   Call Free                                                                        00310004         49
+                          !
+               106   Free:                                                                            00330004         52
+                     !
+               110      RC = DEQUEUE('DDNAME','RXDIR','STEP')                                         00330405         56
+                             !
+               111      "FREE DDNAME(RXDIR)"                                                          00331004         57
+                        !
+               120   HandleException:                                                                 00060007    9     6
+                     !
+1===> Compilation Statistics                       AOM.LIB.EXEC(RXDIR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:08       Date: 2008-03-11                    Page:   11
+                                                                                                                         
+  
+ REXX Lines  195
+  
+ Size of compiled program in bytes  18640
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:09:09

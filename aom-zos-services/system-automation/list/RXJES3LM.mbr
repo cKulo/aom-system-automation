@@ -1,0 +1,223 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(RXJES3LM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:23       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(RXJES3LM))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(RXJES3LM))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(RXJES3LM))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(RXJES3LM))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(RXJES3LM))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(RXJES3LM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:23       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx */                                                                                  00001000
+                 2                                                                                               00002000
+                 3   Parse Source . Mode .                                                                       00003000
+                 4   If Mode = 'COMMAND' Then Parse Upper Arg /* arg1 arg2 */ StackOption                        00004000
+                 5                       Else Parse Upper Arg /* arg1, arg2, */ StackOption                      00005000
+                 6                                                                                               00006000
+                 7   Select                                                                                      00007000
+           1     8      When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'                                     00008000
+           1     9      When StackOption = 'FIFO' Then Nop                                                       00009000
+           1    10      When StackOption = 'LIFO' Then Nop                                                       00009100
+           1    11      When StackOption = 'NONE' Then Nop                                                       00009200
+           1    12      When StackOption = 'FUNCTION' Then Nop                                                   00009300
+           1    13      Otherwise                                                                                00009400
+           2    14      StackOption = 'NONE'                                                                     00009500
+                15      End                                                                                      00009600
+                16                                                                                               00009700
+                17   Numeric digits 10                                                                           00030000
+                18   CVT      = c2d(storage(10,4))                                                               00040000
+                19   JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */                                  00050000
+                20   SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */                                   00060000
+                21   Buffer = ''                                                                                 00070000
+                22   iLocal = 0                                                                                  00080000
+                23   Do While SSCT > 0                                                                           00090000
+       1        24      SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */                         00100000
+       1        25      If SSCTSNAM = 'JES3' Then Do                                                             00110000
+   1   2        26         SSCTSSVT = c2d(storage(d2x(SSCT+16),4))                                               00120000
+   1   2        27         /* Test If the active Main is the Global */                                           00130000
+   1   2        28         ActMPC = c2d(storage(d2x(SSCTSSVT+776),4))                                            00140000
+   1   2        29         ActMPSYSTEM = storage(d2x(ActMPC+90),1)                                               00150000
+   1   2        30         If bitand(ActMPSYSTEM,'50'x) = '50'x Then Do                                          00160000
+   2   3        31            MPC = c2d(storage(d2x(SSCTSSVT+780),4))                                            00170000
+   2   3        32            Do While MPC > 0                                                                   00180000
+   2   4        33               MPSYSTEM = storage(d2x(MPC+90),1)                                               00190000
+   2   4        34               Status = 'RESET'                                                                00200000
+   2   4        35               /* This is a Local main ? */                                                    00210000
+   2   4        36               If bitand(MPSYSTEM,'08'x) = '08'x Then Do                                       00220000
+   3   5        37                  iLocal = iLocal + 1                                                          00230000
+   3   5        38                  MPNAME = strip(storage(d2x(MPC+56),8))                                       00240000
+   3   5        39                  MPLFLG = storage(d2x(MPC+788),1)                                             00250000
+   3   5        40                  /* Local Main is ipled ? */                                                  00260000
+   3   5        41                  If bitand(MPLFLG,'10'x) = '10'x Then Status = 'IPLED'                        00270000
+   3   5        42                  Select                                                                       00281000
+   3   5   1    43                     When StackOption = 'FIFO' Then Do                                         00282000
+   3   6   2    44                        Queue MPNAME Status                                                    00283000
+   3   5   2    45                        End                                                                    00284000
+   3   5   1    46                     When StackOption = 'LIFO' Then Do                                         00285000
+   3   6   2    47                        Push MPNAME Status                                                     00286000
+   3   5   2    48                        End                                                                    00287000
+   3   5   1    49                     When StackOption = 'FUNCTION' Then Do                                     00288000
+   3   6   2    50                        Buffer = Buffer MPNAME Status                                          00288100
+   3   5   2    51                        End                                                                    00289100
+1===> Source Listing                             AOM.LIB.EXEC(RXJES3LM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:23       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+   3   5   1    52                     When StackOption = 'NONE' Then Do                                         00289200
+   3   6   2    53                        Say MPNAME Status                                                      00289300
+   3   5   2    54                        End                                                                    00289400
+   3   5   1    55                     Otherwise                                                                 00289500
+   3   5        56                     End                                                                       00289600
+   3   4        57                  End                                                                          00290000
+   2   4        58               MPC = c2d(storage(d2x(mpc),4))                                                  00300000
+   2   3        59               End                                                                             00310000
+   2   3        60            If iLocal > 0 Then RetCode = 0                                                     00320000
+   2   3        61                          Else RetCode = 4                                                     00330000
+   2   3        62            If StackOption = 'FUNCTION',                                                       00331000
+   2   3        63            Then Return RetCode iLocal space(Buffer)                                           00331100
+   2   3        64            Else Return Retcode                                                                00340000
+   2   2        65            End                                                                                00350000
+   1   2        66         Else Return 8 /* This is not the Global */                                            00360000
+   1   1        67         End                                                                                   00370000
+       1        68      SSCT = c2d(storage(SSCT+4),4)                                                            00380000
+                69      End                                                                                      00390000
+                70                                                                                               00400000
+                71   Return 12 /* JES3 Subsystem not found */                                                    00410000
+                72                                                                                               00411000
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXJES3LM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:23       Date: 2008-03-11                    Page:    4
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ BITAND                         BUILT-IN  30(f) 36(f) 41(f)
+ C2D                            BUILT-IN  18(f) 19(f) 20(f) 26(f) 28(f) 31(f) 58(f) 68(f)
+ D2X                            BUILT-IN  19(f) 20(f) 24(f) 26(f) 28(f) 29(f) 31(f) 33(f) 38(f) 39(f) 58(f)
+ SPACE                          BUILT-IN  63(f)
+ STORAGE                        SYSTM RTN 18(f) 19(f) 20(f) 24(f) 26(f) 28(f) 29(f) 31(f) 33(f) 38(f) 39(f) 58(f) 68(f)
+ STRIP                          BUILT-IN  38(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   21   
+ '08'X                          HEX STR   36    36   
+ '10'X                          HEX STR   41    41   
+ '50'X                          HEX STR   30    30   
+ 'COMMAND'                      LIT STR    4   
+ 'FIFO'                         LIT STR    9    43   
+ 'FUNCTION'                     LIT STR    8     8    12    49    62   
+ 'IPLED'                        LIT STR   41   
+ 'JES3'                         LIT STR   25   
+ 'LIFO'                         LIT STR   10    46   
+ 'NONE'                         LIT STR   11    14    52   
+ 'RESET'                        LIT STR   34   
+ 0                              NUMBER    22    23    32    60    60   
+ 1                              NUMBER    29    33    37    39   
+ 10                             NUMBER    17    18   
+ 12                             NUMBER    71   
+ 16                             NUMBER    26   
+ 24                             NUMBER    20   
+ 296                            NUMBER    19   
+ 4                              NUMBER    18    19    20    24    26    28    31    58    61    68    68   
+ 56                             NUMBER    38   
+ 776                            NUMBER    28   
+ 780                            NUMBER    31   
+ 788                            NUMBER    39   
+ 8                              NUMBER    24    38    66   
+ 90                             NUMBER    29    33   
+  
+ ----- Simple Variables -----
+  
+ ACTMPC                         SIMP VAR  28(s) 29   
+ ACTMPSYSTEM                    SIMP VAR  29(s) 30   
+ BUFFER                         SIMP VAR  21(s) 50(s) 50    63   
+ CVT                            SIMP VAR  18(s) 19   
+ ILOCAL                         SIMP VAR  22(s) 37(s) 37    60    63   
+ JESCT                          SIMP VAR  19(s) 20   
+ MODE                           SIMP VAR   3(s)  4     8   
+ MPC                            SIMP VAR  31(s) 32    33    38    39    58(s) 58   
+ MPLFLG                         SIMP VAR  39(s) 41   
+ MPNAME                         SIMP VAR  38(s) 44    47    50    53   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(RXJES3LM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:23       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+ MPSYSTEM                       SIMP VAR  33(s) 36   
+ RETCODE                        SIMP VAR  60(s) 61(s) 63    64   
+ SSCT                           SIMP VAR  20(s) 23    24    26    68(s) 68   
+ SSCTSNAM                       SIMP VAR  24(s) 25   
+ SSCTSSVT                       SIMP VAR  26(s) 28    31   
+ STACKOPTION                    SIMP VAR   4(s)  5(s)  8(s)  9    10    11    12    14(s) 43    46    49    52    62   
+ STATUS                         SIMP VAR  34(s) 41(s) 44    47    50    53   
+  
+ ----- Optimizing Stoppers -----
+  
+                18   CVT      = c2d(storage(10,4))                                                               00040000
+                                    !
+                19   JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */                                  00050000
+                                    !
+                20   SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */                                   00060000
+                                    !
+       1        24      SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */                         00100000
+                                   !
+   1   2        26         SSCTSSVT = c2d(storage(d2x(SSCT+16),4))                                               00120000
+                                          !
+   1   2        28         ActMPC = c2d(storage(d2x(SSCTSSVT+776),4))                                            00140000
+                                        !
+   1   2        29         ActMPSYSTEM = storage(d2x(ActMPC+90),1)                                               00150000
+                                         !
+   2   3        31            MPC = c2d(storage(d2x(SSCTSSVT+780),4))                                            00170000
+                                        !
+   2   4        33               MPSYSTEM = storage(d2x(MPC+90),1)                                               00190000
+                                            !
+   3   5        38                  MPNAME = strip(storage(d2x(MPC+56),8))                                       00240000
+                                                   !
+   3   5        39                  MPLFLG = storage(d2x(MPC+788),1)                                             00250000
+                                             !
+   2   4        58               MPC = c2d(storage(d2x(mpc),4))                                                  00300000
+                                           !
+       1        68      SSCT = c2d(storage(SSCT+4),4)                                                            00380000
+                                   !
+1===> Compilation Statistics                     AOM.LIB.EXEC(RXJES3LM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:09:23       Date: 2008-03-11                    Page:    6
+                                                                                                                         
+  
+ REXX Lines  72
+  
+ Size of compiled program in bytes  8664
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:09:23

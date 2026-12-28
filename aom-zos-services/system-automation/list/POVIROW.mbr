@@ -1,0 +1,239 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(POVIROW)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:09       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(POVIROW))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(POVIROW))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(POVIROW))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(POVIROW))                  RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(POVIROW))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(POVIROW)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:09       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003000          3
+                 4   /*                                                                               00004000          4
+                 5                                                                                    00005000          5
+                 6      POVIROW:                                                                      00006000          6
+                 7                                                                                    00006100          7
+                 8      Return the row number for a given a resp buffer and position.                 00007104          8
+                 9                                                                                    00007300          9
+                10      Input:                                                                        00008000         10
+                11        arg1: response buffer                                                       00009000         11
+                12        arg2: position                                                              00009100         12
+                13                                                                                    00009200         13
+                14      Output:                                                                       00009300         14
+                15        Returns row number (row 1 is top row)                                       00009400         15
+                16                                                                                    00009700         16
+                17      Note: If arg2 is omitted, returns total number of rows                        00009904         17
+                18                                                                                    00010000         18
+                19   */                                                                               00010100         19
+                20                                                                                    00010200         20
+                21   /*%INCLUDE AO$TRACE */                                                           00010300         21
+                22   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    1     1
+                23                         "Exec."execname".TraceOpt"                     */          00020000    1     2
+                24                                                                                    00030000    1     3
+                25   /*%INCLUDE AO$PARSE */                                                           00040000    1     4
+                26   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    2     1
+                27   parse source Src.Env Src.Mode Src.Exec,                                          00020000    2     2
+                28                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    2     3
+                29                Src.Asidname Src.Token                                              00040000    2     4
+                30   Src.Resource = Src.Exec                                                          00050002    2     5
+                31   /*%INCLUDE AO$TRPID */                                                           00051008    2     6
+                32   /*         AO$TRPID - Assign unique Trapid                           */          00010000    3     1
+                33   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    3     2
+                34   /* End of  AO$TRPID                                                  */          00070000    3     3
+                35   /* End of  AO$PARSE                                                  */          00070000    2     7
+                36   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    1     5
+   1   1        37      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    1     6
+   1   1        38      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+   1   1        39      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+   1   1        40      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    1     9
+   1   1        41      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    1    10
+   1   1        42      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    1    11
+   1   1        43      If $TR >< 'O' Then Do                                                         00170112    1    12
+   2   2        44         $Version = copies('-',67)                                                  00170217    1    13
+   2   2        45         Do i = 1 To 5                                                              00170312    1    14
+   2   3        46            $Line = sourceline(i)                                                   00170512    1    15
+   2   3        47            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    1    16
+   3   4        48               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    1    17
+   3   4        49               $Version = left($Version, 67)                                        00170817    1    18
+   3   4        50               Leave                                                                00170915    1    19
+   3   3        51               End                                                                  00171015    1    20
+1===> Source Listing                              AOM.LIB.EXEC(POVIROW)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:09       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   2        52            End                                                                     00171115    1    21
+   2   2        53         Say '---- Start of' Src.Exec $Version                                      00171215    1    22
+   2   1        54         End                                                                        00171315    1    23
+   1   1        55      RC = trace($TR)                                                               00171415    1    24
+   1            56      End                                                                           00172006    1    25
+                57   /* End of  AO$TRACE                                                */            00180006    1    26
+                58                                                                                    00010400         22
+                59                                                                                    00210000         23
+                60   Parse Arg Buffer, Position                                                       00220004         24
+                61                                                                                    00221000         25
+                62   If Position = '' Then Position = length(Buffer)                                  00230004         26
+                63   Buffer = left(Buffer,Position)                                                   00240004         27
+                64                                                                                    00241000         28
+                65   RC = SHARVGET("SYSTEM","AOM.ENV.AFGATE.DLM")                                     00242005         29
+                66                                                                                    00270000         30
+                67   /* create translate table */                                                     00271001         31
+                68   Any2Blank = copies(' ',256)                                                      00280004         32
+                69   Any2Blank = overlay(AOM.ENV.AFGATE.DLM,,                                         00300005         33
+                70                       Any2Blank, c2d(AOM.ENV.AFGATE.DLM)+1)                        00301005         34
+                71                                                                                    00310000         35
+                72   Return 2 + (length(space(translate(Buffer,Any2Blank))) % 2)                      00380004         36
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVIROW)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:09       Date: 2008-03-11                    Page:    4
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ COPIES                         BUILT-IN  44(f) 68(f)
+ C2D                            BUILT-IN  70(f)
+ LEFT                           BUILT-IN  33(f) 41(f) 42(f) 49(f) 63(f)
+ LENGTH                         BUILT-IN  62(f) 72(f)
+ OVERLAY                        BUILT-IN  48(f) 69(f)
+ POS                            BUILT-IN  47(f)
+ SHARVGET                       EXT RTN   38(f) 39(f) 65(f)
+ SOURCELINE                     BUILT-IN  46(f)
+ SPACE                          BUILT-IN  72(f)
+ STRIP                          BUILT-IN  33(f)
+ SUBWORD                        BUILT-IN  48(f)
+ SYMBOL                         BUILT-IN  40(f)
+ TRACE                          BUILT-IN  55(f)
+ TRANSLATE                      BUILT-IN  41(f) 42(f) 72(f)
+ VALUE                          BUILT-IN  41(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   62   
+ ' '                            LIT STR   48    48    68   
+ '.TraceOpt'                    LIT STR   39    40    41   
+ '-'                            LIT STR   44   
+ '---- Start of'                LIT STR   53   
+ '/*%Copyright'                 LIT STR   47   
+ 'õ'                            LIT STR   33   
+ 'AFHOST'                       LIT STR   36   
+ 'AOM.Exec.'                    LIT STR   39    40    41   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR   38   
+ 'AOM.ENV.AFGATE.DLM'           LIT STR   65   
+ 'O'                            LIT STR   43   
+ 'Off'                          LIT STR   37   
+ 'SYSTEM'                       LIT STR   38    39    65   
+ 'Version'                      LIT STR   47   
+ 'VAR'                          LIT STR   40   
+ 0                              NUMBER    47   
+ 1                              NUMBER    41    42    45    70   
+ 16                             NUMBER    48   
+ 2                              NUMBER    48    72    72   
+ 256                            NUMBER    68   
+ 4                              NUMBER    48   
+ 5                              NUMBER    45   
+ 67                             NUMBER    44    49   
+ 8                              NUMBER    33   
+  
+ ----- Simple Variables -----
+  
+ $LINE                          SIMP VAR  46(s) 47    48   
+ $TR                            SIMP VAR  41(s) 42(s) 43    55   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(POVIROW)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:09       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+ $VERSION                       SIMP VAR  44(s) 48(s) 48    49(s) 49    53   
+ AFGATE                         SIMPV+++  69    70   
+ ANY2BLANK                      SIMP VAR  68(s) 69(s) 70    72   
+ ASIDNAME                       SIMPV+++  29   
+ BUFFER                         SIMP VAR  60(s) 62    63(s) 63    72   
+ CMD                            SIMPV+++  28   
+ DD                             SIMPV+++  28   
+ DLM                            SIMPV+++  69    70   
+ DSN                            SIMPV+++  28   
+ ENV                            SIMPV+++  27    69    70   
+ EXEC                           SIMPV+++  27    30    37    39    40    41    42    53   
+ GLOBALEXEC                     SIMPV+++  37    42   
+ HOSTCMD                        SIMPV+++  28    36   
+ I                              SIMP VAR  45(s) 46   
+ MODE                           SIMPV+++  27   
+ POSITION                       SIMP VAR  60(s) 62    62(s) 63   
+ RC                             SIMP VAR  38(s) 39(s) 55(s) 65(s)
+ RESOURCE                       SIMPV+++  30    33   
+ TOKEN                          SIMPV+++  29   
+ TRACEOPT                       SIMPV+++  37    42   
+ TRAPID                         SIMPV+++  33   
+  
+ ----- Stems and Compound Variables -----
+  
+ AOM.                           STEM     
+   AOM.ENV.AFGATE.DLM           COMP VAR  69    70   
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR  37(s) 42   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR  29(s)
+   SRC.CMD                      COMP VAR  28(s)
+   SRC.DD                       COMP VAR  28(s)
+   SRC.DSN                      COMP VAR  28(s)
+   SRC.ENV                      COMP VAR  27(s)
+   SRC.EXEC                     COMP VAR  27(s) 30    39    40    41    53   
+   SRC.HOSTCMD                  COMP VAR  28(s) 36   
+   SRC.MODE                     COMP VAR  27(s)
+   SRC.RESOURCE                 COMP VAR  30(s) 33   
+   SRC.TOKEN                    COMP VAR  29(s)
+   SRC.TRAPID                   COMP VAR  33(s)
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        38      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+                             !
+   1   1        39      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+                             !
+                65   RC = SHARVGET("SYSTEM","AOM.ENV.AFGATE.DLM")                                     00242005         29
+                          !
+1===> Compilation Statistics                      AOM.LIB.EXEC(POVIROW)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:08:09       Date: 2008-03-11                    Page:    6
+                                                                                                                         
+  
+ REXX Lines  72
+  
+ Size of compiled program in bytes  8728
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:08:10

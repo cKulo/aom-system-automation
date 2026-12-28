@@ -1,0 +1,588 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.33  2004.08.23   08:55:15.256737 */
+/*
+<help>
+
+   Provides an Operator interface to message
+   groups controled by MCF.
+
+   Activities:    START
+                  STOP
+                  MCF ...
+                      REFRESH      group
+                      ADD          member!group
+                      DELETE       group
+                      DISABLE      group
+                      ENABLE       group
+                      INITIALIZE
+                      REINITIALIZE
+                      TERMINATE
+                      SHOW         pattern
+                      STATUS       pattern
+
+   To add a single new MCF$... member, enter AOM EX MCF$... to define
+   all traps defined in the group, and then enter MCF ADD MCF$... to
+   add and enable the traps
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 .
+activity = arg1
+
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+Call SYSVGET 'AOSYSID'
+
+Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+   When abbrev('START',activity) Then Do
+      Call MCFInitialize
+      End
+
+   When abbrev('STOP',activity) Then Do
+      Call MCFTerminate
+      End
+
+   When activity = 'MCF' Then Do
+      Call MCFCommandProcessor
+      End
+
+   Otherwise
+   If Src.Mode = "SUBROUTINE" Then Do
+      aotext = "MCF "Arg
+      Call MCFCommandProcessor
+      End
+   Else Do
+      Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+MCFInitialize:
+
+   "TRAP DEL("Src.TrapId"*)"
+   "TRAP DEL(MCF$*)"
+   "TRAP ADD("Src.TrapId"COMMANDINTERFACE)",
+    "CMD('MCF *CMD')",
+    "ACTION('EX "Src.Exec" ''MCF''')",
+    "SUPPRESS AOTRAP LOG",
+    "ENABLE"
+   RC = SHARVDEL("SYSTEM","MCF.")
+
+   MCF.Groups = ''
+   RC = SHARVPUT("SYSTEM","MCF.Groups")
+
+   Call RXDIR 'AOM.LIB.EXEC' 'MCF$*'
+   Do i = 1 to queued()
+      Parse Pull member .
+      If substr(member,1,4) = 'MCF$' Then Do
+         If strip(substr(member,5)) >< '' Then Do
+            Signal off Error
+            "EX "member
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+            End
+         End
+      End
+
+   RC = SHARVGET("SYSTEM","MCF.")
+
+   Do i = 1 to words(MCF.Groups)
+      Group = word(MCF.Groups,i)
+      Call AddGroup(Group)
+      End
+
+   Return
+
+
+AddGroup: Procedure Expose MCF. Src.
+
+   Parse Upper Arg name StartOptions
+
+   Call GLBVGET 'AOTIME'
+   Call SYSVGET 'AOSYSID'
+
+   MbrName = MCF.Group.name.Member
+   StartTime = seconds(MCF.Group.name.Start)
+   EndTime = seconds(MCF.Group.name.Stop)
+   CurrentTime = seconds(AOTIME)
+   If StartOptions = 'NOW' Then StartGrp = 'Y'
+                           Else StartGrp = 'N'
+
+   If match(AOSYSID, MCF.Group.name.System) Then Do
+
+      If zbetween(CurrentTime,,
+                  StartTime,,
+                  EndTime) > 0,
+      Then StartGrp = 'Y'
+
+      If StartGrp = 'Y' Then Do
+         "TRAP ADD("Src.TrapId"ADDGROUP"MCF.Group.name.Member")",
+           "TOD(*)",
+           "ENABLE CATCHUP(1)",
+           "ACTION('EX "MCF.Group.name.Member"')"
+         Queue left(MCF.Group.name.Member,8),
+               "Group("MCF.Member.MbrName.Group") added, enabled"
+         End
+
+      If StartTime = seconds('00:00:00') &,
+         EndTime = seconds('24:00:00') Then AlwaysActive = 'Y'
+                                      Else AlwaysActive = 'N'
+      If AlwaysActive = 'N' Then Do
+         If StartTime ^= EndTime Then Do
+            If StartGrp = 'Y' Then options = "ENABLE"
+                              Else options = "ENABLE CATCHUP(1)"
+            If StartTime = 0 Then StartTime = 1
+            If EndTime = 0 Then EndTime = 1
+            "TRAP ADD("Src.TrapId"START"MCF.Group.name.Member")",
+              "TOD("StartTime")",
+              options,
+              "INTERVAL(24:00:00)",
+              "ACTION('OPER ''MCF ADD "name"''')"
+            "TRAP ADD("Src.TrapId"STOP"MCF.Group.name.Member")",
+              "TOD("EndTime")",
+              options,
+              "INTERVAL(24:00:00)",
+              "ACTION('OPER ''MCF DEL "name"''')"
+            Queue left(MCF.Group.name.Member,8),
+                  "Group("MCF.Member.MbrName.Group") scheduled"
+            End
+         End
+      End
+   Else Do
+      Queue left(MCF.Group.name.Member,8),
+            "Group("name") is not available on System" AOSYSID
+      End
+
+   Return
+
+
+MCFTerminate:
+
+   "TRAP DEL("Src.TrapId"*)"
+   "TRAP DEL(MCF$*)"
+   Return
+
+
+MCFCommandProcessor: Procedure Expose AOTEXT AOSYSID Src.
+
+   Parse Upper Var aotext . activity name .
+
+   RC = SHARVGET("SYSTEM","MCF.")
+
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When abbrev('REFRESH',activity,3) Then Do
+         grps = 0
+         Do i = 1 to words(MCF.Groups)
+            grp = word(MCF.Groups,i)
+            If match(grp,name) Then Do
+               mbr = MCF.Group.grp.Member
+               MCF.Group.grp.Status = 2
+               RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")
+               Signal off Error
+               "EXECDROP" mbr
+             /*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+               Call AddGroup(grp)
+               grps = grps + 1
+               End
+            End
+         Queue grps "Group(s) refreshed"
+         End
+
+      When abbrev('ADD',activity,1) Then Do
+         If left(name,4) = 'MCF$' Then Do
+            Call RXDIR 'AOM.LIB.EXEC' name
+            m = 0
+            Do queued()
+               Parse Pull mbr .
+               If strip(substr(mbr,5)) >< '' Then Do
+                  m = m + 1
+                  mbr.m = mbr
+                  Signal off Error
+                  "EXECDROP" mbr.m
+                  "EX "mbr.m
+                  /*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+                  End
+               End
+            mbr.0 = m
+
+            RC = SHARVGET("SYSTEM","MCF.")
+            grps = 0
+            Do m = 1 to mbr.0
+               mbr = mbr.m
+               grp = MCF.Member.mbr.Group
+               Call AddGroup(grp)
+               grps = grps + 1
+               Queue "Group" grp "added"
+               End
+            Queue grps "Group(s) added"
+            End
+
+         Else Do
+            RC = SHARVGET("SYSTEM","MCF.")
+            grps = 0
+            Do i = 1 to words(MCF.Groups)
+               grp = word(MCF.Groups,i)
+               If match(grp,name) Then Do
+                  If MCF.Group.grp.Status = 0 Then Do
+                     Call AddGroup(grp 'NOW')
+                     grps = grps + 1
+                     Queue "Group" grp "added"
+                     End
+                  Else Queue "Group" grp "is already added"
+                  End
+               End
+            Queue grps "Group(s) added"
+            End
+         End
+
+      When abbrev('DELETE',activity,2) Then Do
+         grps = 0
+         Do i = 1 to words(MCF.Groups)
+            grp = word(MCF.Groups,i)
+            If match(grp,name) Then Do
+               If MCF.Group.grp.Status > 0 Then Do
+                  "TRAP DELETE("MCF.Group.grp.Member"*)"
+                  MCF.Group.grp.Status = 0
+                  RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")
+                  Queue "Group" grp "deleted"
+                  grps = grps + 1
+                  End
+               Else Queue "Group" grp "is already deleted"
+               End
+            End
+         Queue grps "Group(s) deleted"
+         End
+
+      When abbrev('DISABLE',activity,2) Then Do
+         grps = 0
+         Do i = 1 to words(MCF.Groups)
+            grp = word(MCF.Groups,i)
+            If match(grp,name) Then Do
+               If MCF.Group.grp.Status = 4 Then Do
+                  "TRAP DISABLE("MCF.Group.grp.Member"*)"
+                  MCF.Group.grp.Status = 3
+                  RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")
+                  Queue "Group" grp "disabled"
+                  grps = grps + 1
+                  End
+               Else Queue "Group" grp "is not enabled"
+               End
+            End
+         Queue grps "Group(s) disabled"
+         End
+
+      When abbrev('ENABLE',activity,1) Then Do
+         grps = 0
+         Do i = 1 to words(MCF.Groups)
+            grp = word(MCF.Groups,i)
+            If match(grp,name) Then Do
+               If MCF.Group.grp.Status = 3 Then Do
+                  "TRAP ENABLE("MCF.Group.grp.Member"*)"
+                  MCF.Group.grp.Status = 4
+                  RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")
+                  Queue "Group" grp "enabled"
+                  grps = grps + 1
+                  End
+               Else Queue "Group" grp "is not disabled"
+               End
+            End
+         Queue grps "Group(s) enabled"
+         End
+
+      When abbrev('INITIALIZE',activity,1) Then Do
+         Call MCFInitialize
+         End
+
+      When abbrev('REINITIALIZE',activity,3) Then Do
+         Signal off Error
+         "EXECDROP MCF$*"
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+         Call MCFInitialize
+         End
+
+      When abbrev('TERMINATE',activity,4) Then Do
+         Call MCFTerminate
+         End
+
+      When abbrev('SHOW',activity,2) Then Do
+         Do i = 1 to words(MCF.Groups)
+            grp = word(MCF.Groups,i)
+            If match(grp,name) Then Do
+               If MCF.Group.grp.Status > 0 Then ,
+               "SHOW TRAP("MCF.Group.grp.Member"*)"
+      /*       "SHOW TRAP(MCF$"name"*)",
+                 "TITLE('------ List of TRAPS for group=&&FOUND.')",
+                 "format('&&NAME &&STATUS   WTO(''&&TEXT'')')"*/
+               End
+            End
+         End
+
+      When abbrev('STATUS',activity,2) Then Do
+         GrpStatus.0 = ' Del'
+         GrpStatus.1 = 'n/a'
+         GrpStatus.2 = 'n/a'
+         GrpStatus.3 = ' Dis'
+         GrpStatus.4 = 'Ena'
+         H = ''
+         H = overlay('Group',H,1)
+         H = overlay('State',H,10)
+         H = overlay('System',H,16)
+         H = overlay('Start',H,30)
+         H = overlay('Stop',H,36)
+         H = overlay('Member',H,42)
+         Queue H
+         Do i = 1 to words(MCF.Groups)
+            grp = word(MCF.Groups,i)
+            If match(grp,name) Then Do
+               L = ''
+               L = overlay(grp,L,1)
+               L = overlay(value("GrpStatus."MCF.Group.grp.Status),L,10)
+               L = overlay(MCF.Group.grp.System,L,16)
+               L = overlay(left(MCF.Group.grp.Start,5),L,30)
+               L = overlay(left(MCF.Group.grp.Stop,5),L,36)
+               L = overlay(MCF.Group.grp.Member,L,42)
+               Queue L
+               Call GLBVPUT 'LINE'i
+               End
+            End
+         End
+      Otherwise Do
+         Queue "Invalid MCF function:" activity
+         End
+      End
+
+   Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

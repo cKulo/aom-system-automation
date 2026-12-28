@@ -1,0 +1,115 @@
+/* Rexx */
+/*%Copyright Copyright (c)  2004.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.02  2004.08.12   13:17:32.147087 */
+/*
+  List Static System Symbols.
+
+  Sample Invocation:
+
+      SysSym = RxSysSym()
+      If length(SysSym) > 0 Then Do
+         Parse Var SysSym NL 2 SysSym
+         Do i = 1 By 1 Until length(SysSym) = 0
+            Parse Var SysSym dlm 2 SysSym.i.Name,
+                            (dlm)  SysSym.i.Value (NL) SysSym
+            End
+         End
+
+*/
+
+Parse Source . Mode .
+If Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do
+   StackOption = translate(arg(1))
+   End
+Else Parse Upper Arg StackOption
+
+Select
+   When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'
+   When StackOption = 'FIFO' Then Nop
+   When StackOption = 'LIFO' Then Nop
+   When StackOption = 'NONE' Then Nop
+   When StackOption = 'FUNCTION' Then Nop
+   Otherwise
+   StackOption = 'NONE'
+   End
+
+NL = '15'x
+FuncResp = NL
+
+Numeric digits 10                         /* allow for fullword addr */
+CVT = c2d(storage(10,4))                     /* point to CVT         */
+FMIDNUM = storage(d2x(CVT - 32),7)           /* point to fmid        */
+
+/*
+  Find System Symbols  - ASASYMBP MACRO
+   ECVT+X'128' = ECVTSYMT
+   2nd half word = # of symbols , after that each entry is 4 words
+   1st word = offset to symbol name
+   2nd word = length of symbol name
+   3rd word = offset to symbol Value
+   4th word = length of symbol Value
+*/
+If substr(FMIDNUM,4,4) >= 5520 Then Do
+   ECVT = c2d(storage(d2x(CVT + 140),4))         /* point to CVTECVT  */
+   ECVTSYMT = c2d(storage(d2x(ECVT + 296),4))    /* point to ECVTSYMT */
+   Syms = c2d(storage(d2x(ECVTSYMT + 2),2))      /* number of symbols */
+   If StackOption = 'NONE' Then Do
+      Say 'Static System Symbol Values:'
+      End
+   Do s = 1 to Syms
+      SymOff = s*16-16
+      NamOff = c2d(storage(d2x(ECVTSYMT+4+SymOff),4))
+      NamLen = c2d(storage(d2x(ECVTSYMT+8+SymOff),4))
+      ValOff = c2d(storage(d2x(ECVTSYMT+12+SymOff),4))
+      ValLen = c2d(storage(d2x(ECVTSYMT+16+SymOff),4))
+      SymName = storage(d2x(ECVTSYMT+4+NamOff),NamLen)
+      If ValLen = 0 Then SymValue = ''
+      Else SymValue = storage(d2x(ECVTSYMT+4+ValOff),ValLen)
+      Call Stack SymName, SymValue
+      End
+   End
+Call Stack '&DAY.'    ,MVSVAR('SYMDEF','DAY')
+Call Stack '&HHMMSS.' ,MVSVAR('SYMDEF','HHMMSS')
+Call Stack '&HR.'     ,MVSVAR('SYMDEF','HR')
+Call Stack '&JDAY.'   ,MVSVAR('SYMDEF','JDAY')
+Call Stack '&JOBNAME.',MVSVAR('SYMDEF','JOBNAME')
+Call Stack '&LDAY.'   ,MVSVAR('SYMDEF','LDAY')
+Call Stack '&LHHMMSS.',MVSVAR('SYMDEF','LHHMMSS')
+Call Stack '&LHR.'    ,MVSVAR('SYMDEF','LHR')
+Call Stack '&LJDAY.'  ,MVSVAR('SYMDEF','LJDAY')
+Call Stack '&LMIN.'   ,MVSVAR('SYMDEF','LMIN')
+Call Stack '&LMON.'   ,MVSVAR('SYMDEF','LMON')
+Call Stack '&LSEC.'   ,MVSVAR('SYMDEF','LSEC')
+Call Stack '&LWDAY.'  ,MVSVAR('SYMDEF','LWDAY')
+Call Stack '&LYR2.'   ,MVSVAR('SYMDEF','LYR2')
+Call Stack '&LYR4.'   ,MVSVAR('SYMDEF','LYR4')
+Call Stack '&LYYMMDD.',MVSVAR('SYMDEF','LYYMMDD')
+Call Stack '&MIN.'    ,MVSVAR('SYMDEF','MIN')
+Call Stack '&MON.'    ,MVSVAR('SYMDEF','MON')
+Call Stack '&SEC.'    ,MVSVAR('SYMDEF','SEC')
+Call Stack '&WDAY.'   ,MVSVAR('SYMDEF','WDAY')
+Call Stack '&YR2.'    ,MVSVAR('SYMDEF','YR2')
+Call Stack '&YR4.'    ,MVSVAR('SYMDEF','YR4')
+Call Stack '&YYMMDD.' ,MVSVAR('SYMDEF','YYMMDD')
+
+If Mode = "FUNCTION" Then Return FuncResp
+
+Return 0
+
+Stack:
+   Parse Arg SymName, SymValue
+   Select
+      When StackOption = 'FIFO' Then Do
+         Queue '>'SymName'>'SymValue
+         End
+      When StackOption = 'LIFO' Then Do
+         Push '>'SymName'>'SymValue
+         End
+      When StackOption = 'FUNCTION' Then Do
+         FuncResp = FuncResp !! '>'SymName'>'SymValue !! NL
+         End
+      Otherwise
+      Say left(SymName,10) '=' SymValue
+      End
+   Return

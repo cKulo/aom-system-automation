@@ -1,0 +1,505 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.47  2009.01.23   18:33:41.057984 */
+/*
+<help>
+
+   Starts Resource State Manager component of AF/Operator.
+   Automates some error situations:
+      KAO02013  Request STOP ignored. Resource ... is
+                unrecoverable and must be reset.
+      KAO02016 A recovery event failed for resource UC4. (KAORREVF)
+      KAO02018 Recovery for UC4 terminated because resource is still
+               ACTIVE. (KAORRRSF)
+
+   Available activities
+
+      START
+      INIT
+      STOP
+
+</help>
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+If arg3 = '' Then arg3 = 'SYS'mvsvar('SYMDEF','S')
+
+Call SHARVGET "SYSTEM","SYS."
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOREPID'
+
+If AOTTYPE = 'WTO' Then Do
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'KAO02010' Then Call ZSMTP
+      When msgid = 'KAO02012' Then Call ZSMTP
+      When msgid = 'KAO02013' Then Call ResetResource
+      When msgid = 'KAO02016' Then Call ZSMTP
+      When msgid = 'KAO02018' Then Call ReMonitor
+      When msgid = 'KAO04006' Then Call TimedOut
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+
+   /*RC = SHARVGET("SYSTEM","AOM.RCF")*/
+   AOM.RCF.Mode        = ""           /* "", "PLEX=" */
+   AOM.RCF.Profile     = "OSPLEX"     /* "BPLEX" */
+   AOM.RCF.RestartType = "WARM"             /* WARM, COLD */
+   If SYS.OSLVL = '1.9.0' Then AOM.RCF.Profile = "ZOS19"
+   If SYS.OSLVL = '1.A.0' Then AOM.RCF.Profile = "ZOS1A"
+
+   Select
+      When AOSYSID = "SY1" Then Do
+     /*  AOM.RCF.Profile = "CPCA" */       /* Cold Standby */
+         End
+      When AOSYSID = "SY3" Then Do
+/*       AOM.RCF.Mode = "PLEX=OSPLEX"
+         AOM.RCF.Profile     = ""    */
+         End
+      When AOSYSID = "SY4" Then Do
+         End
+      Otherwise
+      AOM.RCF.Mode = ""
+      End
+
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         TIOT = RxTIOT("RKANISP")
+         If length(TIOT) > 0 Then Do
+            Parse Var TIOT NL 2 TIOT
+            Parse Var TIOT dlm 2 TIOT.DdName,
+                          (dlm)  TIOT.DsName,
+                          (dlm)  TIOT.VolSer (NL) TIOT
+            If TIOT.DdName = "RKANISP" Then Do
+               Call KAORSTRT strip(TIOT.DsName),,
+                             "RCF",,
+                             AOM.RCF.Mode !! AOM.RCF.Profile,,
+                             AOM.RCF.RestartType
+               End
+            Else Do
+               End
+            End
+   /*    Call KAORSTRT '', RCF.CmdPrefix, RCF.Profile, RCF.RestartMode*/
+   /*    "OPER 'RCF INITIATE" RCF.Mode !! RCF.Profile*/
+
+   /*
+   KAO02013 Request STOP ignored. Resource ... is unrecoverable and must
+            be reset.
+   */
+         "TRAP ADD("Src.TrapId"KAO02013)",
+              "WTO('KAO02013 *')",
+              "ACTION('EX "Src.Exec"')",
+              "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID) LOG ENABLE"
+
+   /*
+   KAO04006 The START for Resource .... has either timed out or ended
+            unsuccessfully. (KAORREQ5)
+   */
+         "TRAP ADD("Src.TrapId"KAO04006)",
+              "WTO('KAO04006 *')",
+              "ACTION('EX "Src.Exec"')",
+              "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID) LOG ENABLE"
+
+   /*
+   KAO02012 RECOVERY is being attempted for resource ....
+   KAO02010 The retry limit for resource .... has been reached.
+   KAO02016 A recovery event failed for resource .... .
+   */
+         "TRAP ADD("Src.TrapId"KAO02010)",
+              "WTO('KAO02010 *')",
+              "ACTION('EX "Src.Exec"')",
+              "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID) LOG ENABLE"
+         "TRAP ADD("Src.TrapId"KAO02012)",
+              "WTO('KAO02012 *')",
+              "ACTION('EX "Src.Exec"')",
+              "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID) LOG ENABLE"
+         "TRAP ADD("Src.TrapId"KAO02016)",
+              "WTO('KAO02016 *')",
+              "ACTION('EX "Src.Exec"')",
+              "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID) LOG ENABLE"
+
+         End
+
+      When activity = 'INIT' Then Do
+         "OPER 'RCF INIT "arg3"'"
+         End
+
+      When activity = 'STOP' Then Do
+         "OPER 'RCF TERMINATE  "arg3"'"
+         End
+
+      Otherwise
+   /*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+TimedOut: Procedure
+
+   Call GLBVGET 'AOTEXT', 'AOSID'
+   If AOSID = 'SY3' Then Return
+
+   Parse Var AOTEXT MsgId MsgText '(' .
+   Msg = '('strip(AOSID)')' MsgText
+   RC = aom$sms('ONCALL-MVS' Msg)
+
+   Call ZSMTP
+   Return
+
+
+ResetResource: Procedure expose AOTEXT Src.
+
+/*
+   KAO02013 Request STOP ignored. Resource NMP is unrecoverable and must
+            be reset.
+*/
+
+   Parse Var AOTEXT . "Request " Activity,
+                      " ignored. Resource " Resource .
+
+   Parse Var Activity Activity Qualifier
+/*
+   RCF RESET TEST
+   KAO01104 SCHEDULE performed for 1 Resource(s). (KAORRCFF)
+*/
+   "WAIT WTO('KAO01104 *')",
+        "AFTER('OPER ''RCF RESET "Resource" YES''')",
+        "SYSID(&AOSYSID)",
+        "SECONDS(30)"
+
+   RC = GLBVGET('AOCASE')
+
+   Select
+      When AOCASE = 1 Then Do
+        "OPER 'RCF "Activity Resource Qualifier"'"
+         End
+      When AOCASE = 11 Then Do   /* time out */
+         Queue "++" Src.Exec ": WAIT WTO has timed out"
+         End
+      Otherwise
+      End
+
+   Call ZSMTP
+
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+
+
+
+/* this is dead code !!!! */
+
+
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+Call SYSVGET 'AOSYSID', 'AOTASK'
+
+If aottype = 'CMD',
+ ! aottype = 'TOD' Then Do
+   Select
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+         "TRAP ADD("Src.TrapId"RCFSTART)",
+          "CMD('RCF START *')",
+          "ACTION('EX "Src.Exec" ''CHECK''')",
+          "SYSID(*)",
+          "AOTRAP",
+          "LOG",
+          "ENABLE"
+
+         "TRAP ADD("Src.TrapId"RCFSTOP)",
+          "CMD('RCF STOP *')",
+          "ACTION('EX "Src.Exec" ''CHECK''')",
+          "SYSID(*)",
+          "AOTRAP",
+          "LOG",
+          "ENABLE"
+         End
+
+      When activity = 'CHECK' Then Do
+         Parse Upper Var AOTEXT . Req Resource .
+         /* RCF STOP *
+            RCF STOP EJES*
+            RCF STOP GROUP=SYSEJES */
+         If Resource = '*' Then Return
+
+         RC = SHARVGET("SYSTEM","AOM.RCF.");
+         Prof = AOM.RCF.Profile.Name
+         RC = SHARVGET("SYSTEM","šAFX_RS."Prof"."Resource".šACTUAL")
+         If value("šAFX_RS."Prof"."Resource".šACTUAL") = Req Then Do
+            RC = SHARVGET("SYSTEM","AOM.WTO.")
+            msgid = AOM.Wto.MsgPrefix'2017'
+            msgtext = 'Resource' Resource 'already in' Req 'state.',
+                      'Event will be cancelled'
+            "WTO ' "msgtext"'",
+              "MSGID("msgid")",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+            End
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+      Otherwise
+      End
+   End
+
+Return
+

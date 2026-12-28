@@ -1,0 +1,834 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.06  2005.03.17   17:12:51.422483 */
+/*
+<help>
+
+    Automated Operation Methods, HTTP Server
+
+    Available activities
+       START
+       ENABLE
+       DISABLE
+       MANAGE CONNECTION
+       STOP
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'
+Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'
+
+If AOTTYPE = 'WTO' Then Do
+   Return
+   End
+
+If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do
+   Parse Upper Var Arg arg1 arg2 arg3 .
+
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+      /*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         "COMM START TYPE(TCPIP)",
+                    "PORTNUMBER(2090)",
+                    "AFPACKET(OFF)",
+                    "CONNECT_EXEC("Src.Exec")"
+         End
+
+      When activity = 'ENABLE' Then Do
+         "TRAP CHANGE("Src.TrapId"*) ENABLE"
+         End
+
+      When activity = 'DISABLE' Then Do
+         "TRAP CHANGE("Src.TrapId"*) DISABLE"
+         End
+
+      When activity = 'MANAGE CONNECTION' Then Do
+         rc = COMADMIN('TAKE', arg3)
+         say "COMADMIN TAKE RC =" RC
+
+         If RC = 0 Then Do
+            Call ConnectionManager arg3
+            If RESULT > 0 Then Do
+/*             Data = 'Disconnected ...'
+               Out.LinkId = ""
+               Out.dType = "DATARERR"
+               Out.lReply = 0
+               Out.lData = length(Data)
+               Buffer = BuildBuffer(Data)
+
+               RC = COMSDRCV(arg3, Buffer, 'SEND')*/
+               End
+            End
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         Signal Off Error
+         "COMM STOP TYPE(TCPIP)",
+                    "PORTNUMBER(2090)"
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+         End
+
+      Otherwise
+      Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+
+If AOTTYPE = 'COM' Then Do
+
+   Call GLBVGET 'AOMATNUM'
+
+   Do 10
+      RC = COMADMIN('ASSIGN', AOMATNUM)
+      Say "++ COMADMIN ASSIGN, ConnId ="AOMATNUM", RC="RC
+      If RC = 0 Then Leave
+      "WAIT SECONDS(1)"
+      End
+
+  "TRAP ADD("Src.TrapId"CONN"AOMATNUM")",
+       "TOD(*)",
+       "ENABLE LOG",
+       "ACTION('EX "Src.Exec" ''MANAGE CONNECTION ",
+                                AOMATNUM"''')"
+
+   RC = COMADMIN('GIVE', AOMATNUM, 30)
+   Say "++ COMADMIN GIVE, ConnId ="AOMATNUM", RC="RC
+
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+ConnectionManager:
+
+   Parse Arg ConnId
+
+   CRLF = '0D25'x
+   CRLFCRLF = CRLF !! CRLF
+   SP = ' '
+   HT = '09'x
+   CC = 'CRLF CRLFCRLF SP HT'
+
+   GLB._Header = 'Automated Operation Methods for AF/Operator'
+   GLB._Realm = 'AOM$HTTP@sy3.s390.vie.aua.com'
+
+   Do Forever
+      RC = COMSDRCV(Connid,, 'RECEIVE', 32767)
+      If RC = 0 Then Do
+         Data = a2e(COMDATA.1)
+         End
+      Else Do
+         Say "++ COMSDRCV RECEIVE failed, ConnId ="Connid", RC="RC
+         Return 16
+         End
+
+      Msg = ProcessHTTP(Data)
+
+      RC = COMSDRCV(Connid, Msg, 'SEND')
+      If RC = 0 Then Do
+         End
+      Else Do
+         Say "++ COMSDRCV Send failed, ConnId ="Connid", RC="RC
+         End
+/*    If request = close Then Leave */
+
+      End
+   Return
+
+
+ProcessHTTP: Procedure Expose HTTP. GLB. (CC) Src.
+
+   HTTP._Root = "/u/AOM/HTTP"
+   HTTP._Status = 0
+   HTTP._ContentLength = 0
+   HTTP._ResponseHeader = 'Server:' Src.Exec'/1.1'CRLF !! ,
+                          'Connection: Keep-Alive'CRLF
+/*                        'Content-type: text/html'CRLF*/
+   HTTP._MsgBody = ''
+
+   Call ParseHTTP arg(1)
+
+   Say 'HTTP  Request:' HTTP._Request
+ /*
+   Say '       Header:' HTTP._RequestHeader
+   Say '         Body:' HTTP._Body
+ */
+
+   If HTTP._Status = 0 Then Do
+      Select
+         When HTTP._Method = 'OPTIONS' Then Do
+            HTTP._Status = 501
+            HTTP._MsgBody = ''
+            End
+
+         When HTTP._Method = 'GET' Then Do
+            Call ParseGet
+            End
+
+         When HTTP._Method = 'HEAD' Then Do
+            HTTP._Status = 501
+            HTTP._MsgBody = ''
+            End
+
+         When HTTP._Method = 'POST' Then Do
+            Call ParsePost
+   /*       HTTP._Status = 501
+            HTTP._MsgBody = '' */
+            End
+
+         When HTTP._Method = 'PUT' Then Do
+            HTTP._Status = 501
+            HTTP._MsgBody = ''
+            End
+
+         When HTTP._Method = 'DELETE' Then Do
+            HTTP._Status = 501
+            HTTP._MsgBody = ''
+            End
+
+         When HTTP._Method = 'TRACE' Then Do
+            HTTP._Status = 501
+            HTTP._MsgBody = ''
+            End
+
+         When HTTP._Method = 'CONNECT' Then Do
+            HTTP._Status = 501
+            HTTP._MsgBody = ''
+            End
+
+         Otherwise
+         HTTP._Status = 501
+         HTTP._MsgBody = ''
+         End
+      End
+
+   HTTP._Response = "HTTP/1.0",
+                     right(HTTP._Status,3,'0'),
+                     SetReason(HTTP._Status) !! CRLF
+
+   Msg = e2a(HTTP._Response !! HTTP._ResponseHeader !! CRLF) !!,
+             HTTP._MsgBody
+
+   Say 'HTTP Response:' HTTP._Response
+   Say '       Header:' HTTP._ResponseHeader
+   Say '       Length:' length(Msg)
+
+   Return Msg
+
+
+ParseHTTP: Procedure Expose HTTP. GLB. (CC)
+
+   Parse arg Message
+
+   Do While (left(Message,2) = CRLF)   /* remove leading CRLFs */
+      Message = strip(substr(Message,3), 'B')
+      End
+
+   Parse Var Message HTTP._Request (CRLF) Message
+   Parse Var Message HTTP._RequestHeader (CRLFCRLF) HTTP._Body
+
+   Parse Var HTTP._Request HTTP._Method HTTP._RequestURI HTTP._Version .
+   HTTP._RequestURI = xx2c(HTTP._RequestURI)
+
+   Call ParseHeader HTTP._RequestHeader
+
+   If right(HTTP._Body, 2) = CRLF Then
+      HTTP._Body = left(HTTP._Body, length(HTTP._Body) - 2)
+
+   If symbol('HTTP._Authorization') = 'VAR' Then
+        Call VerifyAuthentication HTTP._Authorization
+   Else Call RequestAuthentication
+
+   HTTP._Body = translate(HTTP._Body, ' ', '&')
+
+   Return
+
+
+ParseHeader: Procedure Expose HTTP. GLB. (CC)
+
+   Parse Arg Header
+
+   Do Until length(Header) = 0
+      Parse Var Header FieldName ':' FieldValue (CRLF) Header
+      Do While (length(Header) > 0)
+         v = verify(Header, SP !! HT, 'Nomatch')
+         If v = 1 Then Leave
+         Header = substr(Header, v)
+         Parse Var Header Extended (CRLF) Header
+         FieldValue = FieldValue !! Extended
+         End
+
+      FieldName = space(translate(FieldName, ' ', '-'),0)
+      void = value('HTTP._'FieldName, FieldValue)
+      End
+   Return
+
+
+ParseGet: Procedure Expose HTTP. GLB. (CC)
+
+   Select
+      When left(HTTP._RequestURI, 1) = "/" Then Do
+         If HTTP._RequestURI == '/' Then
+            HTTP._RequestURI = '/AOMmain.html'
+         File = ReadFile(HTTP._RequestURI)
+         If length(File) = 0 Then Do
+            HTTP._Status = 404
+            HTTP._MsgBody = ''
+            End
+         Else Do
+            HTTP._Status = 200
+            HTTP._MsgBody = File
+            End
+         End
+
+      Otherwise
+      HTTP._Status = 400
+      HTTP._MsgBody = ''
+      End
+
+   Return
+
+
+ParsePost: Procedure Expose HTTP. GLB. (CC)
+
+   Select
+      When HTTP._RequestURI = "/SignOnPost" Then Do
+/* MODE=LOGIN USER=userid PASSWORD=password                           */
+         Parse var HTTP._Body . 'USER=' uid .
+         Parse var HTTP._Body . 'PASSWORD=' pwd .
+         uid = xx2c(uid)
+         pwd = xx2c(pwd)
+         /* verify user/password */
+         HTTP._MsgBody = ReadFile('main.html')
+         End
+
+      When HTTP._RequestURI = "/Execute" Then Do
+/* MODE=AOM Command=show+rsvs%28aom.env.*%29+pattern+pool%28system%29 */
+         Parse Var HTTP._Body . 'Command=' cmd
+         cmd = xx2c(translate(cmd, ' ', '+'))
+         Parse Upper Var cmd aomcmd .
+         Select
+            When aomcmd = 'SHOW' Then Do
+               Call AOMShow translate(cmd)
+               End
+            Otherwise
+            End
+         End
+
+      Otherwise
+      HTTP._Status = 501
+      HTTP._MsgBody = ''
+      End
+
+   Return
+
+
+RequestAuthentication: Procedure Expose HTTP. GLB. (CC)
+
+
+   TimeStamp = date('S')'/'time('L')
+   ETag = 'xy'
+   PrivateKey = 'MyPrivateKeyforHTTPRequests'
+   qop="auth"
+   nonce = md5(TimeStamp':'ETag':'PrivateKey)
+   opaque = md5(GLB._Header)
+
+   HTTP._Status = 401
+   HTTP._ResponseHeader = HTTP._ResponseHeader !! ,
+                          'WWW-Authenticate: Digest',
+                          'realm="'GLB._Realm'",',
+                          'qop="'qop'",',
+                          'nonce="'nonce'",',
+                          'opaque="'opaque'"' !! CRLF
+
+/* HTTP._ResponseHeader = HTTP._ResponseHeader !! ,
+                          'ETag: 'ETag !! CRLF*/
+   Return
+
+
+VerifyAuthentication: Procedure Expose HTTP. GLB. (CC)
+
+   Parse Arg HeaderField
+
+   Parse Var HeaderField .  'username="' uid '"' .
+   Parse Var HeaderField .     'realm="' realm '"' .
+   Parse Var HeaderField .       'qop="' qop '"' .
+   Parse Var HeaderField . 'algorithm="' alg '"' .
+   Parse Var HeaderField .       'uri="' uri '"' .
+   Parse Var HeaderField .     'nonce="' nonce '"' .
+   Parse Var HeaderField .        'nc='  nc ',' .
+   Parse Var HeaderField .    'cnonce="' cnonce '"' .
+   Parse Var HeaderField .    'opaque="' opaque '"' .
+   Parse Var HeaderField .  'response="' response '"' .
+
+   user = translate(uid)
+
+   Select
+      When user = 'B48835A' Then pwd = 'muftie'
+      Otherwise
+      HTTP._Status = 403
+      Return
+      End
+
+   A1 = ''
+   If wordpos('MD5', translate(alg)) > 0,
+    ! length(alg) = 0 Then Do
+      A1 = uid":"realm":"pwd
+      End
+
+   A2 = HTTP._Method':'uri
+   If wordpos("AUTH-INT", translate(qop)) > 0 Then Do
+      A2 = A2':'H(HTTP._Body)
+      End
+
+   If length(qop) > 0 Then Do
+      RequestDigest = KD(H(A1), nonce":"nc":"cnonce":"qop":"H(A2))
+      End
+   Else Do
+      RequestDigest = KD(H(A1), nonce":"H(A2))
+      End
+
+   If RequestDigest == response Then Do
+    /*HTTP._ResponseHeader = HTTP._ResponseHeader !! ,
+                             'Authentication-Info:',
+                             'nc="'right(d2x(x2d(nc)+1),8,'0')'"'*/
+      End
+   Else Call RequestAuthentication
+
+   Return
+
+
+H: Return md5(arg(1))
+KD: Return H(arg(1)':'arg(2))
+
+
+
+AOMShow: Procedure Expose HTTP. GLB. (CC)
+
+   Parse Arg showcmd
+
+   HTTP._MsgBody = '<html><head></head><body><p><pre>'
+
+   RC = afshow(showcmd)
+
+   msg = 'Command ended with RC='RC !! CRLF
+   HTTP._MsgBody = HTTP._MsgBody !! msg
+
+   Do a = 1 To AFSHOW.0
+      HTTP._MsgBody = HTTP._MsgBody !! AFSHOW.a !! CRLF
+      End
+
+   HTTP._MsgBody = HTTP._MsgBody !! '</HTML>' !!,
+   '</pre><hr noshade color=#CCCCCC>' !!,
+   '<center><P></body>'
+
+   HTTP._MsgBody = e2a(HTTP._MsgBody)
+   HTTP._Status = 200
+   Return
+
+
+ShowRSVS: Procedure Expose HTTP. GLB. (CC)
+
+   Data = "RSVS (AOM.ENV.) POOL(SYSTEM)"
+
+   l = 0
+   Parse Var Data "RSVS" "("Mask")" Data
+   Parse Var Data d1 "POOL" "("Pool")" d2
+   Data = d1 !! d2
+   Parse Var Data d1 "NODATA" d2
+   Data = d1 !! d2
+
+   showcmd = "SHOW RSVS("Mask")",
+             "POOL("Pool") "Data" NODATA"
+   Say "AFSHOW("showcmd")"
+   RC = afshow(showcmd)
+   Say "AFSHOW.0="afshow.0
+   If RC = 0 Then Do
+      VarName = ''
+      Do i = 1 To AFSHOW.0
+         Parse Var AFSHOW.i msgid msg
+         If msgid = 'šAOP0767' Then Do
+            If substr(msg,1,6) = 'NAME =' Then Do
+               If VarName >< '' Then Do
+                  l = l + 1
+                  Line.l = VarName GetVarValue(Pool, VarName)
+                  End
+               Varname = strip(substr(msg,7))
+               End
+            Else Do
+               VarName = VarName !! strip(msg)
+               End
+            End
+         End
+      If VarName >< '' Then Do
+         l = l + 1
+         Line.l = VarName GetVarValue(Pool, VarName)
+         End
+      End
+   Line.0 = l
+
+   HTTP._MsgBody = '<HTML><HEAD><TITLE>DISKSPACE</TITLE><HEAD>'!!,
+  '<BODY BGCOLOR="#00ffff" LINK="#0000ff" VLINK="#800080">'!!,
+  '<FONT COLOR="#008000">'!!,
+  '<H1 ALIGN="LEFT">Result of SHOW Command</H1>'
+
+   Do l = 1 To Line.0
+      HTTP._MsgBody = HTTP._MsgBody !! Line.l !! "<BR>"
+      End
+
+   HTTP._MsgBody = HTTP._MsgBody !! '</HTML>'
+   HTTP._MsgBody = e2a(HTTP._MsgBody)
+   HTTP._Status = 200
+   Return
+
+
+ReadFile: Procedure Expose HTTP. GLB. (CC)
+
+   Parse Arg FileName
+
+   p = lastpos('/', FileName)
+   If p > 0 Then Do
+      PathName = left(FileName,p)
+      FileName = substr(FileName, p+1)
+      End
+   Else PathName = ''
+
+   If FileName = "" Then FileName = "index.html"
+
+   p = lastpos('.', FileName)
+   If p > 0 Then Do
+      Name = left(FileName,p-1)
+      Ext = translate(substr(FileName, p+1))
+      End
+   Else Do
+      FileName = FileName'.html'
+      Ext = 'HTML'
+      End
+
+   Select
+      When Ext = 'GIF'  Then Type = 'ASCII'
+      When Ext = 'JAR'  Then Type = 'ASCII'
+      When Ext = 'JPEG' Then Type = 'ASCII'
+      Otherwise
+      Type = 'EBCDID'
+      End
+
+   If syscalls('ON') > 3 Then Do
+      Say 'Unable to establish the SYSCALL environment'
+      HTTP._Status = 500
+      Return ''
+      End
+   Address SYSCALL
+
+   PathName = HTTP._Root !! PathName !! FileName
+   Signal Off Error
+
+   "readfile (PathName) line."
+
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+   Data = ''
+   Do l = 1 To line.0
+      Data = Data !! line.l
+      If left(Type, 1) = 'E' Then
+         If l < line.0 Then Data = Data !! '25'x
+      End
+
+   RC = syscalls('OFF')
+
+   HTTP._Status = 200
+   If left(Type, 1) = 'E' Then Data = e2a(Data)
+   Return Data
+
+
+SetReason: Procedure
+
+   Parse Arg Status
+
+        If Status = 100 Then R = "Continue"
+   Else If Status = 101 Then R = "Switching Protocols"
+   Else If Status = 200 Then R = "OK"
+   Else If Status = 201 Then R = "Created"
+   Else If Status = 202 Then R = "Accepted"
+   Else If Status = 203 Then R = "Non-Authoritative Information"
+   Else If Status = 204 Then R = "No Content"
+   Else If Status = 205 Then R = "Reset Content"
+   Else If Status = 206 Then R = "Partial Content"
+   Else If Status = 300 Then R = "Multiple Choices"
+   Else If Status = 301 Then R = "Moved Permanently"
+   Else If Status = 302 Then R = "Found"
+   Else If Status = 303 Then R = "See Other"
+   Else If Status = 304 Then R = "Not Modified"
+   Else If Status = 305 Then R = "Use Proxy"
+   Else If Status = 307 Then R = "Temporary Redirect"
+   Else If Status = 400 Then R = "Bad Request"
+   Else If Status = 401 Then R = "Unauthorized"
+   Else If Status = 402 Then R = "Payment Required"
+   Else If Status = 403 Then R = "Forbidden"
+   Else If Status = 404 Then R = "Not Found"
+   Else If Status = 405 Then R = "Method Not Allowed"
+   Else If Status = 406 Then R = "Not Acceptable"
+   Else If Status = 407 Then R = "Proxy Authentication Required"
+   Else If Status = 408 Then R = "Request Time-out"
+   Else If Status = 409 Then R = "Conflict"
+   Else If Status = 410 Then R = "Gone"
+   Else If Status = 411 Then R = "Length Required"
+   Else If Status = 412 Then R = "Precondition Failed"
+   Else If Status = 413 Then R = "Request Entity Too Large"
+   Else If Status = 414 Then R = "Request-URI Too Large"
+   Else If Status = 415 Then R = "Unsupported Media Type"
+   Else If Status = 416 Then R = "Requested range not satisfiable"
+   Else If Status = 417 Then R = "Expectation Failed"
+   Else If Status = 500 Then R = "Internal Server Error"
+   Else If Status = 501 Then R = "Not Implemented"
+   Else If Status = 502 Then R = "Bad Gateway"
+   Else If Status = 503 Then R = "Service Unavailable"
+   Else If Status = 504 Then R = "Gateway Time-out"
+   Else If Status = 505 Then R = "HTTP Version not supported"
+   Else R = "Unknown Extension Code"
+
+   Return R
+
+/*
+a2e: Procedure
+
+   Call SYSVGET 'AOASCII', 'AOEBCDIC'
+   Return translate(arg(1), AOEBCDIC, AOASCII)
+
+
+e2a: Procedure
+
+   Call SYSVGET 'AOASCII', 'AOEBCDIC'
+   Return translate(arg(1), AOASCII, AOEBCDIC)
+
+
+xx2c: Procedure
+
+   Parse Arg String
+
+   Do Forever
+      p = pos('%', String)
+      If p = 0 Then Leave
+      XX = substr(String, p+1, 2)
+      C = a2e(x2c(XX))
+      String = left(String, p-1) !! C !! substr(String, p+3)
+      End
+
+   Return String
+*/
+
+GetVarValue: Procedure
+
+   Parse Arg Pool, VarName
+
+   RC = SHARVGET(Pool, VarName)
+   If RC = 0 Then VarValue = value(VarName)
+             Else VarValue = '++ SHARVGET RC='RC
+
+   Return VarValue
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

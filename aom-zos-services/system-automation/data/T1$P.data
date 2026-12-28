@@ -1,0 +1,28 @@
+APPLID T1
+IF LASTCC = 0 THEN DO
+   WTOR 'TCICS1 will be stopped now, +
+         Enter YES or NO  (YES after 60 secs)' +
+         TIMEOUT(60 YES) VALID(YES NO)
+   IF REPLY = YES THEN DO
+      DOM
+      WTO 'Stopping now TCICS1 .......'
+      RSM 'RCF STOP TCICS1' TIMEOUT(300) PROMPT(120 W)
+      IF LASTCC = 0 THEN DO
+         APPLID T1
+         IF LASTCC = 4 THEN DO
+            RESETRC
+            DOM
+            WTO 'TCICS1 is stopped ......'
+            END
+         END
+      END
+   ELSE DO
+      WTO 'TCICS1 was not stopped on operators request'
+      SET MAXCC = 8
+      END
+   END
+ELSE DO
+   WTO 'TCICS1 was already stopped'
+   RESETRC
+   END
+DOM DELAY(60)

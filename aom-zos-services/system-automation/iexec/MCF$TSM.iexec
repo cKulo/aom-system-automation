@@ -1,0 +1,474 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.06  2005.10.03   10:57:02.391921 */
+/*
+
+   Build Traps for Tivoli Storage Manager message suppression.
+
+*/
+
+GrpName   = "TIVSM"
+GrpStart  = "00:00:00"
+GrpStop   = "24:00:00"
+GrpSystem = "*"
+
+/*-INCLUDE AO$MCFB */
+/*         AO$MCFB  - MCF member header                              */
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+RC = SHARVGET("SYSTEM","MCF.Groups")
+If symbol("MCF.Groups") = "VAR" Then Do
+   End
+Else Do
+   "WTO 'MCF is not initialized, execution of message list",
+        Src.Exec "canceled.'"
+   End
+
+MbrName = Src.Exec
+
+RC = SHARVGET("SYSTEM","MCF.Group."GrpName".")
+RC = SHARVGET("SYSTEM","MCF.Member."MbrName".")
+If symbol("MCF.Member."MbrName".Group") = "VAR" Then Do
+   grp = MCF.Member.MbrName.Group
+   If symbol("MCF.Group."grp".Member") = "VAR" Then Do
+      If MCF.Group.grp.Member = MbrName Then Do
+         End
+      Else Do
+         "WTO 'Group Name" grp "already assigned to Member",
+               MCF.Group.grp.Member"'"
+         Return
+         End
+      End
+   End
+
+If symbol("MCF.Group."GrpName".Status") = "VAR" Then Do
+   If MCF.Group.GrpName.Status > 1 Then Do
+      "TRAP DELETE("Src.Exec"*)"
+      MCF.Group.GrpName.Status = 1
+      RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".Status")
+      End
+   End
+Else Do
+   MCF.Member.MbrName.Group = GrpName
+   MCF.Group.GrpName.Member = MbrName
+   MCF.Group.GrpName.Start  = GrpStart
+   MCF.Group.GrpName.Stop   = GrpStop
+   MCF.Group.GrpName.System = GrpSystem
+   MCF.Group.GrpName.Status = 0
+   MCF.Groups = MCF.Groups GrpName
+   RC = SHARVPUT("SYSTEM","MCF.Member."MbrName".")
+   RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".")
+   RC = SHARVPUT("SYSTEM","MCF.Groups")
+   Return
+   End
+
+id = 0
+Call SYSVGET 'AOSYSID'
+/* End of  AO$MCFB                                                   */
+
+Globals = "JOBNAME(TIVSM)"
+
+/* ANR0403I Session 1 ended for node OMVS (OEMVS). */
+"TRAP ADD("TrapId()")",
+"WTO('ANR0403I *')",
+"SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR0405I Session 1116 ended for administrator .... (WebBrowser) */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR0405I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR0406I Session 3 started for node OMVS (OEMVS) (BPX-Tcp/Ip
+   10.4.2.1(3396)). */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR0406I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR0407I Session 1116 started for administrator ... (WebBrowser) */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR0407I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR0811I Inventory client file expiration started as process 24. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR0811I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR0984I Process 1 for SPACE RECLAMATION started in the BACKGROUND
+   at 21:18:47. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR0984I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR0986I Process 1 for SPACE RECLAMATION running in the BACKGROUND
+   processed 2106 items for a total of 223,988,883 bytes with a
+   completion state of SUCCESS at 21:26:09. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR0986I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1000I Migration process 3 started for storage pool
+   ORACLEPOOL. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1000I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1001I Migration process 5 ended for storage pool ORACLEPOOL. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1001I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1040I Space reclamation started for volume 356732, storage pool
+   TAPEPOOL-B (process number 1). */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1040I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1041I Space reclamation ended for volume 356732. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1041I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1142I Moving data for collocation cluster 1 of 1 on
+   volume 356732. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1142I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1044I Removable volume 356732 is required for space
+   reclamation. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1044I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1210I Backup of primary storage pool TAPEPOOL-BL to copy storage
+   pool COPYPOOL-AL started as process 107. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1210I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1212I Backup process 105 ended for storage pool TAPEPOOL-AL. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1212I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1214I Backup of primary storage pool TAPEPOOL-AL to copy storage
+   pool COPYPOOL-AL has ended.  Files Backed Up: 0, Bytes Backed Up: 0,
+   Unreadable Files: 0, Unreadable Bytes: 0. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1214I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1228I Removable volume 120011 is required for storage
+   pool backup. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1228I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1341I Scratch volume 356732 has been deleted from storage pool
+   TAPEPOOL-B. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1341I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1360I Output volume 313884 opened (sequence number 14). */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1360I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1362I Output volume 313758 closed (full). */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1362I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1462I RUN: Command script RECLAIM-START-COPYPOOLS completed */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1462I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR1639I Attributes changed for node WVIE127994: .... */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR1639I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2017I Administrator B48835A issued command: ... */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2017I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2110I BACKUP STGPOOL started as process 107. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2110I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2202I Storage pool TAPEPOOL-A updated. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2202I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2507I Schedule DAILY_BACKUP for domain STANDARD started at
+   10.08.2004 21:00:00 for node PROSLH01 completed successfully at
+   10.08.2004 21:13:29. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2507I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2561I Schedule prompter contacting OMVS (session 2) to start a
+   scheduled operation. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2561I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2562I Automatic event record deletion started. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2562I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2563I Removing event records dated prior to .... */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2563I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2564I Automatic event record deletion ended -
+   46 records deleted. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2564I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2565I 0 schedules for immediate client actions have
+   been deleted. */
+
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2565I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2578W Schedule .... in domain ..... for node ...
+   has missed its scheduled start up window. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2578I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR2751I Scheduled command DAILY completed successfully. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR2751I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR4554I Backed up 2627904 of 3150742 database pages. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR4554I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+
+/* ANR5208I Dismounting volume 321425 (updated). */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5208I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5209I Dismounting volume 356732 (read-only access). */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5209I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5216I CARTRIDGE 356732 is expected to be mounted (R/O). */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5216I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5217I Dismounting volume 120182 - 60 minute mount retention
+   expired. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5217I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5220I Deleting CARTRIDGE 356732 from Storage Pool TAPEPOOL-B.*/
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5220I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5321I End of volume reached for 120004 on device 0950.*/
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5321I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5323I Assigning volume 120033 to SCRTCH.*/
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5323I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5333I Assigning volume 313884 to DBBKUP.*/
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5333I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+/* ANR5334W Volume 313758 reached end of tape.*/
+"TRAP ADD("TrapId()")",
+     "WTO('ANR5334W *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+
+
+/* ANR6913W PREPARE: No volumes with backup data exist in copy storage
+   ANR6924W PREPARE: No recovery instructions defined for machine SYSA.
+   ANR6925W PREPARE: No machine characteristics defined for machine
+   SYSA.
+   ANR6923W PREPARE: No recovery media defined for machine SYSA.
+   ANR6900I PREPARE: The recovery plan file
+   'TSM.DRM.PLAN.J2004224.T145236' was created. */
+"TRAP ADD("TrapId()")",
+     "WTO('ANR69##I *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+"TRAP ADD("TrapId()")",
+     "WTO('ANR69##W *')",
+     "SUP ENA NORETAIN NOLOG" Globals
+
+
+/*-INCLUDE AO$MCFE */
+/*         AO$MCFE  - MCF member trailer                             */
+grp = value("MCF.Member."Src.Exec".Group")
+MCF.Group.grp.Status = 4
+RC = SHARVPUT("SYSTEM","MCF.Group."grp".Status")
+Return
+
+/* Returns an unique TRAP Identifier */
+TrapId:
+Return Src.Exec''right(value('id',id+1),8,'0')
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+
+/* End of  AO$MCFE                                                   */

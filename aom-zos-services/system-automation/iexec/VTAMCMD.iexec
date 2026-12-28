@@ -1,0 +1,109 @@
+Under Construction !!!!!
+
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+<help>
+
+
+
+ mfg Kulovits/ITSOC
+
+V NET,ACT,ID=APPLT4
+IST097I VARY ACCEPTED
+IST093I APPLT4 ACTIVE
+
+V NET,ACT,ID=ASDFGHJ
+IST097I VARY ACCEPTED
+IST116I MEMBER ASDFGHJ NOT FOUND ON VTAM DEFINITION LIBRARY
+IST061I VARY ACT FOR ASDFGHJ FAILED - NODE UNKNOWN TO VTAM
+</help>
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*%INCLUDE AO$ARG */
+
+Parse Upper Var Arg arg1 arg2 node .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Select
+   When activity = 'START' Then Do
+      "OPER 'V NET,ACT,ID="node"'"
+      End
+
+   When activity = 'STOP' Then Do
+      "OPER 'V NET,INACT,ID="node"'"
+      End
+
+   When activity = 'STOP I' Then Do
+      "OPER 'V NET,INACT,I,ID="node"'"
+      End
+
+   When activity = 'STOP F' Then Do
+      "OPER 'V NET,INACT,F,ID="node"'"
+      End
+
+   Otherwise
+/*%INCLUDE AO$EVENT */
+   End
+Return
+
+/*%INCLUDE AO$ERROR */
+

@@ -1,0 +1,322 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+
+   Define and activate all required APPC Links between AOMA, AOMB,
+   AOMC, and AOMD.
+
+   Activities:    START
+                  START COMM
+                  START LINK
+                  STOP LINK
+                  STOP COMM
+
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+RC.OK                       = 0
+RC.ServerAlreadyActive      = 2302
+RC.LinkDuplicateEntry       = 1004
+RC.LinkAlreadyActive        = 1102
+
+Parse Upper Var Arg arg1 arg2 arg3 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOSID'
+
+Signal off Error
+
+Select
+   When activity = 'START' Then Do
+      LocalId = SYSX()
+      "COMM START TPNAME(AOM"LocalId")",
+                 "LLUNAME(AOM"LocalId"I)"
+      If RC = RC.OK !,
+         RC = RC.ServerAlreadyActive,
+      Then Do i = 1 to 5
+         RemoteId = SYSX(i)
+         If LocalId = RemoteId Then Iterate
+/*       "LINK DEFINE LINKID(SYS"RemoteId")",*/
+         "LINK DEFINE LINKID(SY"i")",
+                     "TPNAME(AOM"RemoteId")",
+                     "MODENAME(AOLMODE)",
+                     "PLUNAME(AOM"RemoteId"I)"
+         If RC = RC.OK ! ,
+            RC = RC.LinkDuplicateEntry ,
+         Then Do
+/*          "LINK START LINKID(SYS"RemoteId")"*/
+            "LINK START LINKID(SY"i")"
+            If RC = 0 ! ,
+               RC = RC.LinkAlreadyActive ,
+            Then Do
+               Say 'Link from SYS'LocalId 'to SYS'RemoteId,
+                   'started successfully'
+/*             Data = "EX AOM$LINK 'START LINK "LocalId"'"*/
+               Data = "EX "Src.Exec" 'START LINK "AOSID"'"
+               RC = COMSDRCV('SY'i, Data, 'EXEC', 12)
+               If RC = 0 Then Do
+                  If COMDATA.1 = 'OK' Then Do
+                     Say 'Link from SYS'RemoteId 'to SYS'LocalId,
+                         'started successfully'
+                     End
+                  Else Do
+                     Say 'Link from SYS'RemoteId 'to SYS'LocalId,
+                         'not started successfully' RC
+                     "LINK DELETE LINKID("AOSID")"
+                     End
+                  End
+               Else Do
+                  Say 'Link from SYS'RemoteId 'to SYS'LocalId,
+                      'cannot be initiated' RC
+                  End
+               End
+            Else Do
+               Say 'Link from SYS'LocalId 'to SYS'RemoteId,
+                   'not started successfully' RC
+               End
+            End
+         End
+      End
+
+   When activity = 'START COMM' Then Do
+      LocalId = SYSX()
+      "COMM START TPNAME(AOM"LocalId")",
+                 "LLUNAME(AOM"LocalId"I)"
+      End
+
+   When activity = 'START LINK' Then Do
+      RC = GLBVGET('AOCLNTID')
+      If RC = 0 Then RemoteResponse = (1 == 0)
+                Else RemoteResponse = (1 == 1)
+      LocalId = SYSX()
+      RemoteId = SYSX(arg3)
+/*    "LINK DEFINE LINKID(SYS"RemoteId")",
+                  "TPNAME(AOM"RemoteId")",
+                  "MODENAME(AOLMODE)",
+                  "PLUNAME(AOM"RemoteId"I)"*/
+      "LINK DEFINE LINKID("arg3")",
+                  "TPNAME(AOM"RemoteId")",
+                  "MODENAME(AOLMODE)",
+                  "PLUNAME(AOM"RemoteId"I)"
+      If RC = RC.OK ! ,
+         RC = RC.LinkDuplicateEntry ,
+      Then Do
+         "LINK START LINKID("arg3")"
+         If RC = 0 ! ,
+            RC = RC.LinkAlreadyActive ,
+         Then Do
+            Say 'Link from SYS'LocalId 'to SYS'RemoteId,
+                'started successfully'
+            If RemoteResponse Then Do
+               Data = 'OK'
+               RC = COMSDRCV(,Data,'DATARPLY')
+               End
+            End
+         Else Do
+            Say 'Link from SYS'LocalId 'to SYS'RemoteId,
+                'not started successfully' RC
+            If RemoteResponse Then Do
+               Data = 'NOTOK'
+               RC = COMSDRCV(,Data,'DATARPLY')
+               End
+            "LINK DELETE LINKID("arg3")"
+            End
+         End
+      End
+
+   When activity = 'STOP' Then Do
+      "LINK STOP"
+      "COMM STOP"
+      "LINK DELETE"
+      End
+
+   When activity = 'STOP LINK' Then Do
+      "LINK STOP"
+      End
+
+   When activity = 'STOP COMM' Then Do
+      "COMM STOP"
+      End
+
+   Otherwise
+      Call INFO "Exec" Src.Exec "does not support activity" activity
+   End
+
+Return
+
+
+SYSX: Procedure Expose AOSYSID
+
+   Parse Arg a
+
+   If arg() = 0 Then SYSID = AOSYSID
+   Else Do
+      If left(a,2) = 'SY' Then SYSID = a
+                          Else SYSID = 'SY'a
+      End
+   Return translate(substr(SYSID,3,1),'ABCDEFGHI','123456789')
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

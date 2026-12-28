@@ -1,0 +1,253 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+
+/*
+DSN2001I CICS UR INDOUBT RESOLUTION IS INCOMPLETE FOR ssid
+DSN2002I csect-name DSN2CTxx MODULE NOT FOUND
+DSN2003I THE ATTACHMENT FACILITY IS ALREADY ACTIVE
+DSN2004I THE PLAN NAME IS NOT FOUND IN THE RCT
+DSN2005I THE TRANSACTION NAME IS NOT FOUND IN THE RCT
+DSN2006I THE dest DESTINATION ID IS INVALID
+DSN2007I THE COMMAND VERB IS MISSING OR INVALID
+DSN2008I KEYWORD IS MISSING OR INVALID
+DSN2009I THE VALUE IN THE COMMAND IS INVALID
+DSN2011I tran TRANSACTION ABENDED BECAUSE THREADS ARE UNAVAILABLE
+DSN2012I THE ATTACHMENT FACILITY STOP QUIESCE IS PROCEEDING
+DSN2013I DISPLAY REPORT FOLLOWS
+DSN2014I STATISTICS REPORT FOR rct-name FOLLOWS
+DSN2015E csect THE ATTACHMENT FACILITY FOR name IS IN STANDBY
+DSN2016I csect-name THE CONNECTION OF CICS WITH name FAILED, 'reason-cd'
+DSN2017I ATTACHMENT OF A THREAD SUBTASK FAILED
+DSN2018I name IS NOT ACTIVE
+DSN2019I THE MODIFY COMMAND IS COMPLETE
+DSN2020I THE DISPLAY COMMAND IS COMPLETE
+DSN2021I THE DISCONNECT COMMAND IS COMPLETE
+DSN2022I THE ATTACHMENT FACILITY STOP FORCE IS PROCEEDING
+DSN2023I THE ATTACHMENT FACILITY HAS CONNECTED TO name USING rct-name
+DSN2024I dest CANNOT BE LOCATED IN THE DCT
+DSN2025I THE ATTACHMENT FACILITY IS INACTIVE
+DSN2026I DSN2STOP FAILED TO DISABLE THE name RMI EXIT
+DSN2027I SHUTDOWN IS IN PROGRESS. transaction COMMANDS MAY NOT BE ENTERE
+DSN2028I USER IS NOT AUTHORIZED FOR transaction COMMANDS
+DSN2029I transaction COMMAND FAILED, REASON CODE rc
+DSN2030E AN ERROR HAS OCCURRED WRITING TO THE TRANSIENT DATA OUTPUT
+       DESTINATION destination
+DSN2031I THE COMMAND IS INVALID. THE ATTACHMENT FACILITY IS INACTIVE
+DSN2032I transaction COMMAND ALTERNATE DESTINATION OUTPUT COMPLETE
+DSN2033I TERMINAL termid IS NOT SUPPORTED BY BMS OR IS INVALID
+DSN2034I INDOUBT RESOLUTION FOR ur-id IS INCORRECT
+DSN2035I INDOUBT RESOLUTION  FOR ur-id IS INCOMPLETE
+DSN2036I INDOUBT RESOLUTION  FOR ur-id IS INCONSISTENT
+DSN2037A subsystem IS NOT ACTIVE transaction IS WAITING
+DSN2038I THE COMMAND IS INVALID WHILE WAITING FOR subsystem name
+DSN2039I THE ERROR DESTINATIONS ARE:
+       d1 d2 d3
+DSN2040I MODULE name COULD NOT BE FOUND
+DSN2041I NO ACTIVE THREADS
+DSN2042I CONNECTION NOT AUTHORIZED TO name
+DSN2043I DSN2STOP ENCOUNTERED ERROR, RECOVERY ROUTINE started/completed
+DSN2044I DSNCRCT ENTRY HAS BEEN CORRUPTED OR OVERLAID
+DSN2045I RESOURCE MANAGER rmi-name IS UNKNOWN TO CICS ATTACH FACILITY
+DSN2046I RCT RELEASE LEVEL nnnn IS INCONSISTENT WITH CICS ATTACH RELEASE
+       LEVEL mmmm
+DSN2047I TWA SIZE IS TOO SMALL FOR TRANSID tran
+DSN2048I UNABLE TO INTERPRET SQL CALL WHILE FORMATTING AN EDF DISPLAY TR
+       tran TASK task
+DSN2049E csect-name RECOVER INDOUBT FOR urid FAILED WITH reason-code
+DSN2052I INSUFFICIENT STORAGE AVAILABLE TO START ATTACHMENT FACILITY
+DSN2053I INSUFFICIENT TWASIZE FOR DSN2COM1.  REQUIREMENT IS twasize
+DSN2054I DYNAMIC PLAN PROGRAM LINK FAILED FOR TRANSACTION 'transaction'.
+       EIBRESP WAS 'eibresp'.
+DSN2055I SINGLE PHASE COMMIT FAILED FOR TRANSACTION 'transaction'.
+       EIBTASKN WAS 'task number'.
+DSN2056I csect-name CICS RELEASE release IS DOWN LEVEL FOR THIS ATTACHME
+       FACILITY
+DSN2059I csect-name CICS ATTACHMENT FACILITY MISMATCH WITH RESOURCE
+       CONTROL TABLE rct-name
+DSN2060I csect-name INITPARM IS IGNORED BECAUSE FORMAT IS INVALID.
+DSN2061I csect-name INITPARM IS INVALID.  ATTACHMENT FACILITY NOT STARTE
+DSN2063I  csect-name NOT AUTHORIZED TO START TRANSACTION transaction.
+       ATTACHMENT FACILITY NOT STARTED
+DSN2064I csect-name transaction ABENDED.  ATTACHMENT FACILITY IS
+       TERMINATING.
+DSN2065I csect-name INVALID LENGTH.  DATA NOT DISPLAYABLE.
+DSN2070I  csect ROLLBACK FAILED FOR TRANSACTION transaction EIBRESP2 =
+       X'eibresp2'
+DSN2700I DSN2SAMG message-id HAS BEEN ISSUED
+DSN2901I UNRECOVERABLE IOERROR IN PROGRAM DSN2COM1. THE ATTACHMENT
+       FACILITY WILL SHUTDOWN.
+
+
+>>--DSNC STRT--+--------------+--+---------+----><
+               !- rct-suffix -!  !- ,ssid -!
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */

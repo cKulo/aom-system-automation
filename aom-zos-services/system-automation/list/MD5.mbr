@@ -1,0 +1,836 @@
+1===> Compilation Summary                           AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(MD5))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(MD5))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(MD5))                       RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(MD5))                      RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(MD5))                        RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                                AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx */                                                                                  00010000
+                 2   /*%Copyright Copyright (c)  2005.  Christian Kulovits  */                                   00011000
+                 3   /*%Copyright All Rights Reserved.  */                                                       00012000
+                 4   /*%Copyright Version 01.05  2005.03.17   12:24:27.731375 */                                 00013005
+                 5   Numeric digits 12                                                                           00020000
+                 6   Parse Arg s                                                                                 00030000
+                 7                                                                                               00040003
+                 8   s = e2a(s)                                                                                  00041005
+                 9   original_length = length(s)                                                                 00050000
+                10   r = original_length // 64                                                                   00060000
+                11   Select                                                                                      00070000
+           1    12      When r > 56 Then s = s !! '80'x !! copies('00'x, 119 - r )                               00080000
+           1    13      When r < 56 Then s = s !! '80'x !! copies('00'x, 55 - r )                                00090000
+           1    14      When r = 56 Then s = s !! '80'x !! copies('00'x, 63 )                                    00100000
+           1    15      Otherwise                                                                                00101000
+                16      End                                                                                      00110000
+                17                                                                                               00120000
+                18   s = s''reverse(d2c(original_length*8,8))                                                    00130005
+                19                                                                                               00140000
+                20   a ='67452301'x                                                                              00150000
+                21   b ='efcdab89'x                                                                              00160000
+                22   c ='98badcfe'x                                                                              00170000
+                23   d ='10325476'x                                                                              00180000
+                24                                                                                               00190000
+                25   Do i = 0 for length(s)/64                                                                   00200000
+       1        26                                                                                               00210000
+       1        27      m.0 = c2d(reverse(substr(s, i*64+1, 4)))                                                 00220000
+       1        28      m.1 = c2d(reverse(substr(s, i*64+5, 4)))                                                 00230000
+       1        29      m.2 = c2d(reverse(substr(s, i*64+9, 4)))                                                 00240000
+       1        30      m.3 = c2d(reverse(substr(s, i*64+13, 4)))                                                00250000
+       1        31      m.4 = c2d(reverse(substr(s, i*64+17, 4)))                                                00260000
+       1        32      m.5 = c2d(reverse(substr(s, i*64+21, 4)))                                                00270000
+       1        33      m.6 = c2d(reverse(substr(s, i*64+25, 4)))                                                00280000
+       1        34      m.7 = c2d(reverse(substr(s, i*64+29, 4)))                                                00290000
+       1        35      m.8 = c2d(reverse(substr(s, i*64+33, 4)))                                                00300000
+       1        36      m.9 = c2d(reverse(substr(s, i*64+37, 4)))                                                00310000
+       1        37      m.10= c2d(reverse(substr(s, i*64+41, 4)))                                                00320000
+       1        38      m.11= c2d(reverse(substr(s, i*64+45, 4)))                                                00330000
+       1        39      m.12= c2d(reverse(substr(s, i*64+49, 4)))                                                00340000
+       1        40      m.13= c2d(reverse(substr(s, i*64+53, 4)))                                                00350000
+       1        41      m.14= c2d(reverse(substr(s, i*64+57, 4)))                                                00360000
+       1        42      m.15= c2d(reverse(substr(s, i*64+61, 4)))                                                00370000
+       1        43                                                                                               00380000
+       1        44      aa = a                                                                                   00390000
+       1        45      bb = b                                                                                   00400000
+       1        46      cc = c                                                                                   00410000
+       1        47      dd = d                                                                                   00420000
+       1        48                                                                                               00430000
+       1        49      a = add(b, rlc(c2d(a) + f(b, c, d) + m.0  + 3614090360, 7))                              00440000
+       1        50      d = add(a, rlc(c2d(d) + f(a, b, c) + m.1  + 3905402710,12))                              00450000
+       1        51      c = add(d, rlc(c2d(c) + f(d, a, b) + m.2  +  606105819,17))                              00460000
+1===> Source Listing                                AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1        52      b = add(c, rlc(c2d(b) + f(c, d, a) + m.3  + 3250441966,22))                              00470000
+       1        53      a = add(b, rlc(c2d(a) + f(b, c, d) + m.4  + 4118548399, 7))                              00480000
+       1        54      d = add(a, rlc(c2d(d) + f(a, b, c) + m.5  + 1200080426,12))                              00490000
+       1        55      c = add(d, rlc(c2d(c) + f(d, a, b) + m.6  + 2821735955,17))                              00500000
+       1        56      b = add(c, rlc(c2d(b) + f(c, d, a) + m.7  + 4249261313,22))                              00510000
+       1        57      a = add(b, rlc(c2d(a) + f(b, c, d) + m.8  + 1770035416, 7))                              00520000
+       1        58      d = add(a, rlc(c2d(d) + f(a, b, c) + m.9  + 2336552879,12))                              00530000
+       1        59      c = add(d, rlc(c2d(c) + f(d, a, b) + m.10 + 4294925233,17))                              00540000
+       1        60      b = add(c, rlc(c2d(b) + f(c, d, a) + m.11 + 2304563134,22))                              00550000
+       1        61      a = add(b, rlc(c2d(a) + f(b, c, d) + m.12 + 1804603682, 7))                              00560000
+       1        62      d = add(a, rlc(c2d(d) + f(a, b, c) + m.13 + 4254626195,12))                              00570000
+       1        63      c = add(d, rlc(c2d(c) + f(d, a, b) + m.14 + 2792965006,17))                              00580000
+       1        64      b = add(c, rlc(c2d(b) + f(c, d, a) + m.15 + 1236535329,22))                              00590000
+       1        65                                                                                               00600000
+       1        66      a = add(b, rlc(c2d(a) + g(b, c, d) + m.1  + 4129170786, 5))                              00610001
+       1        67      d = add(a, rlc(c2d(d) + g(a, b, c) + m.6  + 3225465664, 9))                              00620001
+       1        68      c = add(d, rlc(c2d(c) + g(d, a, b) + m.11 + 643717713,14))                               00630000
+       1        69      b = add(c, rlc(c2d(b) + g(c, d, a) + m.0  + 3921069994,20))                              00640001
+       1        70      a = add(b, rlc(c2d(a) + g(b, c, d) + m.5  + 3593408605, 5))                              00650001
+       1        71      d = add(a, rlc(c2d(d) + g(a, b, c) + m.10 + 38016083, 9))                                00660000
+       1        72      c = add(d, rlc(c2d(c) + g(d, a, b) + m.15 + 3634488961,14))                              00670000
+       1        73      b = add(c, rlc(c2d(b) + g(c, d, a) + m.4  + 3889429448,20))                              00680001
+       1        74      a = add(b, rlc(c2d(a) + g(b, c, d) + m.9  + 568446438, 5))                               00690001
+       1        75      d = add(a, rlc(c2d(d) + g(a, b, c) + m.14 + 3275163606, 9))                              00700000
+       1        76      c = add(d, rlc(c2d(c) + g(d, a, b) + m.3  + 4107603335,14))                              00710001
+       1        77      b = add(c, rlc(c2d(b) + g(c, d, a) + m.8  + 1163531501,20))                              00720000
+       1        78      a = add(b, rlc(c2d(a) + g(b, c, d) + m.13 + 2850285829, 5))                              00730000
+       1        79      d = add(a, rlc(c2d(d) + g(a, b, c) + m.2  + 4243563512, 9))                              00740000
+       1        80      c = add(d, rlc(c2d(c) + g(d, a, b) + m.7  + 1735328473,14))                              00750000
+       1        81      b = add(c, rlc(c2d(b) + g(c, d, a) + m.12 + 2368359562,20))                              00760000
+       1        82                                                                                               00770000
+       1        83      a = add(b, rlc(c2d(a) + h(b, c, d) + m.5  + 4294588738, 4))                              00780001
+       1        84      d = add(a, rlc(c2d(d) + h(a, b, c) + m.8  + 2272392833,11))                              00790001
+       1        85      c = add(d, rlc(c2d(c) + h(d, a, b) + m.11 + 1839030562,16))                              00800000
+       1        86      b = add(c, rlc(c2d(b) + h(c, d, a) + m.14 + 4259657740,23))                              00810000
+       1        87      a = add(b, rlc(c2d(a) + h(b, c, d) + m.1  + 2763975236, 4))                              00820001
+       1        88      d = add(a, rlc(c2d(d) + h(a, b, c) + m.4  + 1272893353,11))                              00830001
+       1        89      c = add(d, rlc(c2d(c) + h(d, a, b) + m.7  + 4139469664,16))                              00840001
+       1        90      b = add(c, rlc(c2d(b) + h(c, d, a) + m.10 + 3200236656,23))                              00850000
+       1        91      a = add(b, rlc(c2d(a) + h(b, c, d) + m.13 + 681279174, 4))                               00860000
+       1        92      d = add(a, rlc(c2d(d) + h(a, b, c) + m.0  + 3936430074,11))                              00870001
+       1        93      c = add(d, rlc(c2d(c) + h(d, a, b) + m.3  + 3572445317,16))                              00880001
+       1        94      b = add(c, rlc(c2d(b) + h(c, d, a) + m.6  + 76029189,23))                                00890001
+       1        95      a = add(b, rlc(c2d(a) + h(b, c, d) + m.9  + 3654602809, 4))                              00900001
+       1        96      d = add(a, rlc(c2d(d) + h(a, b, c) + m.12 + 3873151461,11))                              00910000
+       1        97      c = add(d, rlc(c2d(c) + h(d, a, b) + m.15 + 530742520,16))                               00920000
+       1        98      b = add(c, rlc(c2d(b) + h(c, d, a) + m.2  + 3299628645,23))                              00930001
+       1        99                                                                                               00940000
+       1       100      a = add(b, rlc(c2d(a) + i(b, c, d) + m.0  + 4096336452, 6))                              00950001
+       1       101      d = add(a, rlc(c2d(d) + i(a, b, c) + m.7  + 1126891415,10))                              00960001
+       1       102      c = add(d, rlc(c2d(c) + i(d, a, b) + m.14 + 2878612391,15))                              00970000
+1===> Source Listing                                AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1       103      b = add(c, rlc(c2d(b) + i(c, d, a) + m.5  + 4237533241,21))                              00980001
+       1       104      a = add(b, rlc(c2d(a) + i(b, c, d) + m.12 + 1700485571, 6))                              00990000
+       1       105      d = add(a, rlc(c2d(d) + i(a, b, c) + m.3  + 2399980690,10))                              01000001
+       1       106      c = add(d, rlc(c2d(c) + i(d, a, b) + m.10 + 4293915773,15))                              01010000
+       1       107      b = add(c, rlc(c2d(b) + i(c, d, a) + m.1  + 2240044497,21))                              01020001
+       1       108      a = add(b, rlc(c2d(a) + i(b, c, d) + m.8  + 1873313359, 6))                              01030001
+       1       109      d = add(a, rlc(c2d(d) + i(a, b, c) + m.15 + 4264355552,10))                              01040000
+       1       110      c = add(d, rlc(c2d(c) + i(d, a, b) + m.6  + 2734768916,15))                              01050001
+       1       111      b = add(c, rlc(c2d(b) + i(c, d, a) + m.13 + 1309151649,21))                              01060000
+       1       112      a = add(b, rlc(c2d(a) + i(b, c, d) + m.4  + 4149444226, 6))                              01070001
+       1       113      d = add(a, rlc(c2d(d) + i(a, b, c) + m.11 + 3174756917,10))                              01080000
+       1       114      c = add(d, rlc(c2d(c) + i(d, a, b) + m.2  + 718787259,15))                               01090001
+       1       115      b = add(c, rlc(c2d(b) + i(c, d, a) + m.9  + 3951481745,21))                              01100001
+       1       116                                                                                               01110000
+       1       117      a = add(aa, a)                                                                           01120000
+       1       118      b = add(bb, b)                                                                           01130000
+       1       119      c = add(cc, c)                                                                           01140000
+       1       120      d = add(dd, d)                                                                           01150000
+               121      End                                                                                      01160000
+               122                                                                                               01170000
+               123   Return lower(c2x(reverse(a)) !! ,                                                           01180002
+               124                c2x(reverse(b)) !! ,                                                           01190002
+               125                c2x(reverse(c)) !! ,                                                           01200002
+               126                c2x(reverse(d)))                                                               01210002
+               127                                                                                               01220000
+               128   add: Return d2c(c2d(arg(1)) + c2d(arg(2)),4)                                                01230000
+               129   not: Return bitxor(arg(1),,'ff'x)                                                           01240000
+               130   f: Return c2d(bitor(bitand(arg(1),arg(2)),bitand(not(arg(1)),arg(3))))                      01250000
+               131   g: Return c2d(bitor(bitand(arg(1),arg(3)),bitand(not(arg(3)),arg(2))))                      01260000
+               132   h: Return c2d(bitxor(bitxor(arg(1),arg(2)),arg(3)))                                         01270000
+               133   i: Return c2d(bitxor(arg(2),bitor(arg(1),not(arg(3)))))                                     01280000
+               134                                                                                               01290000
+               135   rlc: Procedure                                                                              01300000
+               136      Parse Arg real, shift                                                                    01310000
+               137      bits=x2b(d2x(real,8))                                                                    01320000
+               138      Return x2c(b2x(substr(bits,1 + shift)substr(bits,1,shift)))                              01330000
+               139                                                                                               01340000
+               140   alphabet: Procedure                                                                         01350000
+               141      return 'abcdefghijklmnopqrstuvwxyz'                                                      01360000
+               142                                                                                               01370000
+               143   lower: Procedure                                                                            01380000
+               144   parse arg s, p, q, pad                                                                      01390000
+               145   if s = '' then return ''                                                                    01400000
+               146   if arg()=1 then return translate(s,alphabet(),translate(alphabet()))                        01410000
+               147   if p = '' then p=1                                                                          01420000
+               148   if q = '' then q=length(s)                                                                  01430000
+               149   if pad = '' then pad = ' '                                                                  01440000
+               150   prefix = substr(s,1,p-1,pad)                                                                01450000
+               151   suffix = substr(s,1+q)                                                                      01460000
+               152   low = translate(substr(s,p,q-p+1,pad),alphabet(),translate(alphabet()))                     01470000
+               153   return prefix''low''suffix                                                                  01480000
+1===> Source Listing                                AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+               154   /* test: lower() = '' */                                                                    01490000
+               155   /* test: lower('T')       = 't'       */                                                    01500000
+               156   /* test: lower('Toby123') = 'toby123' */                                                    01510000
+               157   /* test: lower('TOBY123',2) = 'Toby123' */                                                  01520000
+               158   /* test: lower('TOBY123',1,1) = 'tOBY123' */                                                01530000
+               159   /* test: lower('toby123',1,1) = 'toby123' */                                                01540000
+               160   /* test: lower('TOBY123',3,4) = 'TOby123' */                                                01550000
+               161   /* test: lower('TOBY123',3,9) = 'TOby123  ' */                                              01560000
+               162   /* test: lower('TOBY123',3,9,'.') = 'TOby123..' */                                          01570000
+               163                                                                                               01580000
+               164   /* test: md5('') = "d41d8cd98f00b204e9800998ecf8427e" */                                    01590000
+               165   /* test: md5('message digest')='f96b697d7cb7938d525a2f31aaf161d0'*/                         01600000
+               166   /* test:                                                                                    01610000
+               167   md5("abcdefghijklmnopqrstuvwxyz")="c3fcd3d76192e4007dfb496cca67e13b"*/                      01620000
+               168   /* test:                                                                                    01630000
+               169   md5("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789")="d                    01640000
+               170   174ab98d277d9f5a5611c2c9f419d9f"*/                                                          01650000
+               171   /* test:                                                                                    01660000
+               172   md5("1234567890123456789012345678901234567890123456789012345678901234567                    01670000
+               173   8901234567890")="57edf4a22be3c955ac49da2e2107b67a"*/                                        01680000
+               174                                                                                               01690000
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    6
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ADD                            LABEL      49(f)  50(f)  51(f)  52(f)  53(f)  54(f)  55(f)  56(f)  57(f)  58(f)  59(f)
+                                           60(f)  61(f)  62(f)  63(f)  64(f)  66(f)  67(f)  68(f)  69(f)  70(f)  71(f)
+                                           72(f)  73(f)  74(f)  75(f)  76(f)  77(f)  78(f)  79(f)  80(f)  81(f)  83(f)
+                                           84(f)  85(f)  86(f)  87(f)  88(f)  89(f)  90(f)  91(f)  92(f)  93(f)  94(f)
+                                           95(f)  96(f)  97(f)  98(f) 100(f) 101(f) 102(f) 103(f) 104(f) 105(f) 106(f)
+                                          107(f) 108(f) 109(f) 110(f) 111(f) 112(f) 113(f) 114(f) 115(f) 117(f) 118(f)
+                                          119(f) 120(f) 128(d)
+ ALPHABET                       LABEL     140(d) 146(f) 146(f) 152(f) 152(f)
+ ARG                            BUILT-IN  128(f) 128(f) 129(f) 130(f) 130(f) 130(f) 130(f) 131(f) 131(f) 131(f) 131(f)
+                                          132(f) 132(f) 132(f) 133(f) 133(f) 133(f) 146(f)
+ BITAND                         BUILT-IN  130(f) 130(f) 131(f) 131(f)
+ BITOR                          BUILT-IN  130(f) 131(f) 133(f)
+ BITXOR                         BUILT-IN  129(f) 132(f) 132(f) 133(f)
+ B2X                            BUILT-IN  138(f)
+ COPIES                         BUILT-IN   12(f)  13(f)  14(f)
+ C2D                            BUILT-IN   27(f)  28(f)  29(f)  30(f)  31(f)  32(f)  33(f)  34(f)  35(f)  36(f)  37(f)
+                                           38(f)  39(f)  40(f)  41(f)  42(f)  49(f)  50(f)  51(f)  52(f)  53(f)  54(f)
+                                           55(f)  56(f)  57(f)  58(f)  59(f)  60(f)  61(f)  62(f)  63(f)  64(f)  66(f)
+                                           67(f)  68(f)  69(f)  70(f)  71(f)  72(f)  73(f)  74(f)  75(f)  76(f)  77(f)
+                                           78(f)  79(f)  80(f)  81(f)  83(f)  84(f)  85(f)  86(f)  87(f)  88(f)  89(f)
+                                           90(f)  91(f)  92(f)  93(f)  94(f)  95(f)  96(f)  97(f)  98(f) 100(f) 101(f)
+                                          102(f) 103(f) 104(f) 105(f) 106(f) 107(f) 108(f) 109(f) 110(f) 111(f) 112(f)
+                                          113(f) 114(f) 115(f) 128(f) 128(f) 130(f) 131(f) 132(f) 133(f)
+ C2X                            BUILT-IN  123(f) 124(f) 125(f) 126(f)
+ D2C                            BUILT-IN   18(f) 128(f)
+ D2X                            BUILT-IN  137(f)
+ E2A                            EXT RTN     8(f)
+ F                              LABEL      49(f)  50(f)  51(f)  52(f)  53(f)  54(f)  55(f)  56(f)  57(f)  58(f)  59(f)
+                                           60(f)  61(f)  62(f)  63(f)  64(f) 130(d)
+ G                              LABEL      66(f)  67(f)  68(f)  69(f)  70(f)  71(f)  72(f)  73(f)  74(f)  75(f)  76(f)
+                                           77(f)  78(f)  79(f)  80(f)  81(f) 131(d)
+ H                              LABEL      83(f)  84(f)  85(f)  86(f)  87(f)  88(f)  89(f)  90(f)  91(f)  92(f)  93(f)
+                                           94(f)  95(f)  96(f)  97(f)  98(f) 132(d)
+ I                              LABEL     100(f) 101(f) 102(f) 103(f) 104(f) 105(f) 106(f) 107(f) 108(f) 109(f) 110(f)
+                                          111(f) 112(f) 113(f) 114(f) 115(f) 133(d)
+ LENGTH                         BUILT-IN    9(f)  25(f) 148(f)
+ LOWER                          LABEL     123(f) 143(d)
+ NOT                            LABEL     129(d) 130(f) 131(f) 133(f)
+ REVERSE                        BUILT-IN   18(f)  27(f)  28(f)  29(f)  30(f)  31(f)  32(f)  33(f)  34(f)  35(f)  36(f)
+                                           37(f)  38(f)  39(f)  40(f)  41(f)  42(f) 123(f) 124(f) 125(f) 126(f)
+ RLC                            LABEL      49(f)  50(f)  51(f)  52(f)  53(f)  54(f)  55(f)  56(f)  57(f)  58(f)  59(f)
+                                           60(f)  61(f)  62(f)  63(f)  64(f)  66(f)  67(f)  68(f)  69(f)  70(f)  71(f)
+                                           72(f)  73(f)  74(f)  75(f)  76(f)  77(f)  78(f)  79(f)  80(f)  81(f)  83(f)
+                                           84(f)  85(f)  86(f)  87(f)  88(f)  89(f)  90(f)  91(f)  92(f)  93(f)  94(f)
+                                           95(f)  96(f)  97(f)  98(f) 100(f) 101(f) 102(f) 103(f) 104(f) 105(f) 106(f)
+                                          107(f) 108(f) 109(f) 110(f) 111(f) 112(f) 113(f) 114(f) 115(f) 135(d)
+ SUBSTR                         BUILT-IN   27(f)  28(f)  29(f)  30(f)  31(f)  32(f)  33(f)  34(f)  35(f)  36(f)  37(f)
+                                           38(f)  39(f)  40(f)  41(f)  42(f) 138(f) 138(f) 150(f) 151(f) 152(f)
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    7
+ Item                           Attribute Line References
+  
+ TRANSLATE                      BUILT-IN  146(f) 146(f) 152(f) 152(f)
+ X2B                            BUILT-IN  137(f)
+ X2C                            BUILT-IN  138(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    18    145    145    147    148    149    153    153   
+ '00'X                          HEX STR    12     13     14   
+ '10325476'X                    HEX STR    23   
+ ' '                            LIT STR   149   
+ '67452301'X                    HEX STR    20   
+ '80'X                          HEX STR    12     13     14   
+ 'abcdefghijklmnopqrstuvwxyz'   LIT STR   141   
+ '98BADCFE'X                    HEX STR    22   
+ 'EFCDAB89'X                    HEX STR    21   
+ 0                              NUMBER     25     27     49     69     92    100   
+ 1                              NUMBER     27     28     50     66     87    107    128    129    130    130    131   
+                                          132    133    138    138    146    147    150    150    151    152   
+ 10                             NUMBER     37     59     71     90    101    105    106    109    113   
+ 11                             NUMBER     38     60     68     84     85     88     92     96    113   
+ 1126891415                     NUMBER    101   
+ 1163531501                     NUMBER     77   
+ 119                            NUMBER     12   
+ 12                             NUMBER      5     39     50     54     58     61     62     81     96    104   
+ 1200080426                     NUMBER     54   
+ 1236535329                     NUMBER     64   
+ 1272893353                     NUMBER     88   
+ 13                             NUMBER     30     40     62     78     91    111   
+ 1309151649                     NUMBER    111   
+ 14                             NUMBER     41     63     68     72     75     76     80     86    102   
+ 15                             NUMBER     42     64     72     97    102    106    109    110    114   
+ 16                             NUMBER     85     89     93     97   
+ 17                             NUMBER     31     51     55     59     63   
+ 1700485571                     NUMBER    104   
+ 1735328473                     NUMBER     80   
+ 1770035416                     NUMBER     57   
+ 1804603682                     NUMBER     61   
+ 1839030562                     NUMBER     85   
+ 1873313359                     NUMBER    108   
+ 2                              NUMBER     29     51     79     98    114    128    130    131    132    133   
+ 20                             NUMBER     69     73     77     81   
+ 21                             NUMBER     32    103    107    111    115   
+ 22                             NUMBER     52     56     60     64   
+ 2240044497                     NUMBER    107   
+ 2272392833                     NUMBER     84   
+ 23                             NUMBER     86     90     94     98   
+ 2304563134                     NUMBER     60   
+ 2336552879                     NUMBER     58   
+ 2368359562                     NUMBER     81   
+ 2399980690                     NUMBER    105   
+ 25                             NUMBER     33   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    8
+ Item                           Attribute Line References
+  
+ 2734768916                     NUMBER    110   
+ 2763975236                     NUMBER     87   
+ 2792965006                     NUMBER     63   
+ 2821735955                     NUMBER     55   
+ 2850285829                     NUMBER     78   
+ 2878612391                     NUMBER    102   
+ 29                             NUMBER     34   
+ 3                              NUMBER     30     52     76     93    105    130    131    131    132    133   
+ 3174756917                     NUMBER    113   
+ 3200236656                     NUMBER     90   
+ 3225465664                     NUMBER     67   
+ 3250441966                     NUMBER     52   
+ 3275163606                     NUMBER     75   
+ 3299628645                     NUMBER     98   
+ 33                             NUMBER     35   
+ 3572445317                     NUMBER     93   
+ 3593408605                     NUMBER     70   
+ 3614090360                     NUMBER     49   
+ 3634488961                     NUMBER     72   
+ 3654602809                     NUMBER     95   
+ 37                             NUMBER     36   
+ 38016083                       NUMBER     71   
+ 3873151461                     NUMBER     96   
+ 3889429448                     NUMBER     73   
+ 3905402710                     NUMBER     50   
+ 3921069994                     NUMBER     69   
+ 3936430074                     NUMBER     92   
+ 3951481745                     NUMBER    115   
+ 4                              NUMBER     27     28     29     30     31     31     32     33     34     35     36   
+                                           37     38     39     40     41     42     53     73     83     87     88   
+                                           91     95    112    128   
+ 4096336452                     NUMBER    100   
+ 41                             NUMBER     37   
+ 4107603335                     NUMBER     76   
+ 4118548399                     NUMBER     53   
+ 4129170786                     NUMBER     66   
+ 4139469664                     NUMBER     89   
+ 4149444226                     NUMBER    112   
+ 4237533241                     NUMBER    103   
+ 4243563512                     NUMBER     79   
+ 4249261313                     NUMBER     56   
+ 4254626195                     NUMBER     62   
+ 4259657740                     NUMBER     86   
+ 4264355552                     NUMBER    109   
+ 4293915773                     NUMBER    106   
+ 4294588738                     NUMBER     83   
+ 4294925233                     NUMBER     59   
+ 45                             NUMBER     38   
+ 49                             NUMBER     39   
+ 5                              NUMBER     28     32     54     66     70     70     74     78     83    103   
+ 53                             NUMBER     40   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:    9
+ Item                           Attribute Line References
+  
+ 530742520                      NUMBER     97   
+ 55                             NUMBER     13   
+ 56                             NUMBER     12     13     14   
+ 568446438                      NUMBER     74   
+ 57                             NUMBER     41   
+ 6                              NUMBER     33     55     67     94    100    104    108    110    112   
+ 606105819                      NUMBER     51   
+ 61                             NUMBER     42   
+ 63                             NUMBER     14   
+ 64                             NUMBER     10     25     27     28     29     30     31     32     33     34     35   
+                                           36     37     38     39     40     41     42   
+ 643717713                      NUMBER     68   
+ 681279174                      NUMBER     91   
+ 7                              NUMBER     34     49     53     56     57     61     80     89    101   
+ 718787259                      NUMBER    114   
+ 76029189                       NUMBER     94   
+ 8                              NUMBER     18     18     35     57     77     84    108    137   
+ 9                              NUMBER     29     36     58     67     71     74     75     79     95    115   
+ 'FF'X                          HEX STR   129   
+  
+ ----- Simple Variables -----
+  
+ A                              SIMP VAR   20(s)  44     49(s)  49     50     50     51     52     53(s)  53     54   
+                                           54     55     56     57(s)  57     58     58     59     60     61(s)  61   
+                                           62     62     63     64     66(s)  66     67     67     68     69     70(s)
+                                           70     71     71     72     73     74(s)  74     75     75     76     77   
+                                           78(s)  78     79     79     80     81     83(s)  83     84     84     85   
+                                           86     87(s)  87     88     88     89     90     91(s)  91     92     92   
+                                           93     94     95(s)  95     96     96     97     98    100(s) 100    101   
+                                          101    102    103    104(s) 104    105    105    106    107    108(s) 108   
+                                          109    109    110    111    112(s) 112    113    113    114    115    117(s)
+                                          117    123   
+ AA                             SIMP VAR   44(s) 117   
+ B                              SIMP VAR   21(s)  45     49     49     50     51     52(s)  52     53     53     54   
+                                           55     56(s)  56     57     57     58     59     60(s)  60     61     61   
+                                           62     63     64(s)  64     66     66     67     68     69(s)  69     70   
+                                           70     71     72     73(s)  73     74     74     75     76     77(s)  77   
+                                           78     78     79     80     81(s)  81     83     83     84     85     86(s)
+                                           86     87     87     88     89     90(s)  90     91     91     92     93   
+                                           94(s)  94     95     95     96     97     98(s)  98    100    100    101   
+                                          102    103(s) 103    104    104    105    106    107(s) 107    108    108   
+                                          109    110    111(s) 111    112    112    113    114    115(s) 115    118(s)
+                                          118    124   
+ BB                             SIMP VAR   45(s) 118   
+ BITS                           SIMP VAR  137(s) 138    138   
+ C                              SIMP VAR   22(s)  46     49     50     51(s)  51     52     52     53     54     55(s)
+                                           55     56     56     57     58     59(s)  59     60     60     61     62   
+                                           63(s)  63     64     64     66     67     68(s)  68     69     69     70   
+                                           71     72(s)  72     73     73     74     75     76(s)  76     77     77   
+                                           78     79     80(s)  80     81     81     83     84     85(s)  85     86   
+                                           86     87     88     89(s)  89     90     90     91     92     93(s)  93   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   10
+ Item                           Attribute Line References
+  
+                                           94     94     95     96     97(s)  97     98     98    100    101    102(s)
+                                          102    103    103    104    105    106(s) 106    107    107    108    109   
+                                          110(s) 110    111    111    112    113    114(s) 114    115    115    119(s)
+                                          119    125   
+ CC                             SIMP VAR   46(s) 119   
+ D                              SIMP VAR   23(s)  47     49     50(s)  50     51     51     52     53     54(s)  54   
+                                           55     55     56     57     58(s)  58     59     59     60     61     62(s)
+                                           62     63     63     64     66     67(s)  67     68     68     69     70   
+                                           71(s)  71     72     72     73     74     75(s)  75     76     76     77   
+                                           78     79(s)  79     80     80     81     83     84(s)  84     85     85   
+                                           86     87     88(s)  88     89     89     90     91     92(s)  92     93   
+                                           93     94     95     96(s)  96     97     97     98    100    101(s) 101   
+                                          102    102    103    104    105(s) 105    106    106    107    108    109(s)
+                                          109    110    110    111    112    113(s) 113    114    114    115    120(s)
+                                          120    126   
+ DD                             SIMP VAR   47(s) 120   
+ I                              SIMP VAR   25(s)  27     28     29     30     31     32     33     34     35     36   
+                                           37     38     39     40     41     42   
+ LOW                            SIMP VAR  152(s) 153   
+ ORIGINAL_LENGTH                SIMP VAR    9(s)  10     18   
+ P                              SIMP VAR  144(s) 147    147(s) 150    152    152   
+ PAD                            SIMP VAR  144(s) 149    149(s) 150    152   
+ PREFIX                         SIMP VAR  150(s) 153   
+ Q                              SIMP VAR  144(s) 148    148(s) 151    152   
+ R                              SIMP VAR   10(s)  12     12     13     13     14   
+ REAL                           SIMP VAR  136(s) 137   
+ S                              SIMP VAR    6(s)   8(s)   8      9     12(s)  12     13(s)  13     14(s)  14     18(s)
+                                           18     25     27     28     29     30     31     32     33     34     35   
+                                           36     37     38     39     40     41     42    144(s) 145    146    148   
+                                          150    151    152   
+ SHIFT                          SIMP VAR  136(s) 138    138   
+ SUFFIX                         SIMP VAR  151(s) 153   
+  
+ ----- Stems and Compound Variables -----
+  
+ M.                             STEM     
+   M.0                          COMP VAR   27(s)  49     69     92    100   
+   M.1                          COMP VAR   28(s)  50     66     87    107   
+   M.10                         COMP VAR   37(s)  59     71     90    106   
+   M.11                         COMP VAR   38(s)  60     68     85    113   
+   M.12                         COMP VAR   39(s)  61     81     96    104   
+   M.13                         COMP VAR   40(s)  62     78     91    111   
+   M.14                         COMP VAR   41(s)  63     75     86    102   
+   M.15                         COMP VAR   42(s)  64     72     97    109   
+   M.2                          COMP VAR   29(s)  51     79     98    114   
+   M.3                          COMP VAR   30(s)  52     76     93    105   
+   M.4                          COMP VAR   31(s)  53     73     88    112   
+   M.5                          COMP VAR   32(s)  54     70     83    103   
+   M.6                          COMP VAR   33(s)  55     67     94    110   
+   M.7                          COMP VAR   34(s)  56     80     89    101   
+   M.8                          COMP VAR   35(s)  57     77     84    108   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   11
+ Item                           Attribute Line References
+  
+   M.9                          COMP VAR   36(s)  58     74     95    115   
+  
+ ----- Optimizing Stoppers -----
+  
+                 8   s = e2a(s)                                                                                  00041005
+                         !
+       1        49      a = add(b, rlc(c2d(a) + f(b, c, d) + m.0  + 3614090360, 7))                              00440000
+                            !
+                                   !
+                                                !
+       1        50      d = add(a, rlc(c2d(d) + f(a, b, c) + m.1  + 3905402710,12))                              00450000
+                            !
+                                   !
+                                                !
+       1        51      c = add(d, rlc(c2d(c) + f(d, a, b) + m.2  +  606105819,17))                              00460000
+                            !
+                                   !
+                                                !
+       1        52      b = add(c, rlc(c2d(b) + f(c, d, a) + m.3  + 3250441966,22))                              00470000
+                            !
+                                   !
+                                                !
+       1        53      a = add(b, rlc(c2d(a) + f(b, c, d) + m.4  + 4118548399, 7))                              00480000
+                            !
+                                   !
+                                                !
+       1        54      d = add(a, rlc(c2d(d) + f(a, b, c) + m.5  + 1200080426,12))                              00490000
+                            !
+                                   !
+                                                !
+       1        55      c = add(d, rlc(c2d(c) + f(d, a, b) + m.6  + 2821735955,17))                              00500000
+                            !
+                                   !
+                                                !
+       1        56      b = add(c, rlc(c2d(b) + f(c, d, a) + m.7  + 4249261313,22))                              00510000
+                            !
+                                   !
+                                                !
+       1        57      a = add(b, rlc(c2d(a) + f(b, c, d) + m.8  + 1770035416, 7))                              00520000
+                            !
+                                   !
+                                                !
+       1        58      d = add(a, rlc(c2d(d) + f(a, b, c) + m.9  + 2336552879,12))                              00530000
+                            !
+                                   !
+                                                !
+       1        59      c = add(d, rlc(c2d(c) + f(d, a, b) + m.10 + 4294925233,17))                              00540000
+                            !
+                                   !
+                                                !
+       1        60      b = add(c, rlc(c2d(b) + f(c, d, a) + m.11 + 2304563134,22))                              00550000
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   12
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                            !
+                                   !
+                                                !
+       1        61      a = add(b, rlc(c2d(a) + f(b, c, d) + m.12 + 1804603682, 7))                              00560000
+                            !
+                                   !
+                                                !
+       1        62      d = add(a, rlc(c2d(d) + f(a, b, c) + m.13 + 4254626195,12))                              00570000
+                            !
+                                   !
+                                                !
+       1        63      c = add(d, rlc(c2d(c) + f(d, a, b) + m.14 + 2792965006,17))                              00580000
+                            !
+                                   !
+                                                !
+       1        64      b = add(c, rlc(c2d(b) + f(c, d, a) + m.15 + 1236535329,22))                              00590000
+                            !
+                                   !
+                                                !
+       1        66      a = add(b, rlc(c2d(a) + g(b, c, d) + m.1  + 4129170786, 5))                              00610001
+                            !
+                                   !
+                                                !
+       1        67      d = add(a, rlc(c2d(d) + g(a, b, c) + m.6  + 3225465664, 9))                              00620001
+                            !
+                                   !
+                                                !
+       1        68      c = add(d, rlc(c2d(c) + g(d, a, b) + m.11 + 643717713,14))                               00630000
+                            !
+                                   !
+                                                !
+       1        69      b = add(c, rlc(c2d(b) + g(c, d, a) + m.0  + 3921069994,20))                              00640001
+                            !
+                                   !
+                                                !
+       1        70      a = add(b, rlc(c2d(a) + g(b, c, d) + m.5  + 3593408605, 5))                              00650001
+                            !
+                                   !
+                                                !
+       1        71      d = add(a, rlc(c2d(d) + g(a, b, c) + m.10 + 38016083, 9))                                00660000
+                            !
+                                   !
+                                                !
+       1        72      c = add(d, rlc(c2d(c) + g(d, a, b) + m.15 + 3634488961,14))                              00670000
+                            !
+                                   !
+                                                !
+       1        73      b = add(c, rlc(c2d(b) + g(c, d, a) + m.4  + 3889429448,20))                              00680001
+                            !
+                                   !
+                                                !
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   13
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+       1        74      a = add(b, rlc(c2d(a) + g(b, c, d) + m.9  + 568446438, 5))                               00690001
+                            !
+                                   !
+                                                !
+       1        75      d = add(a, rlc(c2d(d) + g(a, b, c) + m.14 + 3275163606, 9))                              00700000
+                            !
+                                   !
+                                                !
+       1        76      c = add(d, rlc(c2d(c) + g(d, a, b) + m.3  + 4107603335,14))                              00710001
+                            !
+                                   !
+                                                !
+       1        77      b = add(c, rlc(c2d(b) + g(c, d, a) + m.8  + 1163531501,20))                              00720000
+                            !
+                                   !
+                                                !
+       1        78      a = add(b, rlc(c2d(a) + g(b, c, d) + m.13 + 2850285829, 5))                              00730000
+                            !
+                                   !
+                                                !
+       1        79      d = add(a, rlc(c2d(d) + g(a, b, c) + m.2  + 4243563512, 9))                              00740000
+                            !
+                                   !
+                                                !
+       1        80      c = add(d, rlc(c2d(c) + g(d, a, b) + m.7  + 1735328473,14))                              00750000
+                            !
+                                   !
+                                                !
+       1        81      b = add(c, rlc(c2d(b) + g(c, d, a) + m.12 + 2368359562,20))                              00760000
+                            !
+                                   !
+                                                !
+       1        83      a = add(b, rlc(c2d(a) + h(b, c, d) + m.5  + 4294588738, 4))                              00780001
+                            !
+                                   !
+                                                !
+       1        84      d = add(a, rlc(c2d(d) + h(a, b, c) + m.8  + 2272392833,11))                              00790001
+                            !
+                                   !
+                                                !
+       1        85      c = add(d, rlc(c2d(c) + h(d, a, b) + m.11 + 1839030562,16))                              00800000
+                            !
+                                   !
+                                                !
+       1        86      b = add(c, rlc(c2d(b) + h(c, d, a) + m.14 + 4259657740,23))                              00810000
+                            !
+                                   !
+                                                !
+       1        87      a = add(b, rlc(c2d(a) + h(b, c, d) + m.1  + 2763975236, 4))                              00820001
+                            !
+                                   !
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   14
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                                                !
+       1        88      d = add(a, rlc(c2d(d) + h(a, b, c) + m.4  + 1272893353,11))                              00830001
+                            !
+                                   !
+                                                !
+       1        89      c = add(d, rlc(c2d(c) + h(d, a, b) + m.7  + 4139469664,16))                              00840001
+                            !
+                                   !
+                                                !
+       1        90      b = add(c, rlc(c2d(b) + h(c, d, a) + m.10 + 3200236656,23))                              00850000
+                            !
+                                   !
+                                                !
+       1        91      a = add(b, rlc(c2d(a) + h(b, c, d) + m.13 + 681279174, 4))                               00860000
+                            !
+                                   !
+                                                !
+       1        92      d = add(a, rlc(c2d(d) + h(a, b, c) + m.0  + 3936430074,11))                              00870001
+                            !
+                                   !
+                                                !
+       1        93      c = add(d, rlc(c2d(c) + h(d, a, b) + m.3  + 3572445317,16))                              00880001
+                            !
+                                   !
+                                                !
+       1        94      b = add(c, rlc(c2d(b) + h(c, d, a) + m.6  + 76029189,23))                                00890001
+                            !
+                                   !
+                                                !
+       1        95      a = add(b, rlc(c2d(a) + h(b, c, d) + m.9  + 3654602809, 4))                              00900001
+                            !
+                                   !
+                                                !
+       1        96      d = add(a, rlc(c2d(d) + h(a, b, c) + m.12 + 3873151461,11))                              00910000
+                            !
+                                   !
+                                                !
+       1        97      c = add(d, rlc(c2d(c) + h(d, a, b) + m.15 + 530742520,16))                               00920000
+                            !
+                                   !
+                                                !
+       1        98      b = add(c, rlc(c2d(b) + h(c, d, a) + m.2  + 3299628645,23))                              00930001
+                            !
+                                   !
+                                                !
+       1       100      a = add(b, rlc(c2d(a) + i(b, c, d) + m.0  + 4096336452, 6))                              00950001
+                            !
+                                   !
+                                                !
+       1       101      d = add(a, rlc(c2d(d) + i(a, b, c) + m.7  + 1126891415,10))                              00960001
+                            !
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   15
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                                   !
+                                                !
+       1       102      c = add(d, rlc(c2d(c) + i(d, a, b) + m.14 + 2878612391,15))                              00970000
+                            !
+                                   !
+                                                !
+       1       103      b = add(c, rlc(c2d(b) + i(c, d, a) + m.5  + 4237533241,21))                              00980001
+                            !
+                                   !
+                                                !
+       1       104      a = add(b, rlc(c2d(a) + i(b, c, d) + m.12 + 1700485571, 6))                              00990000
+                            !
+                                   !
+                                                !
+       1       105      d = add(a, rlc(c2d(d) + i(a, b, c) + m.3  + 2399980690,10))                              01000001
+                            !
+                                   !
+                                                !
+       1       106      c = add(d, rlc(c2d(c) + i(d, a, b) + m.10 + 4293915773,15))                              01010000
+                            !
+                                   !
+                                                !
+       1       107      b = add(c, rlc(c2d(b) + i(c, d, a) + m.1  + 2240044497,21))                              01020001
+                            !
+                                   !
+                                                !
+       1       108      a = add(b, rlc(c2d(a) + i(b, c, d) + m.8  + 1873313359, 6))                              01030001
+                            !
+                                   !
+                                                !
+       1       109      d = add(a, rlc(c2d(d) + i(a, b, c) + m.15 + 4264355552,10))                              01040000
+                            !
+                                   !
+                                                !
+       1       110      c = add(d, rlc(c2d(c) + i(d, a, b) + m.6  + 2734768916,15))                              01050001
+                            !
+                                   !
+                                                !
+       1       111      b = add(c, rlc(c2d(b) + i(c, d, a) + m.13 + 1309151649,21))                              01060000
+                            !
+                                   !
+                                                !
+       1       112      a = add(b, rlc(c2d(a) + i(b, c, d) + m.4  + 4149444226, 6))                              01070001
+                            !
+                                   !
+                                                !
+       1       113      d = add(a, rlc(c2d(d) + i(a, b, c) + m.11 + 3174756917,10))                              01080000
+                            !
+                                   !
+                                                !
+       1       114      c = add(d, rlc(c2d(c) + i(d, a, b) + m.2  + 718787259,15))                               01090001
+1===> Cross Reference Listing                       AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   16
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                            !
+                                   !
+                                                !
+       1       115      b = add(c, rlc(c2d(b) + i(c, d, a) + m.9  + 3951481745,21))                              01100001
+                            !
+                                   !
+                                                !
+       1       117      a = add(aa, a)                                                                           01120000
+                            !
+       1       118      b = add(bb, b)                                                                           01130000
+                            !
+       1       119      c = add(cc, c)                                                                           01140000
+                            !
+       1       120      d = add(dd, d)                                                                           01150000
+                            !
+               123   Return lower(c2x(reverse(a)) !! ,                                                           01180002
+                            !
+               128   add: Return d2c(c2d(arg(1)) + c2d(arg(2)),4)                                                01230000
+                     !
+               129   not: Return bitxor(arg(1),,'ff'x)                                                           01240000
+                     !
+               130   f: Return c2d(bitor(bitand(arg(1),arg(2)),bitand(not(arg(1)),arg(3))))                      01250000
+                     !
+                                                                      !
+               131   g: Return c2d(bitor(bitand(arg(1),arg(3)),bitand(not(arg(3)),arg(2))))                      01260000
+                     !
+                                                                      !
+               132   h: Return c2d(bitxor(bitxor(arg(1),arg(2)),arg(3)))                                         01270000
+                     !
+               133   i: Return c2d(bitxor(arg(2),bitor(arg(1),not(arg(3)))))                                     01280000
+                     !
+                                                              !
+               135   rlc: Procedure                                                                              01300000
+                     !
+               140   alphabet: Procedure                                                                         01350000
+                     !
+               143   lower: Procedure                                                                            01380000
+                     !
+               146   if arg()=1 then return translate(s,alphabet(),translate(alphabet()))                        01410000
+                                                        !
+                                                                             !
+               152   low = translate(substr(s,p,q-p+1,pad),alphabet(),translate(alphabet()))                     01470000
+                                                           !
+                                                                                !
+1===> Compilation Statistics                        AOM.LIB.EXEC(MD5)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:05:40       Date: 2008-03-11                    Page:   17
+                                                                                                                         
+  
+ REXX Lines  174
+  
+ Size of compiled program in bytes  16960
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:05:41

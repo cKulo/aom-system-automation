@@ -1,0 +1,832 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.24  2008.03.11   13:49:53.953404 */
+/*
+<help>
+
+   LSOFT
+
+   designed for AO/Batch from System Automation, by Christian Kulovits
+
+
+   Use LSOFT to start and stop Lasersoft Spooling for a specified
+   CICS subsystem and to perform various tests.
+
+   Available activities:
+        START
+        STOP
+        START  SPOOL        cicsid
+        STOP   SPOOL        cicsid
+        STATUS SPOOL        cicsid
+        STATUS PRINTER|PRT  cicsid printer
+        TEST   PRINTER|PRT  cicsid printer [TRACE]
+
+     cicsid      e.g: CICST1, TCICS1, T1, ...
+
+
+   Usage from console:
+
+     subsys EXEC LSOFT 'START SPOOL T1'
+     subsys EXEC LSOFT 'STOP SPOOL T1'
+     subsys EXEC LSOFT 'STATUS SPOOL T1'
+     subsys EXEC LSOFT 'TEST PRT T1 NP24'
+
+         where subsys is the Subsystem name of the AF/Operator
+         address space where you want the command to execute.
+
+   Usage from AOMBTCH:
+
+     EXEC LSOFT 'START SPOOL T1'
+     EXEC LSOFT 'STOP SPOOL T1'
+     EXEC LSOFT 'STATUS SPOOL T1'
+     EXEC LSOFT 'TEST PRT T1 NP24'
+
+
+     mfg Kulovits/ITSOC
+
+</help>
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 arg3 arg4 arg5
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call SYSVGET 'AOSYSID'
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+If aottype = 'WTO' Then Do
+
+   /* Wait max 30 seconds for exclusive REXX Exec enqueue */
+   RC = enqueue('AFOPER',Src.Exec!!CICSId,'STEP','EXCL','WAIT',30)
+   If RC = 100 Then Do
+      Queue '++' Src.Exec 'Enqueue timout expired, exec terminating'
+      Exit
+      End
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+   If left(msgid,1) = '+' Then msgid = substr(msgid,2)
+   Select
+/*    When msgid = 'DFHSI1572'  Then Call .... */
+      When msgid = 'DFHSI1572'  Then Nop
+      Otherwise
+      End
+   End
+
+If aottype = 'CMD',
+ ! aottype = 'TOD' Then Do
+
+   MAXCC = 0
+
+   If activity >< '?',
+    & activity >< 'HELP',
+    & activity >< 'START',
+    & activity >< 'STOP' Then Do
+      If arg3 = '' Then Do
+         Queue '++' Src.Exec 'Missing CICS System Name'
+         MAXCC = 8
+         End
+      Src.Resource = arg3
+      CicsId = arg3
+
+      Parse Value ZCICS(CicsId),
+             With RC CicsEnv CicsJob CicsSys CicsStat CicsAppl .
+      If CicsStat >< 'ACTIVE' Then Do
+         Queue CicsId 'status' CicsStat,
+              'is not valid for requested Function'
+         MAXCC = 4
+         End
+      End
+
+   If MAXCC = 0 Then Do
+      Msg.0 = 0
+      Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+         When activity = 'START' Then Do
+            "TRAP DEL("Src.TrapId!!CICSId"*)"
+            End
+
+         When activity = 'START SPOOL' Then Do
+            Call StartSpoolPovi
+            Call WriteMsg
+            If MAXCC > 0 Then Call WriteErrorMsg
+            End
+
+         When activity = 'STOP' Then Do
+            "TRAP DEL("Src.TrapId!!CICSId"*)"
+            End
+
+         When activity = 'STOP SPOOL' Then Do
+            Call StopSpoolPovi
+            Call WriteMsg
+            If MAXCC > 0 Then Call WriteErrorMsg
+            End
+
+         When activity = 'STATUS SPOOL' Then Do
+            Call TestSpoolPovi
+            Call WriteMsg
+            If MAXCC > 0 Then Call WriteErrorMsg
+            End
+
+         When activity = 'STATUS PRT' ,
+            ! activity = 'STATUS PRINTER' Then Do
+            PrinterName = translate(arg4)
+            Call StatusPrtPovi
+            Call WriteMsg
+            If MAXCC > 4 Then Call WriteErrorMsg
+            End
+
+         When activity = 'TEST PRT' ,
+            ! activity = 'TEST PRINTER' Then Do
+            PrinterName = translate(arg4)
+            If PrinterName >< '' Then Do
+               TraceOpt = arg5
+               Call StatusPrtPovi
+               If MAXCC < 8 then Call SendLprCommand
+               End
+            Else Do
+               Queue '++' Src.Exec 'Missing Printer Name'
+               MAXCC = 8
+               End
+            Call WriteMsg
+            If MAXCC > 4 Then Call WriteErrorMsg
+            End
+
+         Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+         End
+      End
+   End
+
+If Src.Mode = 'COMMAND' Then Do
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+   End
+Return MAXCC
+
+
+StartCicsTran:
+
+   MAXCC = 0
+   E = Src.Exec':  ('CicsAppl') '
+   RC = POVISEL(CicsEnv, CicsAppl, 'RECONNECT(Y)')
+   If RC <= 4 Then Do
+      If RC = 4 Then Do
+         Buffer = POVIKEY('PF3')
+         If pos('DFHAC2001',translate(Buffer)) > 0 Then Do
+            Call POVIKEY 'CLEAR'
+            End
+         End
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HERE', 'LPDM '
+      Call POVIKEY 'ENTER'
+      If pos('LASERSOFT',translate(POVILINE(,2))) > 0 Then Do
+         MAXCC = 0
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E 'Cannot start LPDM'
+         MAXCC = 8
+         End
+      End
+   Else Do
+      MAXCC = RC
+      Call qMsg E 'POVI logon failed for applid' CicsAppl 'RC='RC
+      End
+
+   Return
+
+
+StopCicsTran:
+
+   Call POVITYPE 'HOME', '=X'
+   Call POVIKEY 'ENTER'
+
+   Call POVIKEY 'CLEAR'
+/* Call POVITYPE 'HERE','CESF LOGO'
+   Call POVIKEY 'ENTER'
+   "WAIT SECONDS(2)"*/
+   Call POVIEND
+
+   Return
+
+
+StartSpoolPovi:
+
+   Call StartCicsTran
+   If MAXCC = 0 Then Do
+      Call POVITYPE 'HERE', '=5.1'
+      Call POVIKEY 'ENTER'
+      Msg = POVILINE(,1)
+      /* LPOP010 I Spooling gestartet */
+      /* LPDM010 I Spooling gestartet */
+      If pos('010 I SPOOLING GESTARTET', translate(Msg)) > 0 Then Do
+         Call qMsg E Msg
+         MAXCC = 0
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E 'Cannot start LaserSoft Spooling'
+         MAXCC = 8
+         End
+      Call TestSpool
+      Call StopCicsTran
+      End
+   Return
+
+
+StopSpoolPovi:
+
+   Call StartCicsTran
+   If MAXCC = 0 Then Do
+      Call POVITYPE 'HERE', '=5.2'
+      Call POVIKEY 'ENTER'
+      Msg = POVILINE(,1)
+      /* LPOP011 I Spooling gestoppt */
+      /* LPDM011 I Spooling gestoppt */
+      If pos('011 I SPOOLING GESTOPPT', translate(Msg)) > 0 Then Do
+         Call qMsg E Msg
+         MAXCC = 0
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E 'Cannot stop LaserSoft Spooling'
+         MAXCC = 8
+         End
+
+      Call TestSpool
+      Call StopCicsTran
+      End
+   Return
+
+
+TestSpoolPovi:
+
+   Call StartCicsTran
+   If MAXCC = 0 Then Do
+      Call TestSpool
+      Call StopCicsTran
+      End
+   Return
+
+
+TestSpool:
+
+   Call POVITYPE 'HOME', '=5.I'
+   Call POVIKEY 'ENTER'
+   Msg = POVILINE(,2)
+   Token = 'SPOOLING-SYSTEM STATUS'
+   If pos(Token, translate(Msg)) > 0 Then Do
+      Call qMsg strip(POVILINE(,6))
+      Do l = 11 To 21
+         Line = strip(POVILINE(,l))
+         If Line <> '' Then Call qMsg left(Line, 69)
+         End
+      MAXCC = 0
+      End
+   Else Do
+      Call qBuffer
+      Call qMsg E 'Cannot access Spooling-System Status'
+      MAXCC = 8
+      End
+   Return
+
+
+StatusPrtPovi:
+
+   Call StartCicsTran
+   If MAXCC = 0 Then Do
+      Call GetPrtDef
+      If MAXCC = 0 Then Do
+         Call GetPrtReq
+         Call GetPrtStat
+         End
+      Call StopCicsTran
+      End
+   Return
+
+
+GetPrtDef:
+
+   Call POVITYPE 'HOME', '=S.2'
+   Call POVIKEY 'ENTER'
+   Msg = POVILINE(,2)
+   If pos('DEVICE DEFINITIONS', translate(Msg)) > 0 Then Do
+      Call POVITYPE 'HERE', 'L'PrinterName
+      Call POVIKEY 'ENTER'
+      Msg = POVILINE(,6)
+      If pos(PrinterName, translate(Msg)) > 0 Then Do
+         PrinterDesc = substr(POVILINE(,6), 24, 32)
+         Call POVIKEY 'TAB'
+         Call POVITYPE 'HERE', 'S'
+         Call POVIKEY 'ENTER'
+         Call POVIKEY 'PF11'
+         Msg = POVILINE(,2)
+         If pos('TCP/IP DEFINITION', translate(Msg)) > 0 Then Do
+            ServerName = word(POVILINE(,14), 1)
+            QueueName = word(POVILINE(,17), 1)
+            MAXCC = 0
+            Call qMsg 'Printer:' PrinterName PrinterDesc
+            Call qMsg ' Server:' ServerName
+            Call qMsg '  Queue:' QueueName
+            End
+         Else Do
+            Call qBuffer
+            Call qMsg E 'Cannot access TCP/IP Definition'
+            MAXCC = 8
+            End
+         End
+      Else do
+         Call qBuffer
+         Call qMsg E PrinterName ,
+                   'not found in Device Definitions of' CicsJob
+         MAXCC = 8
+         End
+      End
+   Else Do
+      Msg = POVILINE(,1)
+      Token = 'LPOP004'
+      If pos(Token, translate(Msg)) > 0 Then Do
+         Call qMsg E 'Device Definition is unavailable (R/O)'
+         End
+      Else Do
+         Call qBuffer
+         Call qMsg E 'Cannot access Device Definitions'
+         MAXCC = 8
+         End
+      End
+   Return
+
+
+GetPrtReq:
+
+   Call POVITYPE 'HOME', '=5.O'
+   Call POVIKEY 'ENTER'
+   Msg = POVILINE(,2)
+   Token = 'AKTUELLE DRUCKAUFTR'
+   If pos(Token, translate(Msg)) > 0 Then Do
+      Call POVITYPE 'HOME', '*'
+      Call POVIKEY 'TAB'
+      Call POVIKEY 'TAB'
+      Call POVITYPE 'HERE', PrinterName
+      Call POVIKEY 'ENTER'
+      Line.0 = 0
+      Do i = 9 To 21
+         Line = strip(substr(POVILINE(,i), 5, 69), 'T')
+         If Line >< '' Then Do
+            l = Line.0 + 1
+            Line.0 = l
+            Line.l = Line
+            End
+         End
+      If Line.0 > 0 Then Do
+         Call qMsg left(POVILINE(,2),69)
+         Call qMsg left(POVILINE(,8),69)
+         Do l = 1 to Line.0
+            Call qMsg Line.l
+            End
+         End
+      Else Do
+         Token = '-- No current Printrequests ' copies('-',69)
+         Call qMsg left(Token, 69)
+         End
+      End
+   Else Do
+      Call qBuffer
+      Call qMsg E 'Cannot access Current Printrequests'
+      MAXCC = 4
+      End
+
+   Return
+
+
+GetPrtStat:
+
+   Call POVITYPE 'HOME', '=5.P'
+   Call POVIKEY 'ENTER'
+   Header = POVILINE(,2)
+   Token = 'DEVICE STATUSANZEIGE'
+   If pos(Token, translate(Header)) > 0 Then Do
+      Call POVITYPE 'HOME', 'L'PrinterName
+      Call POVIKEY 'ENTER'
+      Status = POVILINE(,7)
+      If pos(PrinterName, translate(left(Status,16))) > 0 Then Do
+         Call qMsg left(Header, 69)
+         Call qMsg substr(POVILINE(,6), 7, 69)
+         Call qMsg substr(Status, 7, 69)
+         End
+      Else do
+         Call qBuffer
+         Call qMsg E PrinterName ,
+                   'not found in Device Status of' CicsJob
+         MAXCC = 8
+         End
+      End
+   Else Do
+      Call qBuffer
+      Call qMsg E 'Cannot access Device Status'
+      MAXCC = 8
+      End
+   Return
+
+
+SendLprCommand:
+
+   MAXCC = 0
+   TsoAppl = "TSO"
+   E = Src.Exec':  ('TsoAppl') '
+   RC = POVISEL(TsoAppl, TsoAppl, 'RECONNECT(Y)')
+   If RC <= 4 Then Do
+      Command = 'lpr lib.data(hello) at ',
+                 ServerName 'Printer' QueueName TraceOpt
+      Call POVIKEY 'CLEAR'
+      Call POVITYPE 'HOME', Command
+      Call POVIKEY 'ENTER'
+
+      Call PressEnter
+
+      Call POVIKEY 'CLEAR'
+/*    Call POVITYPE 'HERE','LOGOFF'
+      Call POVIKEY 'ENTER'
+      "WAIT SECONDS(2)"*/
+      Call POVIEND
+      End
+   Else Do
+      MAXCC = RC
+      Call qMsg E 'POVI logon failed for applid' TsoAppl 'RC='RC
+      End
+
+   Return
+
+
+PressEnter: Procedure Expose Msg.
+
+   Call POVIKEY 'ENTER'
+   Call 'GLBVGET' 'LINE#'
+   Do i = 1 to line#
+      Call 'GLBVGET' 'LINE'i, 'NOTRUNC'
+      line = value('LINE'i)
+      Select
+         When line = 'READY' Then Return
+         When line = '***' Then Call PressEnter
+         Otherwise Do
+            Call 'GLBVGET' 'LINE'i, 'NOTRUNC'
+            Call qMsg left(line,132)
+            End
+         End
+      End
+   Return
+
+
+/*-INCLUDE AO$BTCH */
+/*         AO$BTCH - Subroutines for execs running in the
+                     AO/BATCH environment
+*/
+
+CopyWaitVars: Procedure expose Msg.
+
+   If GLBVGET('AOWTX#') Then Do
+      Do i = 1 to AOWTX#
+         RC = GLBVGET('AOWTX'i)
+         Call qMsg value('AOWTX'i)
+         End
+      End
+   Else Do
+      RC = GLBVGET('AOWTTEXT')
+      Call qMsg AOWTTEXT
+      End
+   Return
+
+
+qMsg: Procedure Expose Msg.
+   m = Msg.0 + 1
+   Msg.m = arg(1)
+   Msg.0 = m
+   Return
+
+
+qBuffer: Procedure Expose Msg.
+   Address MVS "NEWSTACK"
+   Call ZRESPBUF 0, 'FIFO NOEMPTY'
+   Do i = 1 To queued()
+      Parse pull qElement
+      Call qMsg qElement
+      End
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteMsg: Procedure Expose Msg.
+
+   Do m = 1 to Msg.0
+      Queue Msg.m
+      End
+   Return
+
+
+WriteErrorMsg:
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'eMail(ONCALL-MVS)',,
+                 'eMail(KUL)',,
+                 '',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+WriteSM7Msg:
+
+   Parse Arg Urgency, AffectedCI
+
+   AOUSERID = 'n/a'
+   Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,
+                'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Urgency:' Urgency
+   Queue 'Affected CI:' AffectedCI
+   Queue ' '
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Call GLBVGET 'AOTTYPE'
+   If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do
+      Queue AOTEXT
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 2 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Queue value('AOTXT'i)
+         End
+      Queue ' '
+      End
+   Call WriteMsg
+   m = Msg.0
+   Call aom$smtp '',,
+                 'sm7.incidents@austrian.com',,
+                 ,,
+                 'eMail(ONCALL-MVS, KUL)',,
+                  Msg.m,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */

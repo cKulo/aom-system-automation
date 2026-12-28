@@ -1,0 +1,1148 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC(AOM$RS))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC(AOM$RS))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ(AOM$RS))                      RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST(AOM$RS))                     RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AOM$RS))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010001          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00020001          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00030001          3
+                 4   /*%Copyright Version 01.41  2009.04.17   15:57:37.336865 */                      00030140          4
+                 5   /*                                                                               00031001          5
+                 6   <help>                                                                           00032001          6
+                 7                                                                                    00032101          7
+                 8       Enables and processes requests from AOM Remote Services                      00032229          8
+                 9       stations.                                                                    00032329          9
+                10                                                                                    00032429         10
+                11       Available activities                                                         00032529         11
+                12          START                                                                     00032629         12
+                13          START   LINK                                                              00032729         13
+                14          STOP    LINK                                                              00032829         14
+                15          ENABLE                                                                    00032929         15
+                16          DISABLE                                                                   00033029         16
+                17         [EXEC    ON] linkid  execname                                              00033130         17
+                18          STOP                                                                      00033329         18
+                19                                                                                    00033429         19
+                20       Available activities for AOTTYPE = 'COM'                                     00033529         20
+                21          HEARTBEAT                                                                 00033629         21
+                22          PING                                                                      00033729         22
+                23          START LINK                                                                00033829         23
+                24          CMDRSP                                                                    00033929         24
+                25          WTOR                                                                      00034129         25
+                26                                                                                    00034229         26
+                27   </help>                                                                          00034301         27
+                28   */                                                                               00034401         28
+                29                                                                                    00034501         29
+                30   /*%INCLUDE AO$EXC */                                                             00034601         30
+                31   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                32   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                33   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                34     Signal On Error   name HandleException                                         00020004    2     2
+                35   /* End of  AO$EXCE                                                 */            00030002    2     3
+                36   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                37   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                38     Signal On Halt    name HandleException                                         00020003    3     2
+                39   /* End of  AO$EXCH                                                 */            00030001    3     3
+                40   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                41   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                42     Signal On Novalue name HandleException                                         00020003    4     2
+                43   /* End of  AO$EXCN                                                 */            00030001    4     3
+                44   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                45   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                46     Signal On Syntax  name HandleException                                         00020002    5     2
+                47   /* End of  AO$EXCS                                                  */           00030000    5     3
+                48   /* End of  AO$EXC                                                  */            00060003    1     6
+                49   /*%INCLUDE AO$TRACE */                                                           00034701         31
+                50   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                51                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52                                                                                    00030000    6     3
+                53   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                54   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                55   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                56                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                57                Src.Asidname Src.Token                                              00040000    7     4
+                58   Src.Resource = Src.Exec                                                          00050002    7     5
+                59   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                60   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                61   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                62   /* End of  AO$TRPID                                                  */          00070000    8     3
+                63   /* End of  AO$PARSE                                                  */          00070000    7     7
+                64   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        65      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        66      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        67      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        68      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        69      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        70      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        71      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        72         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        73         Do i = 1 To 5                                                              00170312    6    14
+   2   3        74            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        75            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        76               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        77               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        78               Leave                                                                00170915    6    19
+   3   3        79               End                                                                  00171015    6    20
+   2   2        80            End                                                                     00171115    6    21
+   2   2        81         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        82         End                                                                        00171315    6    23
+   1   1        83      RC = trace($TR)                                                               00171415    6    24
+   1            84      End                                                                           00172006    6    25
+                85   /* End of  AO$TRACE                                                */            00180006    6    26
+                86   /*%INCLUDE AO$ARG */                                                             00034801         32
+                87   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                88                                                                                    00020005    9     2
+                89   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                90   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                91   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                92                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                93                Src.Asidname Src.Token                                              00040000   10     4
+                94   Src.Resource = Src.Exec                                                          00050002   10     5
+                95   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                96   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                97   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+                98   /* End of  AO$TRPID                                                  */          00070000   11     3
+                99   /* End of  AO$PARSE                                                  */          00070000   10     7
+               100                                                                                    00040005    9     4
+               101   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1       102      arg = ''                                                                      00060009    9     6
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       103      Do i = 1 to arg()                                                             00070009    9     7
+   1   2       104         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1       105         End                                                                        00090009    9     9
+   1           106      End                                                                           00100009    9    10
+               107   Else Parse Arg arg                                                               00110009    9    11
+               108   /* End of  AO$ARG                                                  */            00120007    9    12
+               109                                                                                    00034901         33
+               110   Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'                                     00035001         34
+               111   Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'                                      00035101         35
+               112                                                                                    00035201         36
+               113   If AOTTYPE = 'WTO' Then Do                                                       00035301         37
+   1   1       114      Return                                                                        00035401         38
+   1           115      End                                                                           00035501         39
+               116                                                                                    00035601         40
+               117   If AOTTYPE = 'CMD' ! AOTTYPE = 'TOD' Then Do                                     00035701         41
+   1   1       118      Parse Upper Var Arg arg1 arg2 arg3 arg4                                       00035818         42
+   1   1       119                                                                                    00035911         43
+   1   1       120      If arg2 = '.' Then arg2 = ''                                                  00036001         44
+   1   1       121      activity = space(arg1 arg2)                                                   00036101         45
+   1   1       122                                                                                    00036201         46
+   1   1       123      Select                                                                        00037001         47
+   1   1   1   124         When arg3 = 'COM1' ! arg3 = '' Then Do                                     00040311         48
+   1   2   2   125            COM.Linkid    = 'COM1'                                                  00040511         49
+   1   2   2   126   /*       COM.IPaddress = 'V0057226.vie.aua.com'*/                                00040621         50
+   1   2   2   127   /*       COM.IPaddress = 'V0065916.vie.aua.com'*/                                00040722         51
+   1   2   2   128   /*       COM.IPaddress = '10.8.255.250' */                                       00040826         52
+   1   2   2   129   /*       COM.IPaddress = '10.1.194.20' */                                        00040933         53
+   1   2   2   130   /*       COM.IPaddress = '10.1.193.10' */                                        00041035         54
+   1   2   2   131   /*       COM.IPaddress = 'wvie057226.gate01.skylines.global' */                  00041137         55
+   1   2   2   132   /*       COM.IPaddress = '10.8.255.197' */                                       00041238         56
+   1   2   2   133            COM.IPaddress = '10.207.46.233'                                         00041338         57
+   1   2   2   134            COM.IPport    = 1604                                                    00041438         58
+   1   2   2   135            arg3 = COM.LinkId                                                       00041538         59
+   1   1   2   136            End                                                                     00041638         60
+   1   1   1   137         Otherwise                                                                  00041738         61
+   1   1   2   138         arg3 = ''                                                                  00041838         62
+   1   1   2   139         COM.Linkid = ''                                                            00041938         63
+   1   1   2   140         COM.IPaddress = ''                                                         00042038         64
+   1   1   2   141         COM.IPport = ''                                                            00042138         65
+   1   1       142         End                                                                        00042238         66
+   1   1       143                                                                                    00042338         67
+   1   1       144      Select                                                                        00042438         68
+   1   1   1   145         /*%INCLUDE AO$HELP */                                                      00042538         69
+   1   1   1   146   /*         AO$HELP - Scan REXX source for help                     */            00010006   12     1
+   1   1   1   147                                                                                    00020006   12     2
+   1   1   1   148         When activity = '?',                                                       00030008   12     3
+   1   1   1   149            ! activity = 'HELP' Then Do                                             00030108   12     4
+   1   2   2   150            HelpLine = 0                                                            00040006   12     5
+   1   2   2   151            Do i = 1 To sourceline()                                                00050006   12     6
+   1   3   2   152               Line = sourceline(i)                                                 00060006   12     7
+   1   3   2   153               If pos('/*%Copyright' 'Version', Line) > 0 Then                      00061011   12     8
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   3   2   154                  Queue subword(Line,2,4)                                           00062011   12     9
+   1   3   2   155               If HelpLine = 1 Then Do                                              00070006   12    10
+   2   4   2   156                  If wordpos('</help>', Line) > 0 Then Leave                        00080006   12    11
+   2   4   2   157                  Queue strip(Line, 'Trailing')                                     00090006   12    12
+   2   3   2   158                  End                                                               00100006   12    13
+   1   3   2   159               Else Do                                                              00110006   12    14
+   2   4   2   160                  If wordpos('<help>', Line) > 0 Then Do                            00120006   12    15
+   3   5   2   161                     HelpLine = 1                                                   00130006   12    16
+   3   5   2   162                     Iterate                                                        00140006   12    17
+   3   4   2   163                     End                                                            00150006   12    18
+   2   3   2   164                  End                                                               00160006   12    19
+   1   2   2   165               End                                                                  00170006   12    20
+   1   2   2   166            If queued() = 0 Then Queue 'Sorry, no Help available !'                 00180006   12    21
+   1   2   2   167                            Else Push 'Help for REXX Exec' Src.Exec                 00190006   12    22
+   1   1   2   168            End                                                                     00200006   12    23
+   1   1   2   169   /* End of  AO$HELP                                                 */            00210006   12    24
+   1   1   2   170                                                                                    00042638         70
+   1   1   1   171         When activity = 'START' Then Do                                            00042738         71
+   1   2   2   172            "TRAP DEL("Src.TrapId"*)"                                               00042838         72
+   1   2   2   173            Signal Off Error                                                        00042938         73
+   1   2   2   174            "LINK STOP    LINKID("COM.LinkId")"                                     00043038         74
+   1   2   2   175            "LINK DELETE  LINKID("COM.LinkId")"                                     00043138         75
+   1   2   2   176   /*%INCLUDE AO$EXCE */                                                            00043238         76
+   1   2   2   177   /*         AO$EXCE - Set up exception handling. */                               00010002   13     1
+   1   2   2   178     Signal On Error   name HandleException                                         00020004   13     2
+   1   2   2   179   /* End of  AO$EXCE                                                 */            00030002   13     3
+   1   2   2   180                                                                                    00043338         77
+   1   2   2   181   /* šAOP3783 COM('EXEC AOM$RS ''HEARTBEAT''') */                                  00043438         78
+   1   2   2   182            "TRAP ADD("Src.Trapid"AOP3783)",                                        00043538         79
+   1   2   2   183             "WTO('šAOP3783 * AOM$RS *HEARTBEAT*')",                                00043638         80
+   1   2   2   184             "AOTRAP SUPPRESS",                                                     00043738         81
+   1   2   2   185             "NOLOG",                                                               00043838         82
+   1   2   2   186             "ENABLE"                                                               00043938         83
+   1   2   2   187                                                                                    00044038         84
+   1   2   2   188            "TRAP ADD("Src.Trapid"CMD"COM.LinkId")",                                00044138         85
+   1   2   2   189             "CMD('"AOSUBSYS COM.LinkId" *CMD')",                                   00044238         86
+   1   2   2   190             "ACTION('EX "Src.Exec" ''EXEC ON "COM.LinkId" &&CMD''')",              00044338         87
+   1   2   2   191             "AOTRAP SUPPRESS",                                                     00044438         88
+   1   2   2   192             "LOG",                                                                 00044538         89
+   1   2   2   193             "ENABLE"                                                               00044638         90
+   1   2   2   194                                                                                    00044738         91
+   1   2   2   195            Call DefineLinkAndStart COM.LinkId,,                                    00044838         92
+   1   2   2   196                                    COM.IPaddress,,                                 00044938         93
+   1   2   2   197                                    COM.IPport                                      00045032         94
+   1   1   2   198            End                                                                     00095001         95
+   1   1   2   199                                                                                    00096001         96
+   1   1   1   200         When activity = 'START LINK' Then Do                                       00096101         97
+   1   2   2   201            "LINK START   LINKID("COM.LinkId")"                                     00096711         98
+   1   2   2   202            "LINK DISPLAY LINKID("COM.LinkId")"                                     00096811         99
+   1   1   2   203            End                                                                     00097001        100
+   1   1   2   204                                                                                    00097101        101
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   1   205         When activity = 'STOP LINK' Then Do                                        00097201        102
+   1   2   2   206            "LINK STOP    LINKID("COM.LinkId")"                                     00097311        103
+   1   1   2   207            End                                                                     00097501        104
+   1   1   2   208                                                                                    00097601        105
+   1   1   1   209         When activity = 'ENABLE' Then Do                                           00097701        106
+   1   2   2   210            "TRAP CHANGE("Src.Exec"*) ENABLE"                                       00098001        107
+   1   1   2   211            End                                                                     00099001        108
+   1   1   2   212                                                                                    00100001        109
+   1   1   1   213         When activity = 'DISABLE' Then Do                                          00110001        110
+   1   2   2   214            "TRAP CHANGE("Src.Exec"*) DISABLE"                                      00120001        111
+   1   1   2   215            End                                                                     00130001        112
+   1   1   2   216                                                                                    00140001        113
+   1   1   1   217         When activity = 'EXEC ON' Then Do                                          00240618        114
+   1   2   2   218            Data = "Call REXX "arg4                                                 00241018        115
+   1   2   2   219            RC = LNKCHECK(COM.Linkid)                                               00241118        116
+   1   2   2   220            IF RC = -4 Then Do                                                      00241218        117
+   2   3   2   221               "LINK START LINKID("COM.Linkid")"                                    00241318        118
+   2   3   2   222               RC = LNKCHECK('COM1')                                                00241418        119
+   2   2   2   223               End                                                                  00241518        120
+   1   2   2   224            If RC = 0 Then Do                                                       00241618        121
+   2   3   2   225               RC = COMSDRCV(COM.Linkid, Data, 'USRDATA',4096)                      00241718        122
+   2   3   2   226               If RC = 0 ! RC = 4 Then Do                                           00241825        123
+   3   4   2   227                  Parse Var COMDATA.1 dlm 2 lines.0 (dlm) lines                     00241925        124
+   3   4   2   228                  Do lines.0                                                        00242025        125
+   3   5   2   229                     Parse Var lines line (dlm) lines                               00242125        126
+   3   5   2   230                     Queue line                                                     00242225        127
+   3   4   2   231                     End                                                            00242325        128
+   3   3   2   232                  End                                                               00242425        129
+   2   3   2   233               Else Do                                                              00242525        130
+   3   4   2   234                  Queue "++" Src.Exec "COMSDRCV RC="RC,                             00242739        131
+   3   4   2   235                                      " LinkId("COM.Linkid") "                      00242825        132
+   3   3   2   236                  End                                                               00242925        133
+   2   2   2   237               End                                                                  00243025        134
+   1   2   2   238            Else Do                                                                 00243125        135
+   2   3   2   239               Queue "++" Src.Exec "LINK "COM.Linkid" is inactive !!!!!"            00243225        136
+   2   3   2   240               Return 12                                                            00243325        137
+   2   2   2   241               End                                                                  00243425        138
+   1   1   2   242            End                                                                     00243525        139
+   1   1   2   243                                                                                    00243625        140
+   1   1   1   244         When activity = 'STOP' Then Do                                             00243725        141
+   1   2   2   245            "TRAP DEL("Src.TrapId"*)"                                               00243825        142
+   1   2   2   246             "LINK STOP    LINKID("COM.LinkId")"                                    00243925        143
+   1   2   2   247             "LINK DELETE  LINKID("COM.LinkId")"                                    00244025        144
+   1   1   2   248            End                                                                     00244125        145
+   1   1   2   249                                                                                    00244225        146
+   1   1   1   250         Otherwise                                                                  00244325        147
+   1   1   2   251         Queue "Exec" Src.Exec "does not support activity" activity                 00244425        148
+   1   1       252         End                                                                        00244525        149
+   1           253      End                                                                           00244625        150
+               254                                                                                    00245001        151
+               255   If AOTTYPE = 'COM' Then Do                                                       00245105        152
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       256                                                                                    00245205        153
+   1   1       257      Call GLBVGET 'AOCLNTID', 'AOMATNUM'                                           00245505        154
+   1   1       258      Parse Upper Var Arg arg1 arg2 Data                                            00245605        155
+   1   1       259                                                                                    00245705        156
+   1   1       260      If arg2 = '.' Then arg2 = ''                                                  00245805        157
+   1   1       261      activity = space(arg1 arg2)                                                   00245905        158
+   1   1       262                                                                                    00246005        159
+   1   1       263      Select                                                                        00246105        160
+   1   1   1   264                                                                                    00246205        161
+   1   1   1   265         When activity = 'HEARTBEAT' Then Do                                        00246315        162
+   1   2   2   266            Line.0 = 1                                                              00246516        163
+   1   2   2   267            Line.1 = 'BEAT'                                                         00246616        164
+   1   1   2   268            end                                                                     00246715        165
+   1   1   2   269                                                                                    00246815        166
+   1   1   1   270         When activity = 'PING' Then Do                                             00246905        167
+   1   2   2   271                                                                                    00247005        168
+   1   2   2   272            parse value Socket('Initialize',,                                       00247106        169
+   1   2   2   273                               'AFRSEND'),                                          00247206        170
+   1   2   2   274                   with API_rc,                                                     00247306        171
+   1   2   2   275                        API_Data                                                    00247406        172
+   1   2   2   276                                                                                    00247506        173
+   1   2   2   277            if API_rc = 0 then do                                                   00247606        174
+   2   3   2   278               parse value API_Data,                                                00247706        175
+   2   3   2   279                      with Socket.SubTaskId,                                        00247806        176
+   2   3   2   280                           Socket.MaxDesc,                                          00247906        177
+   2   3   2   281                           Socket.Service                                           00248006        178
+   2   2   2   282               end                                                                  00248106        179
+   1   2   2   283            else do                                                                 00248206        180
+   2   3   2   284               parse value API_Data,                                                00248306        181
+   2   3   2   285                      with Error.Name,                                              00248406        182
+   2   3   2   286                           Error.Socket,                                            00248506        183
+   2   3   2   287                           Error.Description                                        00248606        184
+   2   3   2   288               queue Src.Exec ": Socket(Initialze) failed,"                         00248731        185
+   2   3   2   289               queue Src.Exec ":  Error Number" API_rc                              00248831        186
+   2   3   2   290               queue Src.Exec ":  Message Name" Error.Name                          00248931        187
+   2   3   2   291               queue Src.Exec ":  Socket Type " Error.Socket                        00249031        188
+   2   3   2   292               queue Src.Exec ":  Description " Error.Description                   00249131        189
+   2   3   2   293               return API_rc                                                        00249206        190
+   2   2   2   294               end                                                                  00249306        191
+   1   2   2   295                                                                                    00249406        192
+   1   2   2   296            parse value Socket('GetHostId'),                                        00249505        193
+   1   2   2   297                   with API_rc,                                                     00249605        194
+   1   2   2   298                        Socket.Host                                                 00249705        195
+   1   2   2   299                                                                                    00249805        196
+   1   2   2   300            parse value Socket('GetHostName'),                                      00249905        197
+   1   2   2   301                   with API_rc,                                                     00250005        198
+   1   2   2   302                        Socket.HostName                                             00250105        199
+   1   2   2   303                                                                                    00250205        200
+   1   2   2   304            parse value Socket('GetDomainName'),                                    00250305        201
+   1   2   2   305                   with API_rc,                                                     00250405        202
+   1   2   2   306                        Socket.DomainName                                           00250505        203
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   307                                                                                    00250605        204
+   1   2   2   308            parse value Socket('Terminate',,                                        00250706        205
+   1   2   2   309                                Socket.SubTaskId),                                  00250806        206
+   1   2   2   310                   with API_rc,                                                     00250906        207
+   1   2   2   311                        API_Data                                                    00251006        208
+   1   2   2   312                                                                                    00251106        209
+   1   2   2   313            Line.0 = 1                                                              00251216        210
+   1   2   2   314            Line.1 = "Reply from" Socket.HostName"."Socket.DomainName,              00251416        211
+   1   2   2   315                     "("Socket.Host"), Client:"AOCLNTID "Match:"AOMATNUM            00251516        212
+   1   1   2   316            End                                                                     00251806        213
+   1   1   2   317                                                                                    00251906        214
+   1   1   1   318         When activity = 'START LINK' Then Do                                       00252006        215
+   1   2   2   319            Parse Var Data dlm 2 AOMRS.LinkId (dlm),                                00252111        216
+   1   2   2   320                                 AOMRS.ClientId (dlm),                              00252211        217
+   1   2   2   321                                 AOMRS.IPaddress (dlm),                             00252311        218
+   1   2   2   322                                 AOMRS.IPport (dlm)                                 00252411        219
+   1   2   2   323                                                                                    00252511        220
+   1   2   2   324            Call DefineLinkAndStart AOMRS.LinkId,,                                  00252611        221
+   1   2   2   325                                    AOMRS.IPaddress,,                               00252711        222
+   1   2   2   326                                    AOMRS.IPport                                    00252811        223
+   1   2   2   327                                                                                    00252911        224
+   1   2   2   328            Line.0 = 1                                                              00253816        225
+   1   2   2   329            Line.1 = "Link started, Client:"AOCLNTID "Match:"AOMATNUM               00253916        226
+   1   1   2   330            End                                                                     00254311        227
+   1   1   2   331                                                                                    00254411        228
+   1   1   1   332         When activity = 'CMDRSP' Then Do                                           00254511        229
+   1   2   2   333            RC = REDIRECT("Line.", "*")                                             00254616        230
+   1   2   2   334            "OPER '"ZQUOTE(Data)"' RESP"                                            00254740        231
+   1   2   2   335            Do l = 1 to Line.0                                                      00254816        232
+   1   3   2   336               Line.l = strip(Line.l,'T')                                           00254916        233
+   1   2   2   337               End                                                                  00255016        234
+   1   1   2   338            End                                                                     00256007        235
+   1   1   2   339                                                                                    00256107        236
+   1   1   1   340         When activity = 'WTOR' Then Do                                             00256208        237
+   1   2   2   341            Parse Var Data dlm 2 WTOR.Text (dlm),                                   00256308        238
+   1   2   2   342                                 WTOR.Rout (dlm),                                   00256408        239
+   1   2   2   343                                 WTOR.Desc (dlm),                                   00256508        240
+   1   2   2   344                                 WTOR.Timeout (dlm),                                00256608        241
+   1   2   2   345                                 WTOR.DefaultReply (dlm),                           00256708        242
+   1   2   2   346                                 WTOR.ValidReplies (dlm)                            00256808        243
+   1   2   2   347            WTOR.Text = ZQUOTE(WTOR.Text)                                           00257008        244
+   1   2   2   348            if WTOR.Rout >< '' then                                                 00257108        245
+   2   2   2   349               WTOR.Rout = "ROUT("WTOR.Rout")"                                      00257208        246
+   1   2   2   350            if WTOR.Desc >< '' then                                                 00257308        247
+   2   2   2   351               WTOR.Desc = "DESC("WTOR.Desc")"                                      00257408        248
+   1   2   2   352            if WTOR.Timeout >< '' then do                                           00257508        249
+   2   3   2   353               WTOR.Timeout = "TIMEOUT("WTOR.Timeout                                00257708        250
+   2   3   2   354               if WTOR.DefaultReply >< '' then                                      00257808        251
+   3   3   2   355                  WTOR.Timeout = WTOR.Timeout",'",                                  00257908        252
+   3   3   2   356                     ZQUOTE(WTOR.DefaultReply)"'"                                   00258008        253
+   2   3   2   357               WTOR.Timeout = WTOR.Timeout")"                                       00258108        254
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   2   2   358               End                                                                  00258208        255
+   1   2   2   359                                                                                    00258308        256
+   1   2   2   360            WTOR.Status = '?'                                                       00258408        257
+   1   2   2   361            Do Until WTOR.Status = 'ok'                                             00258608        258
+   1   3   2   362               drop REPLY                                                           00258710        259
+   1   3   2   363               "WTOR '"WTOR.Text"' REPLY(REPLY)",                                   00258808        260
+   1   3   2   364                   WTOR.Rout,                                                       00258908        261
+   1   3   2   365                   WTOR.Desc,                                                       00259008        262
+   1   3   2   366                   WTOR.Timeout                                                     00259108        263
+   1   3   2   367               Call GLBVGET 'REPLY'                                                 00259209        264
+   1   3   2   368               Upper REPLY                                                          00259308        265
+   1   3   2   369               if WTOR.Status = 'bad' then "DOM &WTONR"                             00259408        266
+   1   3   2   370                                                                                    00259508        267
+   1   3   2   371               Select                                                               00259608        268
+   1   3   3   372                  When wordpos(REPLY, WTOR.ValidReplies) > 0 then                   00259710        269
+   1   3   4   373                     WTOR.Status = 'ok'                                             00259908        270
+   1   3   3   374                  When REPLY == WTOR.DefaultReply then                              00260008        271
+   1   3   4   375                     WTOR.Status = 'ok'                                             00260108        272
+   1   3   3   376                  Otherwise                                                         00260708        273
+   1   3   4   377                  WTOR.Status = 'bad'                                               00260808        274
+   1   3   4   378                  "WTO 'Invalid Reply, expected one of (" !! ,                      00260908        275
+   1   3   4   379                     WTOR.ValidReplies")'",                                         00261008        276
+   1   3   4   380                     "WTONO(WTONR)",                                                00261108        277
+   1   3   4   381                     WTOR.Rout,                                                     00261208        278
+   1   3   4   382                     WTOR.DESC                                                      00261308        279
+   1   3   2   383                  End                                                               00261408        280
+   1   2   2   384               End                                                                  00261508        281
+   1   2   2   385                                                                                    00261608        282
+   1   2   2   386            Line.0 = 1                                                              00261716        283
+   1   2   2   387            Line.1 = REPLY                                                          00261816        284
+   1   1   2   388            End                                                                     00262308        285
+   1   1   2   389                                                                                    00262408        286
+   1   1   1   390         Otherwise                                                                  00262508        287
+   1   1   2   391         Line.0 = 1                                                                 00262616        288
+   1   1   2   392         Line.1 = "Exec" Src.Exec "does not support activity" activity              00262716        289
+   1   1       393         End                                                                        00263008        290
+   1   1       394                                                                                    00263116        291
+   1   1       395      dlm = '00'x                                                                   00263816        292
+   1   1       396      COMReply = dlm !! line.0 !! dlm                                               00263916        293
+   1   1       397      Do l = 1 To Line.0                                                            00264016        294
+   1   2       398         COMReply = COMReply !! length(line.l) !! dlm !! line.l !! dlm              00264216        295
+   1   1       399         End                                                                        00264316        296
+   1   1       400      RC = COMSDRCV(, COMReply, 'DATARPLY')                                         00264516        297
+   1           401      End                                                                           00264608        298
+               402                                                                                    00264708        299
+               403   /*%INCLUDE AO$INFO */                                                            00264834        300
+               404   /*         AO$INFO - write queued line to Operator console         */            00010000   14     1
+               405                                                                                    00020000   14     2
+               406   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   14     3
+               407                                                                                    00040000   14     4
+               408   /* End of  AO$INFO                                                 */            00050000   14     5
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               409   Return                                                                           00265008        301
+               410                                                                                    00270001        302
+               411                                                                                    00271011        303
+               412   DefineLinkAndStart: procedure                                                    00280011        304
+               413                                                                                    00290011        305
+               414      Parse Arg LinkId, IPaddress, IPport                                           00291011        306
+               415                                                                                    00292011        307
+               416      Signal off Error                                                              00292124        308
+               417      "LINK DEFINE  LINKID("LinkId")",                                              00322011        309
+               418                   "HOSTNAME("IPaddress") PORT("IPport")",                          00323036        310
+               419                   "RECOVER"                                                        00323124        311
+               420      "LINK START   LINKID("LinkId")"                                               00324024        312
+               421      "LINK DISPLAY LINKID("LinkId")"                                               00325011        313
+               422      return 0                                                                      00326011        314
+               423                                                                                    00327011        315
+               424                                                                                    00328001        316
+               425   /*%INCLUDE AO$ERROR */                                                           00329001        317
+               426   /*         AO$ERROR - Exception handling routine. */                             00010008   15     1
+               427   /*                                                                               00020007   15     2
+               428      This is the default Error Routine for all user writen EXECS                   00030007   15     3
+               429   */                                                                               00040007   15     4
+               430   /* ------------------------------------------------------------------ */         00050007   15     5
+               431   HandleException:                                                                 00060007   15     6
+               432                                                                                    00070014   15     7
+               433     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   15     8
+               434     $Current.$TraceOpt = trace('O')                                                00080024   15     9
+               435     Parse source . $Mode $ModN .                                                   00090024   15    10
+               436     $ModN = "++ "$ModN":"                                                          00100024   15    11
+               437                                                                                    00110007   15    12
+               438     Drop $Type $Description $Location $Source                                      00120025   15    13
+               439     $Condition.           = ""                                                     00130024   15    14
+               440     $Condition.$Type      = condition("c")                                         00140024   15    15
+               441     $Condition.$Description = condition("d")                                       00150024   15    16
+               442     $Condition.$State     = condition("s")                                         00160024   15    17
+               443     $Condition.$Location  = SIGL                                                   00170024   15    18
+               444     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   15    19
+               445     FF = 'ff'x                                                                     00190016   15    20
+               446                                                                                    00200007   15    21
+               447     pad = 16   /* Pad size */                                                      00210007   15    22
+               448     pc  = "."  /* Pad character */                                                 00220007   15    23
+               449                                                                                    00230007   15    24
+               450     Do i = 4 To 5                                                                  00230226   15    25
+       1       451        $Line = sourceline(i)                                                       00230326   15    26
+       1       452        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   15    27
+   1   2       453           $Version = subword($Line,3,3)                                            00230526   15    28
+   1   2       454           Leave                                                                    00230726   15    29
+   1   1       455           End                                                                      00230826   15    30
+               456        End                                                                         00230926   15    31
+               457                                                                                    00231026   15    32
+               458     Say $ModN left("Version",pad,pc) $Version                                      00231426   15    33
+               459     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   15    34
+1===> Source Listing                              AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               460     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   15    35
+               461     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   15    36
+               462     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   15    37
+               463     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   15    38
+               464     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   15    39
+               465     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   15    40
+               466                                                                                    00300016   15    41
+               467     Select                                                                         00310007   15    42
+           1   468        When $Condition.$Type = "ERROR",                                            00320024   15    43
+           1   469           ! $Condition.$Type = "FAILURE",                                          00330024   15    44
+           1   470        Then Do                                                                     00340024   15    45
+       1   2   471           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   15    46
+       1   2   472           Say $ModN left("Return Code",pad,pc) RC                                  00360024   15    47
+           2   473           End                                                                      00370014   15    48
+           2   474                                                                                    00380014   15    49
+           1   475        When $Condition.$Type = "HALT",                                             00390024   15    50
+           1   476        Then Do                                                                     00400024   15    51
+       1   2   477           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   15    52
+           2   478           End                                                                      00420014   15    53
+           2   479                                                                                    00430014   15    54
+           1   480        When $Condition.$Type = "SYNTAX",                                           00440024   15    55
+           1   481        Then Do                                                                     00450024   15    56
+       1   2   482           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   15    57
+       1   2   483           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   15    58
+           2   484           End                                                                      00480014   15    59
+           2   485                                                                                    00490014   15    60
+           1   486        When $Condition.$Type = "NOVALUE",                                          00500024   15    61
+           1   487        Then Do                                                                     00510024   15    62
+       1   2   488           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   15    63
+           2   489           End                                                                      00530014   15    64
+           2   490                                                                                    00540014   15    65
+           1   491        Otherwise Do                                                                00550024   15    66
+       1   2   492           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   15    67
+       1   2   493                                                                                    00570014   15    68
+       1   2   494           If symbol("RC") = "VAR",                                                 00580014   15    69
+       1   2   495           Then Do                                                                  00590024   15    70
+   1   2   2   496              Say $ModN left("Return Code",pad,pc) RC                               00600024   15    71
+   1   1   2   497              End                                                                   00610016   15    72
+           2   498           End                                                                      00620014   15    73
+               499        End /* select */                                                            00630014   15    74
+               500                                                                                    00640007   15    75
+               501     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   15    76
+               502     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   15    77
+               503     Return 16                                                                      00670014   15    78
+               504                                                                                    00680014   15    79
+               505   /* End of  AO$ERROR                                                */            00690011   15    80
+               506                                                                                    00330001        318
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   12
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ARG                            BUILT-IN  101(f) 103(f) 104(f)
+ COMSDRCV                       EXT RTN   225(f) 400(f)
+ CONDITION                      BUILT-IN  440(f) 441(f) 442(f)
+ COPIES                         BUILT-IN   72(f)
+ DATE                           BUILT-IN  433(f)
+ DEFINELINKANDSTART             LABEL     195(c) 324(c) 412(d)
+ ERRORTEXT                      BUILT-IN  483(f)
+ GLBVGET                        EXT RTN   111(c) 257(c) 367(c)
+ HANDLEEXCEPTION                LABEL      34(S)  38(S)  42(S)  46(S) 178(S) 431(d)
+ LEFT                           BUILT-IN   61(f)  69(f)  70(f)  77(f)  97(f) 458(f) 459(f) 460(f) 461(f) 462(f) 463(f)
+                                          464(f) 465(f) 471(f) 472(f) 477(f) 482(f) 483(f) 488(f) 492(f) 496(f)
+ LENGTH                         BUILT-IN  398(f)
+ LNKCHECK                       EXT RTN   219(f) 222(f)
+ OVERLAY                        BUILT-IN   76(f)
+ POS                            BUILT-IN   75(f) 153(f) 452(f)
+ QUEUED                         BUILT-IN  166(f) 406(f)
+ REDIRECT                       EXT RTN   333(f)
+ SHARVGET                       EXT RTN    66(f)  67(f)
+ SOCKET                         SYSTM RTN 272(f) 296(f) 300(f) 304(f) 308(f)
+ SOURCELINE                     BUILT-IN   74(f) 151(f) 152(f) 444(f) 451(f)
+ SPACE                          BUILT-IN  104(f) 121(f) 261(f)
+ STRIP                          BUILT-IN   61(f)  97(f) 157(f) 336(f) 444(f)
+ SUBWORD                        BUILT-IN   76(f) 154(f) 453(f)
+ SYMBOL                         BUILT-IN   68(f) 494(f)
+ SYSVGET                        EXT RTN   110(c)
+ TIME                           BUILT-IN  433(f)
+ TRACE                          BUILT-IN   83(f) 434(f) 501(f)
+ TRANSLATE                      BUILT-IN   69(f)  70(f) 433(f)
+ VALUE                          BUILT-IN   69(f)
+ WORDPOS                        BUILT-IN  156(f) 160(f) 372(f)
+ ZINFO                          EXT RTN   406(c)
+ ZQUOTE                         EXT RTN   334(f) 347(f) 356(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   102    120    124    138    139    140    141    260    348    350    352   
+                                          354    439   
+ '00'X                          HEX STR   395   
+ ' '                            LIT STR    76     76   
+ '  '                           LIT STR   433   
+ ' &&CMD'''''')'                LIT STR   190   
+ ' *CMD'')'                     LIT STR   189   
+ ' ''''EXEC ON '                LIT STR   190   
+ ' is inactive !!!!!'           LIT STR   239   
+ ' LinkId('                     LIT STR   235   
+ '.'                            LIT STR   120    260    314    448   
+ '.TraceOpt'                    LIT STR    67     68     69   
+ '</help>'                      LIT STR   156   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   13
+ Item                           Attribute Line References
+  
+ '<help>'                       LIT STR   160   
+ '('                            LIT STR   315   
+ '++'                           LIT STR   234    239   
+ '++ '                          LIT STR   436   
+ '*'                            LIT STR   333   
+ '*)'                           LIT STR   172    245   
+ '*) DISABLE'                   LIT STR   214   
+ '*) ENABLE'                    LIT STR   210   
+ ')'                            LIT STR   174    175    188    201    202    206    221    246    247    349    351   
+                                          357    417    418    420    421   
+ ') '                           LIT STR   235   
+ ') PORT('                      LIT STR   418   
+ '), Client:'                   LIT STR   315   
+ ')'''                          LIT STR   379   
+ '-'                            LIT STR    72   
+ '---- Start of'                LIT STR    81   
+ '/*%Copyright'                 LIT STR    75    153    452   
+ ','                            LIT STR   483   
+ ','''                          LIT STR   355   
+ '?'                            LIT STR   148    360   
+ ':'                            LIT STR   436   
+ ':  Description '              LIT STR   292   
+ ':  Error Number'              LIT STR   289   
+ ':  Message Name'              LIT STR   290   
+ ':  Socket Type '              LIT STR   291   
+ ': Socket(Initialze) failed,'  LIT STR   288   
+ 'õ'                            LIT STR    61     97   
+ ''''                           LIT STR   356   
+ ''' REPLY(REPLY)'              LIT STR   363   
+ ''' RESP'                      LIT STR   334   
+ 'bad'                          LIT STR   369    377   
+ 'c'                            LIT STR   440   
+ 'd'                            LIT STR   441   
+ 'does not support activity'    LIT STR   251    392   
+ 'ok'                           LIT STR   361    373    375   
+ 's'                            LIT STR   442   
+ 't'                            LIT STR   444   
+ 'ACTION(''EX '                 LIT STR   190   
+ 'AFHOST'                       LIT STR    64   
+ 'AFRSEND'                      LIT STR   273   
+ 'AOCLNTID'                     LIT STR   257   
+ 'AOCONNM'                      LIT STR   111   
+ 'AOM.Exec.'                    LIT STR    67     68     69   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    66   
+ 'AOMATNUM'                     LIT STR   257   
+ 'AOP3783)'                     LIT STR   182   
+ 'AOSUBSYS'                     LIT STR   110   
+ 'AOSYSID'                      LIT STR   110   
+ 'AOTASK'                       LIT STR   110   
+ 'AOTEXT'                       LIT STR   111   
+ 'AOTRAP SUPPRESS'              LIT STR   184    191   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   14
+ Item                           Attribute Line References
+  
+ 'AOTTYPE'                      LIT STR   111   
+ 'BEAT'                         LIT STR   267   
+ 'Call REXX '                   LIT STR   218   
+ 'Check method'                 LIT STR   460   
+ 'CMD'                          LIT STR   117    188   
+ 'CMD('''                       LIT STR   189   
+ 'CMDRSP'                       LIT STR   332   
+ 'COM'                          LIT STR   255   
+ 'COMSDRCV RC='                 LIT STR   234   
+ 'COM1'                         LIT STR   124    125    222   
+ 'Description'                  LIT STR   492   
+ 'DATARPLY'                     LIT STR   400   
+ 'DESC('                        LIT STR   351   
+ 'DISABLE'                      LIT STR   213   
+ 'DOM &WTONR'                   LIT STR   369   
+ 'Error text'                   LIT STR   482   
+ 'Exception condition detected. LIT STR   460   
+ '                              
+ 'Exception state'              LIT STR   462   
+ 'Exception type'               LIT STR   461   
+ 'Exec'                         LIT STR   251    392   
+ 'ENABLE'                       LIT STR   186    193    209   
+ 'ERROR'                        LIT STR   468    502   
+ 'EXEC ON'                      LIT STR   217   
+ 'Failed cmd'                   LIT STR   471   
+ 'FAILURE'                      LIT STR   469   
+ 'FUNCTION'                     LIT STR   502   
+ 'GetDomainName'                LIT STR   304   
+ 'GetHostId'                    LIT STR   296   
+ 'GetHostName'                  LIT STR   300   
+ 'Halt reqst'                   LIT STR   477   
+ 'Help for REXX Exec'           LIT STR   167   
+ 'HALT'                         LIT STR   475   
+ 'HEARTBEAT'                    LIT STR   265   
+ 'HELP'                         LIT STR   149   
+ 'HOSTNAME('                    LIT STR   418   
+ 'Initialize'                   LIT STR   272   
+ 'Invocation Mode'              LIT STR   459   
+ 'L'                            LIT STR   433   
+ 'Line.'                        LIT STR   333   
+ 'Link started, Client:'        LIT STR   329   
+ 'LINK '                        LIT STR   239   
+ 'LINK DEFINE  LINKID('         LIT STR   417   
+ 'LINK DELETE  LINKID('         LIT STR   175    247   
+ 'LINK DISPLAY LINKID('         LIT STR   202    421   
+ 'LINK START   LINKID('         LIT STR   201    420   
+ 'LINK START LINKID('           LIT STR   221   
+ 'LINK STOP    LINKID('         LIT STR   174    206    246   
+ 'LOG'                          LIT STR   192   
+ 'Match:'                       LIT STR   315    329   
+ 'NOLOG'                        LIT STR   185   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   15
+ Item                           Attribute Line References
+  
+ 'NOVALUE'                      LIT STR   486   
+ 'O'                            LIT STR    71    434   
+ 'Off'                          LIT STR    65   
+ 'OPER '''                      LIT STR   334   
+ 'PING'                         LIT STR   270   
+ 'Reply from'                   LIT STR   314   
+ 'Response from REXX Exec'      LIT STR   406   
+ 'Return Code'                  LIT STR   472    496   
+ 'RC'                           LIT STR   494   
+ 'RECOVER'                      LIT STR   419   
+ 'REPLY'                        LIT STR   367   
+ 'REXX error'                   LIT STR   483   
+ 'ROUT('                        LIT STR   349   
+ 'S'                            LIT STR   433   
+ 'Sorry, no Help available !'   LIT STR   166   
+ 'Source'                       LIT STR   465   
+ 'Source line #'                LIT STR   464   
+ 'START'                        LIT STR   171   
+ 'START LINK'                   LIT STR   200    318   
+ 'STOP'                         LIT STR   244   
+ 'STOP LINK'                    LIT STR   205   
+ 'SYNTAX'                       LIT STR   480   
+ 'SYSTEM'                       LIT STR    66     67   
+ 'T'                            LIT STR   336   
+ 'Terminate'                    LIT STR   308   
+ 'Time of Error'                LIT STR   463   
+ 'Trailing'                     LIT STR   157   
+ 'TIMEOUT('                     LIT STR   353   
+ 'TOD'                          LIT STR   117   
+ 'TRAP ADD('                    LIT STR   182    188   
+ 'TRAP CHANGE('                 LIT STR   210    214   
+ 'TRAP DEL('                    LIT STR   172    245   
+ 'USRDATA'                      LIT STR   225   
+ 'Variable'                     LIT STR   488   
+ 'Version'                      LIT STR    75    153    452    458   
+ 'VAR'                          LIT STR    68    494   
+ 'WTO'                          LIT STR   113   
+ 'WTO ''Invalid Reply, expected LIT STR   378   
+  one of ('                     
+ 'WTO(''šAOP3783 * AOM$RS *HEAR LIT STR   183   
+ TBEAT*'')'                     
+ 'WTONO(WTONR)'                 LIT STR   380   
+ 'WTOR'                         LIT STR   340   
+ 'WTOR '''                      LIT STR   363   
+ 0                              NUMBER     75    150    153    156    160    166    224    226    227    228    266   
+                                          277    313    328    335    372    386    391    396    397    406    422   
+                                          452   
+ 1                              NUMBER     69     70     73    101    103    151    155    161    227    266    267   
+                                          313    314    328    329    335    386    387    391    392    397   
+ '10.207.46.233'                LIT STR   133   
+ 12                             NUMBER    240   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   16
+ Item                           Attribute Line References
+  
+ '1234.56.78'                   LIT STR   433   
+ '12345678'                     LIT STR   433   
+ 16                             NUMBER     76    447    503   
+ 1604                           NUMBER    134   
+ 2                              NUMBER     76    154    227    319    341   
+ 3                              NUMBER    453    453   
+ 4                              NUMBER     76    154    220    226    450   
+ 4096                           NUMBER    225   
+ 5                              NUMBER     73    450   
+ 67                             NUMBER     72     77   
+ 8                              NUMBER     61     97   
+ 'FF'X                          HEX STR   445   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  438(d) 441    471    477    482    488    492   
+ $LINE                          SIMP VAR   74(s)  75     76    451(s) 452    453   
+ $LOCATION                      SIMPV+++  438(d) 443    464   
+ $MODE                          SIMP VAR  435(s) 459    502   
+ $MODN                          SIMP VAR  435(s) 436(s) 436    458    459    460    461    462    463    464    465   
+                                          471    472    477    482    483    488    492    496   
+ $SOURCE                        SIMPV+++  438(d) 444    465   
+ $STATE                         SIMPV+++  442    462   
+ $TIME                          SIMP VAR  433(s) 463   
+ $TR                            SIMP VAR   69(s)  70(s)  71     83   
+ $TRACEOPT                      SIMPV+++  434    501    501   
+ $TYPE                          SIMPV+++  438(d) 440    461    468    469    475    480    486   
+ $VERSION                       SIMP VAR   72(s)  76(s)  76     77(s)  77     81    453(s) 458   
+ ACTIVITY                       SIMP VAR  121(s) 148    149    171    200    205    209    213    217    244    251   
+                                          261(s) 265    270    318    332    340    392   
+ AOCLNTID                       SIMPV+++  315    329   
+ AOMATNUM                       SIMPV+++  315    329   
+ AOSUBSYS                       SIMPV+++  189   
+ AOTTYPE                        SIMPV+++  113    117    117    255   
+ API_DATA                       SIMP VAR  275(s) 278    284    311(s)
+ API_RC                         SIMP VAR  274(s) 277    289    293    297(s) 301(s) 305(s) 310(s)
+ ARG                            SIMP VAR  102(s) 104(s) 104    107(s) 118    258   
+ ARG1                           SIMP VAR  118(s) 121    258(s) 261   
+ ARG2                           SIMP VAR  118(s) 120    120(s) 121    258(s) 260    260(s) 261   
+ ARG3                           SIMP VAR  118(s) 124    124    135(s) 138(s)
+ ARG4                           SIMP VAR  118(s) 218   
+ ASIDNAME                       SIMPV+++   57     93   
+ CLIENTID                       SIMPV+++  320   
+ CMD                            SIMPV+++   56     92   
+ COMREPLY                       SIMP VAR  396(s) 398(s) 398    400   
+ DATA                           SIMP VAR  218(s) 225    258(s) 319    334    341   
+ DD                             SIMPV+++   56     92   
+ DEFAULTREPLY                   SIMPV+++  345    354    356    374   
+ DESC                           SIMPV+++  343    350    351    351    365    382   
+ DESCRIPTION                    SIMPV+++  287    292   
+ DLM                            SIMP VAR  227(s) 227    229    319(s) 319    320    321    322    341(s) 341    342   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   17
+ Item                           Attribute Line References
+  
+                                          343    344    345    346    395(s) 396    396    398    398   
+ DOMAINNAME                     SIMPV+++  306    314   
+ DSN                            SIMPV+++   56     92   
+ ENV                            SIMPV+++   55     91   
+ EXEC                           SIMPV+++   55     58     65     67     68     69     70     81     91     94    167   
+                                          190    210    214    234    239    251    288    289    290    291    292   
+                                          392    406   
+ FF                             SIMP VAR  445(s)
+ GLOBALEXEC                     SIMPV+++   65     70   
+ HELPLINE                       SIMP VAR  150(s) 155    161(s)
+ HOST                           SIMPV+++  298    315   
+ HOSTCMD                        SIMPV+++   56     64     92   
+ HOSTNAME                       SIMPV+++  302    314   
+ I                              SIMP VAR   73(s)  74    103(s) 104    151(s) 152    450(s) 451   
+ IPADDRESS                      SIMP VAR  133    140    196    321    325    414(s) 418   
+ IPPORT                         SIMP VAR  134    141    197    322    326    414(s) 418   
+ L                              SIMP VAR  335(s) 336    336    397(s) 398    398   
+ LINE                           SIMP VAR  152(s) 153    154    156    157    160    229(s) 230   
+ LINES                          SIMP VAR  227(s) 229    229(s)
+ LINKID                         SIMP VAR  125    135    139    174    175    188    189    190    195    201    202   
+                                          206    219    221    225    235    239    246    247    319    324    414(s)
+                                          417    420    421   
+ MAXDESC                        SIMPV+++  280   
+ MODE                           SIMPV+++   55     91   
+ NAME                           SIMPV+++  285    290   
+ PAD                            SIMP VAR  447(s) 458    459    460    461    462    463    464    465    471    472   
+                                          477    482    483    488    492    496   
+ PC                             SIMP VAR  448(s) 458    459    460    461    462    463    464    465    471    472   
+                                          477    482    483    488    492    496   
+ RC                             SIMP VAR   66(s)  67(s)  83(s) 219(s) 220    222(s) 224    225(s) 226    226    234   
+                                          333(s) 400(s) 472    483    483    496   
+ REPLY                          SIMP VAR  362(d) 368(s) 372    374    387   
+ RESOURCE                       SIMPV+++   58     61     94     97   
+ ROUT                           SIMPV+++  342    348    349    349    364    381   
+ SERVICE                        SIMPV+++  281   
+ SIGL                           SIMP VAR  443    444   
+ SOCKET                         SIMPV+++  286    291   
+ STATUS                         SIMPV+++  360    361    369    373    375    377   
+ SUBTASKID                      SIMPV+++  279    309   
+ TEXT                           SIMPV+++  341    347    347    363   
+ TIMEOUT                        SIMPV+++  344    352    353    353    355    355    357    357    366   
+ TOKEN                          SIMPV+++   57     93   
+ TRACEOPT                       SIMPV+++   65     70   
+ TRAPID                         SIMPV+++   61     97    172    182    188    245   
+ VALIDREPLIES                   SIMPV+++  346    372    379   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      439(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  441(s) 471    477    482    488    492   
+   $CONDITION.$LOCATION         COMP VAR  443(s) 464   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   18
+ Item                           Attribute Line References
+  
+   $CONDITION.$SOURCE           COMP VAR  444(s) 465   
+   $CONDITION.$STATE            COMP VAR  442(s) 462   
+   $CONDITION.$TYPE             COMP VAR  440(s) 461    468    469    475    480    486   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  434(s) 501(s) 501   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   65(s)  70   
+ AOMRS.                         STEM     
+   AOMRS.CLIENTID               COMP VAR  320(s)
+   AOMRS.IPADDRESS              COMP VAR  321(s) 325   
+   AOMRS.IPPORT                 COMP VAR  322(s) 326   
+   AOMRS.LINKID                 COMP VAR  319(s) 324   
+ COM.                           STEM     
+   COM.IPADDRESS                COMP VAR  133(s) 140(s) 196   
+   COM.IPPORT                   COMP VAR  134(s) 141(s) 197   
+   COM.LINKID                   COMP VAR  125(s) 135    139(s) 174    175    188    189    190    195    201    202   
+                                          206    219    221    225    235    239    246    247   
+ COMDATA.                       STEM     
+   COMDATA.1                    COMP VAR  227   
+ ERROR.                         STEM     
+   ERROR.DESCRIPTION            COMP VAR  287(s) 292   
+   ERROR.NAME                   COMP VAR  285(s) 290   
+   ERROR.SOCKET                 COMP VAR  286(s) 291   
+ LINE.                          STEM     
+   LINE.L                       COMP VAR  336(s) 336    398    398   
+   LINE.0                       COMP VAR  266(s) 313(s) 328(s) 335    386(s) 391(s) 396    397   
+   LINE.1                       COMP VAR  267(s) 314(s) 329(s) 387(s) 392(s)
+ LINES.                         STEM     
+   LINES.0                      COMP VAR  227(s) 228   
+ SOCKET.                        STEM     
+   SOCKET.DOMAINNAME            COMP VAR  306(s) 314   
+   SOCKET.HOST                  COMP VAR  298(s) 315   
+   SOCKET.HOSTNAME              COMP VAR  302(s) 314   
+   SOCKET.MAXDESC               COMP VAR  280(s)
+   SOCKET.SERVICE               COMP VAR  281(s)
+   SOCKET.SUBTASKID             COMP VAR  279(s) 309   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   57(s)  93(s)
+   SRC.CMD                      COMP VAR   56(s)  92(s)
+   SRC.DD                       COMP VAR   56(s)  92(s)
+   SRC.DSN                      COMP VAR   56(s)  92(s)
+   SRC.ENV                      COMP VAR   55(s)  91(s)
+   SRC.EXEC                     COMP VAR   55(s)  58     67     68     69     81     91(s)  94    167    190    210   
+                                          214    234    239    251    288    289    290    291    292    392    406   
+   SRC.HOSTCMD                  COMP VAR   56(s)  64     92(s)
+   SRC.MODE                     COMP VAR   55(s)  91(s)
+   SRC.RESOURCE                 COMP VAR   58(s)  61     94(s)  97   
+   SRC.TOKEN                    COMP VAR   57(s)  93(s)
+   SRC.TRAPID                   COMP VAR   61(s)  97(s) 172    182    188    245   
+ WTOR.                          STEM     
+   WTOR.DEFAULTREPLY            COMP VAR  345(s) 354    356    374   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   19
+ Item                           Attribute Line References
+  
+   WTOR.DESC                    COMP VAR  343(s) 350    351(s) 351    365    382   
+   WTOR.ROUT                    COMP VAR  342(s) 348    349(s) 349    364    381   
+   WTOR.STATUS                  COMP VAR  360(s) 361    369    373(s) 375(s) 377(s)
+   WTOR.TEXT                    COMP VAR  341(s) 347(s) 347    363   
+   WTOR.TIMEOUT                 COMP VAR  344(s) 352    353(s) 353    355(s) 355    357(s) 357    366   
+   WTOR.VALIDREPLIES            COMP VAR  346(s) 372    379   
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   172            "TRAP DEL("Src.TrapId"*)"                                               00042838         72
+   1   2   2   174            "LINK STOP    LINKID("COM.LinkId")"                                     00043038         74
+   1   2   2   175            "LINK DELETE  LINKID("COM.LinkId")"                                     00043138         75
+   1   2   2   182            "TRAP ADD("Src.Trapid"AOP3783)",                                        00043538         79
+   1   2   2   183             "WTO('šAOP3783 * AOM$RS *HEARTBEAT*')",                                00043638         80
+   1   2   2   184             "AOTRAP SUPPRESS",                                                     00043738         81
+   1   2   2   185             "NOLOG",                                                               00043838         82
+   1   2   2   186             "ENABLE"                                                               00043938         83
+   1   2   2   188            "TRAP ADD("Src.Trapid"CMD"COM.LinkId")",                                00044138         85
+   1   2   2   189             "CMD('"AOSUBSYS COM.LinkId" *CMD')",                                   00044238         86
+   1   2   2   190             "ACTION('EX "Src.Exec" ''EXEC ON "COM.LinkId" &&CMD''')",              00044338         87
+   1   2   2   191             "AOTRAP SUPPRESS",                                                     00044438         88
+   1   2   2   192             "LOG",                                                                 00044538         89
+   1   2   2   193             "ENABLE"                                                               00044638         90
+   1   2   2   201            "LINK START   LINKID("COM.LinkId")"                                     00096711         98
+   1   2   2   202            "LINK DISPLAY LINKID("COM.LinkId")"                                     00096811         99
+   1   2   2   206            "LINK STOP    LINKID("COM.LinkId")"                                     00097311        103
+   1   2   2   210            "TRAP CHANGE("Src.Exec"*) ENABLE"                                       00098001        107
+   1   2   2   214            "TRAP CHANGE("Src.Exec"*) DISABLE"                                      00120001        111
+   2   3   2   221               "LINK START LINKID("COM.Linkid")"                                    00241318        118
+   1   2   2   245            "TRAP DEL("Src.TrapId"*)"                                               00243825        142
+   1   2   2   246             "LINK STOP    LINKID("COM.LinkId")"                                    00243925        143
+   1   2   2   247             "LINK DELETE  LINKID("COM.LinkId")"                                    00244025        144
+   1   2   2   334            "OPER '"ZQUOTE(Data)"' RESP"                                            00254740        231
+   1   3   2   363               "WTOR '"WTOR.Text"' REPLY(REPLY)",                                   00258808        260
+   1   3   2   364                   WTOR.Rout,                                                       00258908        261
+   1   3   2   365                   WTOR.Desc,                                                       00259008        262
+   1   3   2   366                   WTOR.Timeout                                                     00259108        263
+   1   3   2   369               if WTOR.Status = 'bad' then "DOM &WTONR"                             00259408        266
+   1   3   4   378                  "WTO 'Invalid Reply, expected one of (" !! ,                      00260908        275
+   1   3   4   379                     WTOR.ValidReplies")'",                                         00261008        276
+   1   3   4   380                     "WTONO(WTONR)",                                                00261108        277
+   1   3   4   381                     WTOR.Rout,                                                     00261208        278
+   1   3   4   382                     WTOR.DESC                                                      00261308        279
+               417      "LINK DEFINE  LINKID("LinkId")",                                              00322011        309
+               418                   "HOSTNAME("IPaddress") PORT("IPport")",                          00323036        310
+               419                   "RECOVER"                                                        00323124        311
+               420      "LINK START   LINKID("LinkId")"                                               00324024        312
+               421      "LINK DISPLAY LINKID("LinkId")"                                               00325011        313
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   20
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        66      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        67      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+               110   Call SYSVGET 'AOSYSID', 'AOTASK', 'AOSUBSYS'                                     00035001         34
+                          !
+               111   Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOCONNM'                                      00035101         35
+                          !
+   1   2   2   172            "TRAP DEL("Src.TrapId"*)"                                               00042838         72
+                              !
+   1   2   2   174            "LINK STOP    LINKID("COM.LinkId")"                                     00043038         74
+                              !
+   1   2   2   175            "LINK DELETE  LINKID("COM.LinkId")"                                     00043138         75
+                              !
+   1   2   2   182            "TRAP ADD("Src.Trapid"AOP3783)",                                        00043538         79
+                              !
+   1   2   2   188            "TRAP ADD("Src.Trapid"CMD"COM.LinkId")",                                00044138         85
+                              !
+   1   2   2   195            Call DefineLinkAndStart COM.LinkId,,                                    00044838         92
+                                   !
+   1   2   2   201            "LINK START   LINKID("COM.LinkId")"                                     00096711         98
+                              !
+   1   2   2   202            "LINK DISPLAY LINKID("COM.LinkId")"                                     00096811         99
+                              !
+   1   2   2   206            "LINK STOP    LINKID("COM.LinkId")"                                     00097311        103
+                              !
+   1   2   2   210            "TRAP CHANGE("Src.Exec"*) ENABLE"                                       00098001        107
+                              !
+   1   2   2   214            "TRAP CHANGE("Src.Exec"*) DISABLE"                                      00120001        111
+                              !
+   1   2   2   219            RC = LNKCHECK(COM.Linkid)                                               00241118        116
+                                   !
+   2   3   2   221               "LINK START LINKID("COM.Linkid")"                                    00241318        118
+                                 !
+   2   3   2   222               RC = LNKCHECK('COM1')                                                00241418        119
+                                      !
+   2   3   2   225               RC = COMSDRCV(COM.Linkid, Data, 'USRDATA',4096)                      00241718        122
+                                      !
+   1   2   2   245            "TRAP DEL("Src.TrapId"*)"                                               00243825        142
+                              !
+   1   2   2   246             "LINK STOP    LINKID("COM.LinkId")"                                    00243925        143
+                               !
+   1   2   2   247             "LINK DELETE  LINKID("COM.LinkId")"                                    00244025        144
+                               !
+   1   1       257      Call GLBVGET 'AOCLNTID', 'AOMATNUM'                                           00245505        154
+                             !
+   1   2   2   272            parse value Socket('Initialize',,                                       00247106        169
+                                          !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   21
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   296            parse value Socket('GetHostId'),                                        00249505        193
+                                          !
+   1   2   2   300            parse value Socket('GetHostName'),                                      00249905        197
+                                          !
+   1   2   2   304            parse value Socket('GetDomainName'),                                    00250305        201
+                                          !
+   1   2   2   308            parse value Socket('Terminate',,                                        00250706        205
+                                          !
+   1   2   2   324            Call DefineLinkAndStart AOMRS.LinkId,,                                  00252611        221
+                                   !
+   1   2   2   333            RC = REDIRECT("Line.", "*")                                             00254616        230
+                                   !
+   1   2   2   334            "OPER '"ZQUOTE(Data)"' RESP"                                            00254740        231
+                              !
+                                      !
+   1   2   2   347            WTOR.Text = ZQUOTE(WTOR.Text)                                           00257008        244
+                                          !
+   3   3   2   356                     ZQUOTE(WTOR.DefaultReply)"'"                                   00258008        253
+                                       !
+   1   3   2   363               "WTOR '"WTOR.Text"' REPLY(REPLY)",                                   00258808        260
+                                 !
+   1   3   2   367               Call GLBVGET 'REPLY'                                                 00259209        264
+                                      !
+   1   3   2   369               if WTOR.Status = 'bad' then "DOM &WTONR"                             00259408        266
+                                                             !
+   1   3   4   378                  "WTO 'Invalid Reply, expected one of (" !! ,                      00260908        275
+                                    !
+   1   1       400      RC = COMSDRCV(, COMReply, 'DATARPLY')                                         00264516        297
+                             !
+               406   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   14     3
+                                               !
+               412   DefineLinkAndStart: procedure                                                    00280011        304
+                     !
+               417      "LINK DEFINE  LINKID("LinkId")",                                              00322011        309
+                        !
+               420      "LINK START   LINKID("LinkId")"                                               00324024        312
+                        !
+               421      "LINK DISPLAY LINKID("LinkId")"                                               00325011        313
+                        !
+               431   HandleException:                                                                 00060007   15     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(AOM$RS)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 15:57:37       Date: 2009-04-17                    Page:   22
+                                                                                                                         
+  
+ REXX Lines  506
+  
+ Size of compiled program in bytes  43504
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$HELP)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      13  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      14  AOM.LIB.EXEC(AO$INFO)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      15  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  15:57:38

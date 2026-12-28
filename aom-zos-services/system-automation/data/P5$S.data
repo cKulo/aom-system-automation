@@ -1,0 +1,51 @@
+*
+* This Member starts ALPS Online with all files enabled
+*
+APPLID P5
+IF LASTCC = 4 THEN DO
+   WTOR 'PCICS5 will be started now, +
+         Enter YES or NO  (YES after 60 secs)' +
+         TIMEOUT(60 YES) VALID(YES NO)
+   IF REPLY = YES THEN DO
+      WTO 'Starting now PCICS5 .......'
+      RSM 'RCF START PCICS5' TIMEOUT(300) PROMPT(0)
+      IF LASTCC = 0 THEN DO
+         APPLID P5
+         IF LASTCC = 0 THEN DO
+            DOM
+            WTO 'PCICS5 is started ......'
+            EXCI 'CEMT SET FILE(*) OPE ENA'
+            EXCI 'CEMT SET TERM(*) INS CRE' OPTIONS(NOLIST)
+            EXCI 'CEMT SET CONN(*) INS'
+            RESETRC
+            END
+         END
+      ELSE DO
+         WTO 'PCICS5 failed to start'
+         SMS ONCALL-MVS 'PCICS5 failed to start'
+         Mail
+           From: AOMB@aua.com
+           To: sm7.incidents@austrian.com
+           cc: christian.kulovits@aua.com
+           bcc: christian.kulovits@aua.com
+           Subject: PCICS5 failed to start
+           Urgency: 1
+           Affected CI: ONCALL-AV
+           MatchNumber:&AOMATNUM  JobName &JOBNAME
+           The START for Resource PCICS5 has either timed out or ended
+           unsuccessfully.
+           .
+         SET MAXCC = 8
+         EXIT
+         END
+      END
+   ELSE DO
+      WTO 'PCICS5 was not started on operators request'
+      SET MAXCC = 8
+      END
+   END
+ELSE DO
+   WTO 'PCICS5 is already started'
+   RESETRC
+   END
+DOM DELAY(60)

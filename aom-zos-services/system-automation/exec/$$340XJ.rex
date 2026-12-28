@@ -1,0 +1,39 @@
+*********************************************************************   00010000
+***        A F / O P E R A T E R   F O R  M V S   3 4 0           ***   00020001
+*********************************************************************   00030000
+ABENDLIM(WTO(30),CMD(5)), CMD AND WTO ABEND LIMITS                      00040000
+ARM(LISTEN,ENABLED(ELEMENT(SAOM&S.),READY)),                            00040107
+*CACHE(STRNAME(SAOM_RSV_POOL),MAXSIZE(8)),                              00041016
+CID(0),                   CONSOLE ID.  ( MASTER CONSOLE # )             00042000
+CKPT,                     CHECKPOINT OPTION                             00043000
+CMD('EX AOM$SYSX'),       INITIALIZATION REXX EXEC RAN (FIRST EXEC)     00044000
+CONSOLE(TYPE(EMCS),LIMIT(60),PREFIX(AOM&S.),KEY(AOM&S.)),               00044117
+CPULIM(800),              MAXIMUM CPU PER MATCH                         00045000
+*DISKMLOG,                 DASD MESSAGE LOG PROCESSING OPTION           00046000
+HOSTNAME($$HOSTS),        NAME OF THE TRUSTED HOSTNAMES MEMBER          00047000
+JESTBL(KOGJ3&OSVER.&OSREL.), JES OFFSET TABLE NAME                      00047311
+*LINKDEFS($$LINKS),        NAME OF THE LINK DEFINITIONS MEMBER          00048014
+LINKID(&SYSNAME.),        MSMF LINKID                                   00048100
+LOGONTLM(5),              VTM LOGON TIME OUT LIMIT                      00049000
+MAXJOBS(0),               MAXJOBS (MAXIMUM NUMBER OF JOBS)              00050000
+MAXMAT(5000),             MAXIMUM CONCURRENTLY MATCHES IN THE QUEUE     00060000
+MAXRUN(500),              MAXIMUM NUMBER OF CONCURRENT RUNNING MATCHES  00070000
+MAXTRP(4000),             MAXIMUM NUMBER OF ENABLED TRAPS.              00080000
+MLWTO(FIRST,BUFNUM(50),MAXTVAL(30)),    MLWTO OPTIONS                   00090000
+MPFOPTS(NONE),            MPFOPTS:  SUPP,AUTO OR NONE                   00100000
+MSGDFLT(ROUT(2,11),DESC(5),TPUT),       MESSAGE DEFAULTS                00110000
+MSMF_INTEGRITY_LEVEL(CONFIRM),           MSMF MESSAGE CONFIRMATION      00120000
+MSMF_INTEGRITY_SCOPE(ALL),                                              00130000
+MSGLIM(1000),             MAXIMUM MESSAGES OUTPUT PER MATCH.            00140000
+OPERRESP(MAXTVAL(20)),    DEFAULT TIMEOUT FOR MLWTOS WITH NO END MARKER 00150000
+OSYSNAME(Y),              TRAP ON ORIGIN SYSTEM NAME(I.E. SENDING SYSTE 00160005
+POVITRGC(™),              POVI TRIGGER DEFAULT                          00170000
+REXXARGS(AF),             REXX AF OR TSO                                00180000
+REXXOUT(NOWTO),           REXXOUT WTO OR NOWTO                          00190000
+RELOAD(ALL,NOLIST),       RELOAD OPTION                                 00200000
+RO(0),                    RELATIVE ORDER NUMBER                         00210000
+SUBSYS(AOM),              SUBSYSTEM IDENTIFIER                          00230000
+TODISYNC(N),              TOD SYNC AT START-UP                          00240000
+TRAPDFLT(LOG,ENABLE,NORETAIN),   TRAP DEFAULTS                          00250000
+TRAPRESP(Y),              TRAP ON MESSAGES GENERATED FROM OPER RESP     00260000
+UNDFTEXT(CMD)             HOW TO PROCESS UNDEFINED TEXT                 00270018

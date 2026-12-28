@@ -1,0 +1,393 @@
+/* Rexx */
+/*%Copyright Copyright (c) 2003.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.05  2005.09.13   14:38:50.639795 */
+/*
+<help>
+
+   Provides automation options for DFHSM.
+
+   Available activities
+      START
+      STOP
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT', 'AOTRAP',,
+             'AOJNAME', 'AOASID'
+
+
+If AOTTYPE = 'WTO' Then Do
+   /* Wait max 30 seconds for exclusive REXX Exec enqueue */
+   enqrc = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT', 30)
+
+   If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .
+                         Else Parse Var AOTEXT msgid .
+
+   Select
+      When msgid = 'ARC0026E'  Then Call ARC0026E
+      When msgid = 'ARC0909E'  Then Call ARC0909E
+      Otherwise
+      mlwto = GLBVGET('AOTXT#')
+      If mlwto = 1 Then Do i = 1 to AOTXT#
+         ret = GLBVGET('AOTXT'i)
+         Say '>>'value('AOTXT'i)'<<' i
+         End
+      Else Say '>>'AOTEXT'<<'
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+         "TRAP ADD("Src.TrapId"ARC)",
+          "WTO('ARC*')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+*/
+
+/*
+   ARC0026E JOURNALING DISABLED DUE TO errortext. MIGRATION, BACKUP,
+            DUMP, TAPECOPY, TAPEREPL, RECYCLE, ARECOVER, AUDIT,
+            AND EXPIREBV HELD
+*/
+         "TRAP ADD("Src.TrapId"ARC0026E)",
+          "WTO('ARC0026E *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+
+/*
+   ARC0909E (MCDS CONTROL | BCDS CONTROL | OCDS CONTROL | JOURNAL)
+            DATA SET IS ABOUT percent% FULL
+*/
+         "TRAP ADD("Src.TrapId"ARC0909E)",
+          "WTO('ARC0909E *')",
+          "JOBNAME(DFHSM*)",
+          "JOBTYPE(STC)",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+      Queue "Exec" Src.Exec "does not support activity" activity
+      End
+   End
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+ARC0026E:
+
+/*
+   ARC0026E JOURNALING DISABLED DUE TO errortext. MIGRATION, BACKUP,
+            DUMP, TAPECOPY, TAPEREPL, RECYCLE, ARECOVER, AUDIT,
+            AND EXPIREBV HELD
+*/
+
+   RC = aom$sms('ONCALL-MVS' AOTEXT)
+   Return
+
+ARC0909E:
+
+/*
+   ARC0909E (MCDS CONTROL | BCDS CONTROL | OCDS CONTROL | JOURNAL)
+            DATA SET IS ABOUT percent% FULL
+*/
+
+   enqRC = enqueue('AFOPER', AOTRAP, 'STEP', 'EXCL', 'USE')
+   If enqRC > 0 Then Do
+      Say '++' Src.Exec':' AOTRAP 'enqueue failed, RC='enqRC
+      Return
+      End
+
+   Parse Var AOTEXT . 'ARC0909E' dstype 'DATA SET' . percent '%' .
+   dstype = word(dstype,1)
+
+   Select
+      When dstype = 'MCDS' Then Nop
+      When dstype = 'BCDS' Then Nop
+      When dstype = 'OCDS' Then Nop
+      When dstype = 'JOURNAL' Then Do
+/*
+   ARC0909E JOURNAL DATA SET IS ABOUT 080% FULL
+
+   ARC0740I CDS BACKUP STARTING AT 17:04:24 ON
+   ARC0740I (CONT.) 2005/09/07, SYSTEM IPO2, TO DASD IN
+   ARC0740I (CONT.) PARALLEL MODE, DATAMOVER=HSM
+
+   ARC0742I BACKUP FOR MCDS STARTING AT 17:05:28 ON
+   ARC0742I (CONT.) 2005/09/07, BACKUP COPY TECHNIQUE
+   ARC0742I (CONT.) IS UNDEFINED
+   ARC0742I BACKUP FOR BCDS STARTING AT 17:05:28 ON
+   ARC0742I (CONT.) 2005/09/07, BACKUP COPY TECHNIQUE
+   ARC0742I (CONT.) IS UNDEFINED
+   ARC0742I BACKUP FOR OCDS STARTING AT 17:05:28 ON
+   ARC0742I (CONT.) 2005/09/07, BACKUP COPY TECHNIQUE
+   ARC0742I (CONT.) IS UNDEFINED
+   ARC0750I BACKUP FOR JRNL STARTING AT 17:05:29, ON
+   ARC0750I (CONT.) 2005/09/07
+
+   ARC0743I JRNL SUCCESSFULLY BACKED UP TO
+   ARC0743I (CONT.) HSM.JRNL.BACKUP.V0004728, ON
+   ARC0743I (CONT.) VOLUME(S) WORK09, TIME=17:05:49,
+   ARC0743I (CONT.) DATE=2005/09/07
+   ARC0743I OCDS SUCCESSFULLY BACKED UP TO
+   ARC0743I (CONT.) HSM.OCDS.BACKUP.V0004728, ON
+   ARC0743I (CONT.) VOLUME(S) WORK09, TIME=17:05:50,
+   ARC0743I (CONT.) DATE=2005/09/07
+   ARC0743I MCDS SUCCESSFULLY BACKED UP TO
+   ARC0743I (CONT.) HSM.MCDS.BACKUP.V0004728, ON
+   ARC0743I (CONT.) VOLUME(S) WORK09, TIME=17:05:54,
+   ARC0743I (CONT.) DATE=2005/09/07
+   ARC0743I BCDS SUCCESSFULLY BACKED UP TO
+   ARC0743I (CONT.) HSM.BCDS.BACKUP.V0004728, ON
+   ARC0743I (CONT.) VOLUME(S) WORK09, TIME=17:06:24,
+   ARC0743I (CONT.) DATE=2005/09/07
+
+   ARC0581I INTERVAL MIGRATION ENDED SUCCESSFULLY AT
+   ARC0581I (CONT.) 17:06:32 ON 2005/09/07
+
+   ARC0748I LAST SUCCESSFUL CDS BACKUP-SET QUALIFIER IS
+   ARC0748I (CONT.) V0004738
+
+   ARC0741I CDS BACKUP ENDING AT 17:06:37 ON 2005/09/07,
+   ARC0741I (CONT.)  STATUS=SUCCESSFUL
+*/
+         "WAIT WTO('ARC0740I *')",
+              "AFTER('OPER ''F "jobstep(AOJNAME)",BACKVOL CDS''')",
+              "SYSID(&AOSYSID)",
+              "ASID(&AOASID)",
+              "SECONDS(60)"
+
+         RC = GLBVGET('AOCASE')
+
+         Select
+            When AOCASE = 1 Then Do
+               End
+            When AOCASE = 11 Then Do   /* time out */
+               End
+            Otherwise
+            End
+
+         End
+      Otherwise
+      End
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

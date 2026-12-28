@@ -1,0 +1,858 @@
+/* Rexx */
+
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+
+Parse Arg Socket.HostName Socket.Port
+
+Address SYSCALL
+
+
+Glb.$LinkId = "AOI2AOM"
+Glb.$ClientId = sysvar("SYSUID")
+
+
+  Call Init
+  Call Connect
+
+  Call SendId
+  Call ReceiveId
+
+  Call DisplayMenu
+
+  Call SendRequest "DISCONNECT"
+  Call Disconnect
+  Call Terminate
+
+Return
+
+
+DisplayMenu:
+
+   CUR = "ZCMD"
+   CSRROW = 0
+   Call CreateTable
+
+/* Address ISPEXEC "CONTROL DISPLAY SAVE"*/
+   Address ISPEXEC "CONTROL ERRORS Return"
+   DRC = 0
+   Do Until DRC > 0
+      Address ISPEXEC "DISPLAY PANEL(AOINSRV)"
+      DRC = RC
+      IF DRC = 0 Then Do
+         Select
+            When ZSEL = 'SERVICE' Then Call DisplayService
+            When ZSEL = 'GROUP'   Then Call DisplayGroup
+            When ZSEL = 'USER'    Then Call DisplayUser
+            When ZSEL = 'END'     Then DRC = 8
+            End
+         End
+      End
+   Call DropTable
+/* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/
+   Return
+
+
+DisplayService:
+
+/*Trace 'I'*/
+   TDTOP = 0
+   CUR = "ZCMD"
+   CSRROW = 0
+   Call AddService
+
+/* Address ISPEXEC "CONTROL DISPLAY SAVE"*/
+
+   TDRC = 0
+   Do Until TDRC >= 8
+/*    Address ISPEXEC "CONTROL ERRORS Return"*/
+      TBPANEL = ''
+      If TDRC < 4 Then Do
+         Address ISPEXEC "TBTOP SERVICE"
+         Address ISPEXEC "TBSKIP SERVICE NUMBER("TDTOP")"
+         TBPANEL = "PANEL(AOINS)"
+         End
+      Address ISPEXEC "TBDISPL SERVICE" TBPANEL,
+                              "CURSOR("CUR")" ,
+                              "CSRROW("CSRROW")" ,
+                              "ROWID(CSRROW)" ,
+                              "AUTOSEL(NO)"
+      TDRC = RC
+      Address ISPEXEC "CONTROL ERRORS CANCEL"
+
+      If TDRC > 8 Then Do
+         Say "ISPEXEC TBDISPL failed, RC="TDRC
+         Leave
+         End
+
+      TDTOP = ZTDTOP
+      TDSELS = ZTDSELS
+
+      Parse Var ZCMD PCMD .
+      Select
+         When PCMD = '' Then Nop
+         When PCMD = 'ADD' Then Call AddVar
+         When PCMD = 'REFRESH' Then Do
+            Call AddService
+            ZCMD =
+            TDRC = 2
+            End
+         Otherwise
+         ZERRHM = "AOIH"
+         ZERRALRM = "YES"
+         ZERRSM = "Invalid command"
+         ZERRLM = PCMD "is not a valid primary command"
+         CUR = "ZCMD"
+         Address ISPEXEC "SETMSG MSG(AOI000)"
+         TDRC = 2
+         End
+
+      If TDRC = 4 ! TDSELS > 0 Then Do
+         CUR = "LCMD"
+         If LCMD = "=" Then LCMD = OCMD
+                       Else OCMD = LCMD
+         Select
+            When LCMD = "/" Then Call PromptService
+            When LCMD = "A" Then Call AddService
+            When LCMD = "D" Then Call DeleteService
+            When LCMD = "E" Then Call EditService
+            Otherwise
+            End
+         End
+      End
+
+/* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/
+   Return
+
+
+PromptService:
+   TDRC = 0
+   SNAME =
+   SDESC =
+   STEL =
+   SAREA =
+   LCMD =
+   Address ISPEXEC "ADDPOP"
+   Address ISPEXEC "DISPLAY PANEL(AOINSP)"
+   If RC = 0 Then Do
+      Address ISPEXEC "TBADD SERVICE"
+      End
+
+   Address ISPEXEC "REMPOP"
+   Return
+
+
+AddService:
+   TDRC = 0
+   SNAME =
+   SDESC =
+   STEL =
+   SAREA =
+   LCMD =
+   Address ISPEXEC "ADDPOP"
+   Address ISPEXEC "DISPLAY PANEL(AOINSE)"
+   If RC = 0 Then Do
+      Address ISPEXEC "TBADD SERVICE"
+      End
+
+   Address ISPEXEC "REMPOP"
+   Return
+
+DeleteService:
+   TDRC = 0
+   Address ISPEXEC "ADDPOP"
+   Address ISPEXEC "DISPLAY PANEL(AOINSD)"
+   If RC = 0 Then Do
+      Address ISPEXEC "TBDELETE SERVICE"
+      End
+   Address ISPEXEC "REMPOP"
+   Return
+
+EditService:
+   TDRC = 0
+   Address ISPEXEC "ADDPOP"
+   Address ISPEXEC "DISPLAY PANEL(AOINSE)"
+   If RC = 0 Then Do
+      LCMD =
+      Address ISPEXEC "TBMOD SERVICE"
+      End
+   Address ISPEXEC "REMPOP"
+   Return
+
+
+CreateTable:
+
+   Address ISPEXEC "TBCREATE SERVICE NOWRITE REPLACE",
+                      "KEYS(SNAME)",
+                      "NAMES(LCMD, CMD, SDESC, STEL, SAREA)"
+   Address ISPEXEC "TBSORT   SERVICE FIELDS(SNAME)"
+
+   Address ISPEXEC "TBCREATE GROUP NOWRITE REPLACE",
+                      "KEYS(GNAME)",
+                      "NAMES(LCMD, CMD, GDESC, GUIDS, GVALIDS)"
+   Address ISPEXEC "TBSORT   GROUP FIELDS(GNAME)"
+
+   Address ISPEXEC "TBCREATE USER NOWRITE REPLACE",
+                      "KEYS(UID)",
+                      "NAMES(LCMD, CMD, UNAME, UDESC, UNNAME,",
+                                       "UEMAIL, UVOICE, UFAX,",
+                                       "UMDEVS)"
+   Address ISPEXEC "TBSORT   USER FIELDS(UID)"
+
+   Address ISPEXEC "TBCREATE MDEVS NOWRITE REPLACE",
+                      "KEYS(MUID, MID)",
+                      "NAMES(LCMD, CMD, MPROV, MVOICE1, MVOICE2,",
+                                       "MVOICEBX, MFAX, MDATA)"
+   Address ISPEXEC "TBSORT   MDEVS FIELDS(MUID,C,A,MID)"
+   Return
+
+
+DropTable:
+
+   Address ISPEXEC "TBEND SERVICE"
+   Address ISPEXEC "TBEND GROUP"
+   Address ISPEXEC "TBEND USER"
+   Address ISPEXEC "TBEND MDEVS"
+   Return
+
+
+LoadVars:
+
+   Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data
+   Parse Var Data dlm 2 Lines (dlm) Data
+
+   Do While length(Data) > 0
+      Parse Var Data lLine (dlm) KEY LINE  (dlm) Data
+      LCMD = ''
+      CMD = ''
+      Address ISPEXEC "TBADD TEMP ORDER"
+      End
+
+   Return
+
+
+AddService:
+
+   Mask = "AOM.SMS.SERVICE."
+   Pool = "SYSPLEX"
+   Call DefineVars Mask, Pool
+
+   Do i = 1 To AOM.SMS.Service.0
+      SNAME = AOM.SMS.Service.i.Name
+      SDESC = AOM.SMS.Service.i.Description
+      STEL  = AOM.SMS.Service.i.ServiceNumber
+      SAREA = ''
+      Do a = 1 To AOM.SMS.Service.i.AreaCode.0
+         SAREA = SAREA AOM.SMS.Service.i.AreaCode.a
+         End
+      SAREA = space(SAREA)
+      Address ISPEXEC "TBADD SERVICE ORDER"
+      End
+
+
+   Return
+
+
+DefineVars:
+
+trace = trace('o')
+   Parse arg Mask, Pool
+
+   Call SendRequest "SHARVLST . RSVS("Mask") POOL("Pool")"
+   Call ReceiveData
+
+   Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data
+   Parse Var Data dlm 2 Lines (dlm) Data
+
+   Do While length(Data) > 0
+      Parse Var Data lLine (dlm) VarName VarValue (dlm) Data
+      void = value(VarName, VarValue)
+      End
+
+trace = trace(trace)
+   Return
+
+
+AddVars:
+
+   parse arg Mask, Opts, Pool
+
+trace = trace('o')
+   Call CreateTable
+   Call SendRequest "SHARVLST . RSVS("Mask") "Opts" POOL("Pool")"
+   Call ReceiveData
+   Call LoadVars
+
+trace = trace(trace)
+   Return
+
+
+SendRequest:
+
+   Parse Arg Request
+
+   dType = "EXEC"
+   lReply = 32767
+   Data = Request
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Glb.$LinkId,   Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,4), Buffer, 17, 4)
+   Buffer = overlay(d2c(lSend,4),  Buffer, 21, 4)
+   Buffer = overlay(Data,          Buffer, 25)
+
+   Call SendData Buffer
+   Return RC
+
+
+DisplayVars:
+
+/*Trace 'I'*/
+   TDTOP = 0
+   CUR = "ZCMD"
+   CSRROW = 0
+   ONAME =
+   XNAME =
+   OOPTS =
+   XOPTS =
+   OPOOL = "SYSTEM"
+   XPOOL = "SYSTEM"
+   OCMD =
+/* If ONAME <> XNAME Then Call AddVars XNAME, XOPTS, XPOOL*/
+   Call CreateTable
+
+   TDRC = 0
+   Do Until TDRC >= 8
+      Address ISPEXEC "CONTROL ERRORS Return"
+      TBPANEL = ''
+      If TDRC < 4 Then Do
+         Address ISPEXEC "TBTOP TEMP"
+         Address ISPEXEC "TBSKIP TEMP NUMBER("TDTOP")"
+         TBPANEL = "PANEL(AOIRSVS)"
+         End
+      Address ISPEXEC "TBDISPL TEMP" TBPANEL,
+                              "CURSOR("CUR")" ,
+                              "CSRROW("CSRROW")" ,
+                              "ROWID(CSRROW)" ,
+                              "AUTOSEL(NO)"
+      TDRC = RC
+      Address ISPEXEC "CONTROL ERRORS CANCEL"
+
+      If TDRC > 8 Then Do
+         Say "ISPEXEC TBDISPL failed, RC="TDRC
+         Leave
+         End
+
+      TDTOP = ZTDTOP
+      TDSELS = ZTDSELS
+
+      Parse Var ZCMD PCMD .
+      Select
+         When PCMD = '' Then Nop
+         When PCMD = 'ADD' Then Call AddVar
+         When PCMD = 'REFRESH' Then Do
+            Call AddVars ONAME, OOPTS, OPOOL
+            ZCMD =
+            TDRC = 2
+            End
+         Otherwise
+         ZERRHM = "AOIH"
+         ZERRALRM = "YES"
+         ZERRSM = "Invalid command"
+         ZERRLM = PCMD "is not a valid primary command"
+         CUR = "ZCMD"
+         Address ISPEXEC "SETMSG MSG(AOI000)"
+         TDRC = 2
+         End
+
+      If TDRC = 0 ! (TDRC <> 8 & TDSELS = 0) Then Do
+         If ONAME <> XNAME,
+          ! OOPTS <> XOPTS,
+          ! OPOOL <> XPOOL Then Do
+            If pos('*',XNAME) > 0,
+             & pos('PATTERN', XOPTS) = 0 Then XOPTS = XOPTS 'PATTERN'
+            Call AddVars XNAME, XOPTS, XPOOL
+            ONAME = XNAME
+            OOPTS = XOPTS
+            OPOOL = XPOOL
+            End
+         End
+
+      If TDRC = 4 ! TDSELS > 0 Then Do
+         CUR = "LCMD"
+         If LCMD = "=" Then LCMD = OCMD
+                       Else OCMD = LCMD
+         Select
+            When LCMD = "A" Then Do
+               TDRC = 0
+               Call AddVar
+               End
+            When LCMD = "B" Then Do
+               TDRC = 0
+               Call LMinit 32756
+               Call LMput KEY
+               Call LMput LINE
+               Call LMedit
+               Call LMfree
+               End
+            When LCMD = "D" Then Do
+               Call DeleteVar
+               End
+            When LCMD = "E" Then Do
+               TDRC = 0
+               Call LMinit 32756
+               Call LMput LINE
+               If LMedit() = 0 Then Call UpdateVar
+               Else Call LMfree
+               End
+            Otherwise
+            End
+         End
+
+      If TDRC = 8 Then Do
+         Address ISPEXEC "TBEND TEMP"
+         End
+      End
+
+/* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/
+   Return
+
+
+DeleteVar:
+
+   VarName = KEY
+   Address ISPEXEC "TBDELETE TEMP"
+   Call SendRequest "SHARVDEL . "d2c(length(XPOOL),2) !! XPOOL !! ,
+                                 d2c(length(VarName),2) !! VarName
+   Call ReceiveData
+
+   Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data
+
+   Call SetMessage Data
+   Return
+
+
+SetMessage: Procedure
+
+   Parse Arg Data, Help, Alarm
+
+   If Arg(2, 'Omitted') then Help = "AOIH"
+   If Arg(3, 'Omitted') then Alarm = "YES"
+
+   ZERRHM = Help
+   ZERRALRM = Alarm
+
+   Parse Var Data dlm 2 Lines (dlm),
+                          lSM (dlm) ZERRSM (dlm),
+                          lLM (dlm) ZERRLM (dlm)
+   Address ISPEXEC "SETMSG MSG(AOI000)"
+   CUR = "ZCMD"
+
+   Return
+
+
+AddVar:
+
+   Call LMinit 32756
+   Call LMedit
+   Call LMreopen
+   VarName = LMget()
+   VarValue = LMget()
+   If VarName >< '' Then Do
+      Call LMfree
+      Call SendRequest "SHARVPUT . "d2c(length(XPOOL),2)!!XPOOL!!,
+                                    d2c(length(VarName),2)!!VarName !!,
+                                    d2c(length(VarValue),2)!!VarValue
+      Call ReceiveData
+      Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data
+      Call SetMessage Data
+      End
+   Else Do
+      ZERRHM = "AOIH"
+      ZERRALRM = "YES"
+      ZERRSM = "Not added"
+      ZERRLM = "No VarName defined"
+      CUR = "ZCMD"
+      Address ISPEXEC "SETMSG MSG(AOI000)"
+      End
+
+   Return
+
+
+UpdateVar:
+
+   VarName = KEY
+   OldValue = LINE
+   Call LMreopen
+   NewValue = LMget()
+   Call LMfree
+   Call SendRequest "SHARVUPD . "d2c(length(XPOOL),2) !! XPOOL !! ,
+                                 d2c(length(VarName),2) !! VarName !!,
+                                 d2c(length(OldValue),2) !! OldValue !!,
+                                 d2c(length(NewValue),2) !! NewValue
+   Call ReceiveData
+
+   Parse Var Packet 1 LinkId 9 DataType 17 lReply 21 lSend 25 Data
+   Call SetMessage Data
+
+   Return
+
+
+Init:
+   Parse Value Socket('Initialize',,
+                      'RSCLIENT'),
+          With API_RC,
+               API_Data
+
+   If API_RC = 0 Then Do
+      Parse Value API_Data,
+             With Socket.SubTaskId,
+                  Socket.MaxDesc,
+                  Socket.Service
+      End
+   Else Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      Say "Socket(Initialize) failed,"
+      Say "   Error Number" API_RC
+      Say "   Message Name" Error.Name
+      Say "   Socket Type " Error.Socket
+      Say "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Parse Value Socket('GetHostByName', Socket.HostName),
+          With API_RC,
+               Socket.HostIpAddressList
+
+   If API_RC = 0 Then Do
+      ips = words(Socket.HostIpAddressList)
+      Do i = 1 to ips
+         Socket.HostIpAddress.i = word(Socket.HostIpAddressList,i)
+         End
+      Socket.HostIpAddress.0 = ips
+      End
+
+   Return API_RC
+
+
+Connect:
+
+/*----------------------------------------------------------------*/
+/*                                                                */
+/* Connect to the server                                          */
+/*                                                                */
+/* If connect fails (ETIMEDOUT), we must close the socket,        */
+/* get a new one and try to connect to the next IP Address        */
+/* in the list, we received on the gethostbyname Call.            */
+/*                                                                */
+/*----------------------------------------------------------------*/
+
+   connected = 0
+
+   Do i = 1 to Socket.HostIpAddress.0 Until(connected)
+
+      Parse Value Socket('Socket',,
+                         'AF_INET',,
+                         'SOCK_STREAM'),
+             With API_RC,
+                  API_Data
+      If API_RC = 0 Then Do
+         Parse Value API_Data,
+                With Socket.SocketId
+         End
+      Else Do
+         Parse Value API_Data,
+                With Error.Name,
+                     Error.Socket,
+                     Error.Description
+         Say "Socket(Socket) failed,"
+         Say "   Error Number" API_RC
+         Say "   Message Name" Error.Name
+         Say "   Socket Type " Error.Socket
+         Say "   Description " Error.Description
+         Exit API_RC
+         End
+
+      Parse Value Socket('Connect',,
+                          Socket.SocketId,,
+                         'AF_INET',
+                          Socket.Port,
+                          Socket.HostIpAddress.i),
+             With API_RC,
+                  API_Data
+      If API_RC = 0 Then Do
+         connected = 1
+         End
+      Else Do
+         Parse Value API_Data,
+                With Error.Name,
+                     Error.Socket,
+                     Error.Description
+         Say "Socket(Connect) failed,"
+         Say "   Error Number" API_RC
+         Say "   Message Name" Error.Name
+         Say "   Socket Type " Error.Socket
+         Say "   Description " Error.Description
+         Say "   Socket Id   " Socket.SocketId
+         Say "   Port Number " Socket.Port
+         Say "   Host Address" Socket.HostIpAddress.i
+
+         Parse Value Socket('Close',,
+                             Socket.SocketId),
+                With API_RC,
+                     API_Data
+         If API_RC > 0 Then Do
+            Parse Value API_Data,
+                   With Error.Name,
+                        Error.Socket,
+                        Error.Description
+            Say "Socket(Close) failed,"
+            Say "   Error Number" API_RC
+            Say "   Message Name" Error.Name
+            Say "   Socket Type " Error.Socket
+            Say "   Description " Error.Description
+            Exit API_RC
+            End
+         End
+      End
+
+   If ^connected Then Exit API_RC
+
+   Return API_RC
+
+
+SendId:
+
+   dType = "ID"
+   lReply = 4096
+   Data = "NAME=AO/INTERACTIVE;" !! ,
+          "Version=1;" !! ,
+          "MAINTENANCE=INITIAL," !! ,
+                      " (c) Copyright Christian Kulovits 2003;" !! ,
+          "DATA=EBCDIC;" !! ,
+          "CLIENTID="Glb.$ClientId";" !! ,
+          "REPLY=YES;"
+   lSend = length(Data)
+
+   Buffer = ''
+   Buffer = overlay(Glb.$LinkId,   Buffer, 1, 8)
+   Buffer = overlay(dType,         Buffer, 9, 8)
+   Buffer = overlay(d2c(lReply,4), Buffer, 17, 4)
+   Buffer = overlay(d2c(lSend,4),  Buffer, 21, 4)
+   Buffer = overlay(Data,          Buffer, 25)
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      Say "Socket(Send) failed,"
+      Say "   Error Number" API_RC
+      Say "   Message Name" Error.Name
+      Say "   Socket Type " Error.Socket
+      Say "   Description " Error.Description
+      End
+   Return API_RC
+
+
+ReceiveId:
+
+   Parse Value Socket('Recv',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      Say "Socket(Recv) failed,"
+      Say "   Error Number" API_RC
+      Say "   Message Name" Error.Name
+      Say "   Socket Type " Error.Socket
+      Say "   Description " Error.Description
+      End
+   Return API_RC
+
+
+SendData:
+
+   Parse Arg Buffer
+
+   Parse Value Socket('Send',,
+                       Socket.SocketId,,
+                       Buffer),
+          With API_RC,
+               API_Data
+
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      Say "Socket(Send) failed,"
+      Say "   Error Number" API_RC
+      Say "   Message Name" Error.Name
+      Say "   Socket Type " Error.Socket
+      Say "   Description " Error.Description
+      Exit API_RC
+      End
+   Return API_RC
+
+
+ReceiveData:
+
+trace = trace('O')
+   Packet = ''
+   lSend = 0
+   Do While length(Packet) < lSend + 24
+      Parse Value Socket('Recv',,
+                          Socket.SocketId),
+             With API_RC,
+                  API_Data
+
+      If API_RC = 0 Then Do
+         Parse Var API_Data lData Data
+         If Packet = '' Then Do
+            Parse Var Data 1 LinkId 9 dType 17 lReply 21 lSend 25 .
+            lSend = c2d(lSend)
+            Packet = Data
+            End
+         Else Packet = Packet !! Data
+         End
+      Else Do
+         Say "Socket(Recv) failed,"
+         Say "   Error Number" API_RC
+         Say "   Error Text  " API_Data
+         Leave
+         End
+      End
+
+   trace = trace(trace)
+   Return API_RC
+
+
+Disconnect:
+
+   Parse Value Socket('Close',,
+                       Socket.SocketId),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      Say "Socket(Close) failed,"
+      Say "   Error Number" API_RC
+      Say "   Message Name" Error.Name
+      Say "   Socket Type " Error.Socket
+      Say "   Description " Error.Description
+      End
+
+   Return API_RC
+
+
+Terminate:
+
+   Parse Value Socket('Terminate',,
+                       Socket.SubTaskId),
+          With API_RC,
+               API_Data
+   If API_RC > 0 Then Do
+      Parse Value API_Data,
+             With Error.Name,
+                  Error.Socket,
+                  Error.Description
+      Say "Socket(Terminate) failed,"
+      Say "   Error Number" API_RC
+      Say "   Message Name" Error.Name
+      Say "   Socket Type " Error.Socket
+      Say "   Description " Error.Description
+      Exit API_RC
+      End
+
+   Return API_RC
+
+
+LMinit: Procedure expose AOICTL AOICTLID
+
+   Parse Arg LRECL
+
+   Address ISPEXEC "VGET (ZSCREEN)"
+   AOICTL = "AOICTL" !! ZSCREEN
+   Address TSO "ALLOC FILE("AOICTL") UNIT(SYSSQ) SP(1 1) TRACK",
+                     "NEW DEL REUS",
+                     "DSORG(PS) RECFM(V B)",
+                     "LRECL("LRECL") BLKSIZE(32760)"
+
+   Address ISPEXEC "LMINIT DATAID(AOICTLID) DDNAME("AOICTL") ENQ(EXCLU)"
+   Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(OUTPUT)"
+   Return
+
+
+LMput: Procedure expose AOICTLID
+
+   Parse Arg Line
+
+   Address ISPEXEC "LMPUT DATAID("AOICTLID")",
+                   "MODE(INVAR)",
+                   "DATALOC(LINE)",
+                   "DATALEN("length(Line)")"
+
+   Return
+
+
+LMreopen: Procedure expose AOICTLID
+
+   Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"
+   Address ISPEXEC "LMOPEN DATAID("AOICTLID") OPTION(INPUT)"
+   Return
+
+
+LMget: Procedure expose AOICTLID
+
+   Address ISPEXEC "LMGET DATAID("AOICTLID")",
+                   "MODE(INVAR)",
+                   "DATALOC(LINE)",
+                   "DATALEN(LLINE)",
+                   "MAXLEN(32760)"
+   If RC > 0 Then LINE = ''
+   Return strip(LINE,'T')
+
+
+LMedit: Procedure expose AOICTLID KEY
+   Parse Arg PANEL, MACRO, PROFILE
+
+   If arg(1,'Exists') Then PANEL = "PANEL("PANEL")"
+   IF arg(2,'Exists') Then MACRO = "MACRO("MACRO")"
+   IF arg(3,'Exists') Then PROFILE = "PROFILE("PROFILE")"
+
+   Address ISPEXEC "LMCLOSE DATAID("AOICTLID")"
+/* Address ISPEXEC "CONTROL DISPLAY SAVE"*/
+   TITLE = KEY
+   Address ISPEXEC "EDIT DATAID("AOICTLID") PRESERVE",
+                         PANEL MACRO PROFILE
+   EDRC = RC
+/* Address ISPEXEC "CONTROL DISPLAY RESTORE"*/
+
+   Return EDRC
+
+
+LMfree: Procedure expose AOICTL AOICTLID
+
+   Address ISPEXEC "LMFREE DATAID("AOICTLID")"
+   Address TSO "FREE F("AOICTL")"
+
+   Return

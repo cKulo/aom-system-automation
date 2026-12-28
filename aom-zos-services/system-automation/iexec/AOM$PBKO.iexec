@@ -1,0 +1,487 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.11  2005.08.01   14:12:43.812935 */
+/*
+<help>
+
+   Use this REXX EXEC to define the Automations Phone Book in the
+   SYSPLEX or SYSTEM Variable Pool.
+
+   Activities:    START   [ GLOBAL | LOCAL ]
+                  SET     [ GLOBAL | LOCAL ]
+                  SHOW    [ GLOBAL | LOCAL ]
+                  DELETE  [ GLOBAL | LOCAL ]
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call SYSVGET 'AOSYSID', 'AOSUBSYS'
+Call SYSVGET 'AOVSN', 'AORLS'
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+Select
+/*-INCLUDE AO$HELP */
+/*         AO$HELP - Scan REXX source for help                     */
+
+      When activity = '?',
+         ! activity = 'HELP' Then Do
+         HelpLine = 0
+         Do i = 1 To sourceline()
+            Line = sourceline(i)
+            If pos('/*%Copyright' 'Version', Line) > 0 Then
+               Queue subword(Line,2,4)
+            If HelpLine = 1 Then Do
+               If wordpos('</help>', Line) > 0 Then Leave
+               Queue strip(Line, 'Trailing')
+               End
+            Else Do
+               If wordpos('<help>', Line) > 0 Then Do
+                  HelpLine = 1
+                  Iterate
+                  End
+               End
+            End
+         If queued() = 0 Then Queue 'Sorry, no Help available !'
+                         Else Push 'Help for REXX Exec' Src.Exec
+         End
+/* End of  AO$HELP                                                 */
+   When activity = 'START GLOBAL',
+      ! activity = 'START' Then Do
+      RC = SHARVGET("SYSPLEX","AOM.User.0")
+      If RC = 8 Then Do
+         Call InitPhoneBook
+         RC = ENQUEUE('AFOPER', Src.Exec, 'SYSTEMS', 'EXCL', 'WAIT')
+         RC = SHARVPUT("SYSPLEX","AOM.SMS.","CKPT")
+         RC = SHARVPUT("SYSPLEX","AOM.User.","CKPT")
+         RC = SHARVPUT("SYSPLEX","AOM.Group.","CKPT")
+         End
+      AOM.PhoneBook.PoolName = 'SYSPLEX'
+      RC = SHARVPUT("SYSTEM","AOM.PhoneBook.PoolName","CKPT")
+      End
+
+   When activity = 'START LOCAL' Then Do
+      RC = SHARVGET("SYSTEM","AOM.User.0")
+      If RC = 8 Then Do
+         Call InitPhoneBook
+         RC = ENQUEUE('AFOPER', Src.Exec, 'SYSTEMS', 'EXCL', 'WAIT')
+         RC = SHARVPUT("SYSTEM","AOM.SMS.","CKPT")
+         RC = SHARVPUT("SYSTEM","AOM.User.","CKPT")
+         RC = SHARVPUT("SYSTEM","AOM.Group.","CKPT")
+         End
+      AOM.PhoneBook.PoolName = 'SYSTEM'
+      RC = SHARVPUT("SYSTEM","AOM.PhoneBook.PoolName","CKPT")
+      End
+
+   When activity = 'SET GLOBAL' Then Do
+      AOM.PhoneBook.PoolName = 'SYSPLEX'
+      RC = SHARVPUT("SYSTEM","AOM.PhoneBook.PoolName","CKPT")
+      End
+
+   When activity = 'SET LOCAL' Then Do
+      AOM.PhoneBook.PoolName = 'SYSTEM'
+      RC = SHARVPUT("SYSTEM","AOM.PhoneBook.PoolName","CKPT")
+      End
+
+   When activity = 'DELETE GLOBAL' Then Do
+      RC = ENQUEUE('AFOPER', Src.Exec, 'SYSTEMS', 'EXCL', 'WAIT')
+      RC = SHARVDEL("SYSPLEX","AOM.SMS.")
+      RC = SHARVDEL("SYSPLEX","AOM.User.")
+      RC = SHARVDEL("SYSPLEX","AOM.Group.")
+      End
+
+   When activity = 'DELETE LOCAL' Then Do
+      RC = ENQUEUE('AFOPER', Src.Exec, 'SYSTEMS', 'EXCL', 'WAIT')
+      RC = SHARVDEL("SYSTEM","AOM.SMS.")
+      RC = SHARVDEL("SYSTEM","AOM.User.")
+      RC = SHARVDEL("SYSTEM","AOM.Group.")
+      End
+
+   When activity = 'SHOW GLOBAL' Then Do
+      call ListPhoneBook 'SYSPLEX'
+      End
+
+   When activity = 'SHOW LOCAL' Then Do
+      call ListPhoneBook 'SYSTEM'
+      End
+
+   Otherwise
+      Call INFO "Exec" Src.Exec "does not support activity" activity
+   End
+
+/*-INCLUDE AO$INFO */
+/*         AO$INFO - write queued line to Operator console         */
+
+If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec
+
+/* End of  AO$INFO                                                 */
+Return
+
+
+ListPhoneBook: Procedure expose Src.
+
+   parse upper arg PoolName
+
+   RC = ENQUEUE('AFOPER', Src.Exec, 'SYSTEMS', 'SHR', 'WAIT')
+   RC = SHARVGET(PoolName,"AOM.SMS.")
+   RC = SHARVGET(PoolName,"AOM.User.")
+   RC = SHARVGET(PoolName,"AOM.Group.")
+
+   Queue ' ' AOM.SMS.Service.0 'Service(s) available for Notification'
+   Do b = 1 To AOM.SMS.Service.0
+      Queue ''
+      Queue '   Name:    ' AOM.SMS.Service.b.Name
+      Queue '   Number:  ' AOM.SMS.Service.b.ServiceNumber
+      Do a = 1 To AOM.SMS.Service.b.AreaCode.0
+         Queue '   AreaCode:' AOM.SMS.Service.b.AreaCode.a
+         End
+      End
+
+   Do g = 1 To AOM.Group.0
+      Queue ''
+      Queue ' Group ----------- ('g')'
+      Queue '   Name:        ' AOM.Group.g.Name
+      Queue '   Description: ' AOM.Group.g.Description
+      Do u = 1 To AOM.Group.g.User.0
+         Queue ''
+         Queue '   User (' u ')'
+         Queue '     Name:        ' AOM.User.u.Name
+         Queue '     Description: ' AOM.User.u.Description
+         Queue '     Nick Name:   ' AOM.User.u.NickName
+         Queue '     Tel (Office):' AOM.User.u.Office.Voice
+         Queue '     eMail:       ' AOM.User.u.Office.eMail
+         Do m = 1 To AOM.User.u.Mobile.0
+            Queue '     Mobile ('m'):' AOM.User.u.Mobile.m.Voice1
+            End
+         End
+      End
+
+   Return
+
+InitPhoneBook:
+
+   AOM.SMS.Service.0 = 1
+   AOM.SMS.Service.1.Name           = "A1SMS"
+   AOM.SMS.Service.1.Description    = "A1 SMS Service Center"
+   AOM.SMS.Service.1.ServiceNumber = "0900664914"
+   AOM.SMS.Service.1.AreaCode.0     = "4"
+   AOM.SMS.Service.1.AreaCode.1     = "+43 664"  /*  A1         */
+   AOM.SMS.Service.1.AreaCode.2     = "+43 676"  /*  t-mobile   */
+   AOM.SMS.Service.1.AreaCode.3     = "+43 699"  /*  one        */
+   AOM.SMS.Service.1.AreaCode.4     = "+43 650"  /*  telering   */
+
+
+   AOM.Group.0 = 4
+   g = 1
+   AOM.Group.g.Name        = "ITSOC"
+   AOM.Group.g.Description = "System Engineering and Production"
+   AOM.Group.g.User.0      = 8
+   AOM.Group.g.User.1      = 1
+   AOM.Group.g.User.2      = 2
+   AOM.Group.g.User.3      = 3
+   AOM.Group.g.User.4      = 4
+   AOM.Group.g.User.5      = 5
+   AOM.Group.g.User.6      = 6
+   AOM.Group.g.User.7      = 7
+   AOM.Group.g.User.7      = 8
+
+   g = 2
+   AOM.Group.g.Name        = "ITSOCSD"
+   AOM.Group.g.Description = "ITSOC Standby Duty"
+   AOM.Group.g.User.0      = 2
+   AOM.Group.g.User.1      = 1
+   AOM.Group.g.User.2      = 2
+
+   g = 3
+   AOM.Group.g.Name        = "ONCALL-MVS"
+   AOM.Group.g.Description = "MVS Oncall Standby Duty"
+   AOM.Group.g.User.0      = 1
+   AOM.Group.g.User.1      = 1
+   AOM.Group.g.ValidUser   = '1 2'
+
+   g = 4
+   AOM.Group.g.Name        = "ONCALL-UNIX"
+   AOM.Group.g.Description = "UNIX Oncall Standby Duty"
+   AOM.Group.g.User.0      = 1
+   AOM.Group.g.User.1      = 6
+   AOM.Group.g.ValidUser   = '6 7'
+
+   AOM.User.0 = 8
+
+   u = 1
+   AOM.User.u.Name                  = "Kulovits"
+   AOM.User.u.Description           = "Christian Kulovits / ITSOC"
+   AOM.User.u.NickName              = "KUL"
+   AOM.User.u.Office.eMail          = "Christian.Kulovits@aua.com"
+   AOM.User.u.Office.Voice          = "05 1766 1557"
+   AOM.User.u.Office.Fax            = "05 1766 51557"
+   AOM.User.u.Mobile.0              = 1
+   AOM.User.u.Mobile.1.Provider     = "ONE"
+   AOM.User.u.Mobile.1.Voice1       = "+43 699 17662816"
+   AOM.User.u.Mobile.1.Voice2       = "+43 699 27662816"
+   AOM.User.u.Mobile.1.VoiceBox     = "+43 699 37662816"
+   AOM.User.u.Mobile.1.Fax          = "+43 699 47662816"
+   AOM.User.u.Mobile.1.Data         = "+43 699 57662816"
+   AOM.User.u.Mobile.1.eMail        = "4369917662816@i-one.at"
+
+   u = 2
+   AOM.User.u.Name                  = 
+   AOM.User.u.Description           = 
+   AOM.User.u.NickName              = 
+   AOM.User.u.Office.eMail          = 
+   AOM.User.u.Office.Voice          = 
+   AOM.User.u.Mobile.0              = 
+   AOM.User.u.Mobile.1.Provider     = 
+   AOM.User.u.Mobile.1.Voice1       = 
+   AOM.User.u.Mobile.1.Voice2       = 
+   AOM.User.u.Mobile.1.VoiceBox     = 
+   AOM.User.u.Mobile.1.Fax          = 
+   AOM.User.u.Mobile.1.Data         = 
+   AOM.User.u.Mobile.1.eMail        = 
+
+   u = 3
+   AOM.User.u.Name                  = 
+   AOM.User.u.Description           = 
+   AOM.User.u.NickName              = 
+   AOM.User.u.Office.eMail          = 
+   AOM.User.u.Office.Voice          = 
+   AOM.User.u.Mobile.0              = 
+   AOM.User.u.Mobile.1.Provider     = 
+   AOM.User.u.Mobile.1.Voice1       = 
+   AOM.User.u.Mobile.1.Voice2       = 
+   AOM.User.u.Mobile.1.VoiceBox     = 
+   AOM.User.u.Mobile.1.Fax          = 
+   AOM.User.u.Mobile.1.Data         = 
+   AOM.User.u.Mobile.1.eMail        = 
+
+   u = 4
+   AOM.User.u.Name                  = 
+   AOM.User.u.Description           = 
+   AOM.User.u.NickName              = 
+   AOM.User.u.Office.eMail          = 
+   AOM.User.u.Office.Voice          = 
+   AOM.User.u.Mobile.0              = 
+   AOM.User.u.Mobile.1.Provider     = 
+   AOM.User.u.Mobile.1.Voice1       = 
+   AOM.User.u.Mobile.1.Voice2       = 
+   AOM.User.u.Mobile.1.VoiceBox     = 
+   AOM.User.u.Mobile.1.Fax          = 
+   AOM.User.u.Mobile.1.Data         = 
+   AOM.User.u.Mobile.1.eMail        = 
+
+   u = 5
+   AOM.User.u.Name                  = 
+   AOM.User.u.Description           = 
+   AOM.User.u.NickName              = 
+   AOM.User.u.Office.eMail          = 
+   AOM.User.u.Office.Voice          = 
+   AOM.User.u.Mobile.0              = 
+   AOM.User.u.Service.0             = 
+
+   u = 6
+   AOM.User.u.Name                  = 
+   AOM.User.u.Description           = 
+   AOM.User.u.NickName              = 
+   AOM.User.u.Office.eMail          = 
+   AOM.User.u.Office.Voice          = 
+   AOM.User.u.Mobile.0              = 
+   AOM.User.u.Mobile.1.Provider     = 
+   AOM.User.u.Mobile.1.Voice1       = 
+   AOM.User.u.Mobile.1.Voice2       = 
+   AOM.User.u.Mobile.1.VoiceBox     = 
+   AOM.User.u.Mobile.1.Fax          = 
+   AOM.User.u.Mobile.1.Data         = 
+   AOM.User.u.Mobile.1.eMail        = 
+
+   u = 7
+   AOM.User.u.Name                  = 
+   AOM.User.u.Description           = 
+   AOM.User.u.NickName              = 
+   AOM.User.u.Office.eMail          = 
+   AOM.User.u.Office.Voice          = 
+   AOM.User.u.Mobile.0              = 
+   AOM.User.u.Mobile.1.Provider     = 
+   AOM.User.u.Mobile.1.Voice1       = 
+   AOM.User.u.Mobile.1.Voice2       = 
+   AOM.User.u.Mobile.1.VoiceBox     = 
+   AOM.User.u.Mobile.1.Fax          = 
+   AOM.User.u.Mobile.1.Data         = 
+   AOM.User.u.Mobile.1.eMail        = 
+
+   u = 8
+   AOM.User.u.Name                  = 
+   AOM.User.u.Description           = 
+   AOM.User.u.NickName              = 
+   AOM.User.u.Office.eMail          = 
+   AOM.User.u.Office.Voice          = 
+   AOM.User.u.Mobile.0              = 
+
+   Return
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

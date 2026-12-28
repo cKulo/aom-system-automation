@@ -1,0 +1,548 @@
+/* Rexx */
+/*%Copyright Copyright (c) 2006.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.7  2006.12.05   11:52:34.218405 */
+/*
+<help>
+
+   Use "AO/Purger from System Automation" to maintain jobs in
+   the JES3 spool data set. Jobs can be requeued or purged
+   as defined in on or more control decks.
+
+   Attention: This EXEC runs only with JES3 !!
+
+
+   Valid Parameter
+
+      LOGO       Display copyright information
+      NOLOGO     Suppress copyright information
+      DEBUG      Write REXX trace information
+      NODEBUG    Do not write any REXX trace information
+      SHOWMDB    Display Message Descriptor Blocks from GETMSG
+      NOSHOWMDB  Do not display Message Descriptor Blocks from GETMSG
+      SIMULATE   Do not issue any command but inquiry commands
+      NOSIMULATE Issue all required commands
+
+      Defaults: LOGO, NODEBUG, NOSHOWMDB, NOSIMULATE
+
+
+   Control Deck
+
+      The control deck has 3 types of Commands, which must be defined
+      in a this order:
+       + The Inquiry Command
+       + One or more Job Commands
+       + The Age Command
+
+      To include a comment, start a line with *. Blank lines are
+      ignored.
+
+
+   The Inquiry Command
+      Use the JES Inquiry Command to display jobs or started
+      tasks residing in the JES SPOOL. These jobs will be processed
+      as specified in the Job Commands.
+
+   The Job Command
+      Use the Job Command to specify the job name, the age, and the
+      command to be issued against all jobs matching the job name or
+      job name mask.
+
+      To mask a job name use an asterisk after the fix part of the
+      job name. The job name must start in column 1.
+
+      Specify the age in the JES3 format of nnD,nnH where the n is
+      one or more digits, leading zeroes may be ommited. The age
+      must start in column 10.
+
+      The command must start in column 18 and must be enclosed in
+      single quotation marks. The word JobNum is replaced by the
+      job number of the current job. It must be placed outside of the
+      single quotation marks, e.g.:
+            '*F,J='JobNum',C'
+
+      If the job name is blank but the age and/or the command is not,
+      this line is used as a default value for Job Commands without
+      age and/or command specification.
+
+   The Age Command
+      The Age Command must be the last line in the control deck.
+      It must start at column 18 and be enclosed in single quotation
+      marks.
+
+
+   Job Control Statements
+
+    //PURGE... DD  Defines the control deck, which contains the
+                   control statements.  The data set normally
+                   resides in the input stream; however, it can be
+                   defined as a sequential data set or as a member
+                   of a partitioned data set or PDSE.
+
+   Sample Job
+
+      //AOPURGE  JOB ,'Kulovits',...
+      //STC      EXEC PGM=IKJEFT01,DYNAMNBR=300,REGION=8M,
+      //         PARM='%PURGER SIMULATE'
+      //SYSPROC  DD DISP=SHR,DSN=AOM.LIB.CEXEC
+      //         DD DISP=SHR,DSN=AOM.LIB.IEXEC
+      //         DD DISP=SHR,DSN=AOM.LIB.EXEC
+      //PURGESTC DD *,DLM=õõ
+                     '*I,U,Q=HOLD,N=2,CL=S,J=?,AGE=?'
+      * STC's to be deleted when specified age is reached
+               0D,0H '*F,J='JobNum',C'
+      BPXAS
+      COPYDUMP 1D,0H
+      D
+      * STC's to be archieved by CA/Dispatch
+               3D,0H '*F,U,Q=HOLD,J='JobNum',NQ=WTR,NCL=X'
+      AFPOVI*  4D,0H
+      TSO*
+
+      * Purge all STC's from JES queue older than 5 days
+                     '*F,U,Q=HOLD,CL=S,AGE=5D,CANCEL,N=ALL'
+      õõ
+      //PURGEJOB DD *,DLM=õõ
+                     '*I,U,Q=HOLD,N=2,CL=T,J=?,AGE=?'
+      * JOB's to be deleted immediately
+               0D,0H '*F,J='JobNum',C'
+      B48835A*
+      * JOB's to be archieved by CA/Dispatch after 3 days
+               3D,0H '*F,U,Q=HOLD,J='JobNum',NQ=WTR,NCL=X'
+      N1*
+      * Purge all JOB's from JES queue T older than 20 days
+                     '*F,U,Q=HOLD,CL=T,AGE=20D,CANCEL,N=ALL'
+      õõ
+      //SYSTSIN  DD DUMMY
+      //SYSTSPRT DD SYSOUT=*
+      //
+
+
+</help>
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+
+LOGO = 'Y'
+SIMULATE = 'N'
+DEBUG = 'O'
+SHOWMDB = 'N'
+
+Parse Upper Arg option
+
+Do i = 1 to words(option)
+   word = word(option,i)
+   Select
+      When abbrev('LOGO', word, 1 ) Then LOGO = 'Y'
+      When abbrev('NOLOGO', word, 3 ) Then LOGO = 'N'
+      When abbrev('SIMULATE', word, 2 ) Then SIMULATE = 'Y'
+      When abbrev('NOSIMULATE', word, 4 ) Then SIMULATE = 'N'
+      When abbrev('DEBUG', word, 1 ) Then DEBUG = 'I'
+      When abbrev('NODEBUG', word, 3 ) Then DEBUG = 'O'
+      When abbrev('SHOWMDB', word, 2 ) Then SHOWMDB = 'Y'
+      When abbrev('NOSHOWMDB', word, 3 ) Then SHOWMDB = 'N'
+      Otherwise
+      Say 'Invalid Option, found' word
+      Return 8
+      End
+   End
+
+If LOGO = 'Y' Then Do
+   Say 'AO/Purger from System Automation  ' GetExecVersion()
+   Say 'Copyright (c) Christian Kulovits, 2006'
+   Say
+   End
+
+rc = trace(Debug)
+
+
+token = "PURGER"
+
+TIOT = RxTIOT("PURGE*")
+If length(TIOT) > 0 Then Do
+   Parse Var TIOT NL 2 TIOT
+   Do While length(TIOT) > 0
+      Parse Var TIOT dlm 2 TIOT.DdName,
+                    (dlm)  TIOT.DsName,
+                    (dlm)  TIOT.VolSer (NL) TIOT
+      If TIOT.DdName >< "" Then Do
+         "EXECIO * DISKR" TIOT.DdName "(STEM PurgeCtl.)"
+         If RC > 0 Then Exit(RC)
+         Say
+         Say
+         Say "Processing started for control deck" TIOT.DdName
+         If ParseCtl() = 0 Then Call Purge InqCmd
+         Say "  Processing ended for control deck" TIOT.DdName
+         End
+      End
+   End
+Say "AO/Purger is terminating now ..."
+Return
+
+Purge:
+   Parse Arg InqCmd
+
+   "CONSPROF SOLDISPLAY(NO)",
+            "UNSOLDISPLAY(NO)",
+            "SOLNUM(1000)",
+            "UNSOLNUM(1000)"
+   /*
+   unsnum = sysvar("UNSNUM")
+   solnum = sysvar("SOLNUM")
+   Say "CONSPROF SOLNUM("solnum") UNSOLNUM("unsnum")"
+   */
+
+   "CONSOLE ACTIVATE NAME(PURGER) CART("token")"
+   "CONSOLE SYSCMD(D T)"
+   gc = getmsg('MSG.', 'SOL',,, 10)
+   cnid = msg.mdbccnid
+   If SHOWMDB = 'Y' Then Say "CONSOLE ID="cnid
+
+   Say "  "InqCmd
+   "CONSOLE SYSCMD("InqCmd")"
+   cnid.ctr = 200
+
+   Do Until (gc = 1 ! gc > 4)
+      gc = getmsg('MSG.', 'SOL',,, 1)
+      If gc = 0 Then Do
+         If SHOWMDB = 'Y' Then Call showmdb
+         If msg.mdbccnid = cnid Then ,
+         Do i = 1 to msg.0
+            msg.id = word(msg.i,1)
+            Select
+               When msg.id = 'IAT8131' Then Do
+                  If index(msg.i, 'AGE=(') > 0 Then Do
+                     Parse Value msg.i With ,
+                        'IAT8131' 'JOB ' JobName ,
+                        ' (JOB' JobNum '),',
+                        'AGE=(' JobAge '),'
+                     Call PurgeIt JobName JobNum dh2h(JobAge)
+                     End
+                  End
+               When msg.id = 'IAT8121' Then Do
+                     Say "  No output for selected options"
+                     gc = 1
+                  End
+               When msg.id = 'IAT8119' Then Do
+                  If substr(msg.i,2,28) =,
+                     "IAT8119 NUMBER OF JOBS FOUND" Then Do
+                     Say "  Processing completed for current inquiry"
+                     gc = 1
+                     End
+                  End
+               Otherwise
+               End /* Select */
+            End /* If msg.mdbccnid = cnid Then */
+         Else Do
+            cnid.ctr = cnid.ctr-1
+            If cnid.ctr = 0 Then Do
+               gc = 1
+               Say ">>>  AO/Purger terminated, cnid.ctr exhausted"
+               End
+            End
+
+         End /* If gc = 0 */
+
+      If gc > 4 Then Do
+         Say '>>>  Bad Return code from GETMSG, RC='gc
+         End /* If gc > 4 */
+      End
+
+   Do queued()
+      Pull cmd
+      If simulate ^= 'Y' Then "CONSOLE SYSCMD("cmd")"
+                         Else Say "  >>>  CONSOLE SYSCMD("cmd")"
+      End
+
+   If AgeCmd ^= "" Then Do
+      Say "  >>> " AgeCmd
+      If simulate ^= 'Y' Then "CONSOLE SYSCMD("AgeCmd")"
+      End
+   "CONSOLE DEACTIVATE"
+   Return
+
+PurgeIt:
+   Arg JobName JobNum JobAge
+   Do i = 1 to Jobs
+      If substr(JobName,1,length(Job.n.i),' ') = Job.n.i ,
+      Then Do
+         If Job.a.i <= JobAge Then Do
+            Interpret 'cmd =' Job.c.i
+/*          If simulate ^= 'Y' Then "CONSOLE SYSCMD("cmd")" */
+            Queue cmd
+            Say "  >>> " cmd
+            End
+         Else Say "  >>> " left(JobName,8),
+                  "(JOB"JobNum") not processed, age not exceeded"
+         Return
+         End
+      End
+   Say "  >>>  No match in control deck found for job "JobName
+   Return
+
+
+ParseCtl:
+
+   Job.n. = ""
+   Job.a. = ""
+   Job.c. = ""
+   Jobs = 0
+   AgeCmd = ""
+   InqCmd = ''
+   ParseRC = 0
+
+   i = 0
+   Do p = 1 to PurgeCtl.0
+      If substr(PurgeCtl.p,1,1) = '*' !,
+         space(PurgeCtl.p,0) = '' Then Nop
+      Else Do
+         Parse Upper Var PurgeCtl.p 1 name 10 age 18 cmd 72 .
+         If ^vfyname(name) Then Do
+            Say PurgeCtl.p
+            Say '>>> invalid name Value'
+            ParseRC = 8
+            End
+         If ^vfyage(age) Then Do
+            Say PurgeCtl.p
+            Say '>>> invalid age Value'
+            ParseRC = 8
+            End
+         If ^vfycmd(cmd) Then Do
+            Say PurgeCtl.p
+            Say '>>> invalid cmd string'
+            ParseRC = 8
+            End
+
+         If InqCmd = '' Then Do
+            If name = '' & age = '' Then Do
+               Interpret 'InqCmd =' cmd
+               Iterate
+               End
+            Else Do
+               Say '>>> Inquiry Command not specified or invalid'
+               ParseRC = 8
+               Leave
+               End
+            End
+
+         If name = '' Then Do
+            If p = PurgeCtl.0 Then Interpret 'AgeCmd =' Cmd
+            Else Do
+               If age ^= '' Then dfltage = dh2h(age)
+               If cmd ^= '' Then dfltcmd = cmd
+               End
+            End
+         Else Do
+            i = i + 1
+            generic = index(name,'*')
+            If generic > 0 Then Job.n.i = substr(name,1,generic-1)
+                           Else Job.n.i = left(name,8,' ')
+
+            If age = '' Then Do
+               If dfltage = 'DFLTAGE' Then Do
+                  Say PurgeCtl.p
+                  Say '>>> age not specified, no default Value supplied'
+                  ParseRC = 8
+                  End
+               Job.a.i = dfltage
+               End
+            Else Do
+               Job.a.i = dh2h(age)
+               If dfltage = 'DFLTAGE' Then dfltage = dh2h(age)
+               End
+
+            If cmd = '' Then Do
+               If dfltcmd = 'DFLTCMD' Then Do
+                  Say PurgeCtl.p
+                  Say '>>> cmd not specified, no default Value supplied'
+                  ParseRC = 8
+                  End
+               Job.c.i = dfltcmd
+               End
+            Else Job.c.i = cmd
+            End
+         End
+      End
+   Jobs = i
+   Say "  Parse of control deck completed with rc="ParseRC
+   If ParseRC > 0 Then Do
+      Say "  Control deck has syntax errors"
+      End
+   Else Do
+      Say
+      Say "  Inquiry command:" InqCmd
+      Say "      Age command:" AgeCmd
+      Say
+      Do i = 1 to Jobs
+         Say "  "left("JOB="Job.n.i",",14),
+                 left("AGE="Job.a.i",",9)"CMD="Job.c.i
+         End
+      Say
+      End
+   Return ParseRC
+
+vfyname:
+   Return '1'
+
+vfyage:
+   Return '1'
+
+vfycmd:
+   Return '1'
+
+
+Syntax:
+   Say 'Syntax Error in PurgeCtl input deck'
+
+   If Job.c.i = "" Then Job.c.i = Job.c.dflt
+   Job.c.dflt = Job.c.i
+   If Job.n.i = "" Then Job.c.age = Job.c.i
+   If Job.a.i = "" Then Job.a.i = Job.a.dflt
+   Job.a.dflt = Job.a.i
+   Job.a.h.i = dh2h(Job.a.i)
+   msg = value(Job.c.i)
+   Return
+
+dh2h: Procedure
+   Arg dh
+   Parse Value dh With d 'D' ',' h 'H'
+   If d = '' Then d = 0
+   If h = '' Then h = 0
+   Return d*24 + h
+
+showmdb:
+   Say copies("-",131)
+   Say   "MDBgmid : "msg.mdbgmid  ,
+       "  MDBgsyid: "msg.mdbgsyid  ,
+       "  MDBgseq : "msg.mdbgseq  ,
+       "  MDBgdstp: "msg.mdbgdstp  ,
+       "  MDBgtimh: "msg.mdbgtimh""msg.mdbgtimt
+   Say   "MDBgosnm: "msg.mdbgosnm  ,
+       "  MDBgjbnm: "msg.mdbgjbnm
+   Say   "MDBcprod: "msg.mdbcprod  ,
+       "  MDBcasid: "msg.mdbcasid  ,
+       "  MDBctokn: "msg.mdbctokn  ,
+       "  MDBcsyid: "msg.mdbcsyid  ,
+       "  MDBcojid: "msg.mdbcojid
+   Say   "MDBckey : "msg.mdbckey   ,
+       "  MDBcauto: "msg.mdbcauto  ,
+       "  MDBccart: "msg.mdbccart  ,
+       "  MDBccnid: "msg.mdbccnid
+   Do i = 1 to msg.0
+      Say  "         "msg.i
+      End
+   Return
+
+GetExecVersion:
+
+   v = 'Version n/a'
+   Do i = 1 To min(10,sourceline())
+      Line = sourceline(i)
+      If wordpos('/*%Copyright Version ', Line) > 0 Then Do
+         Parse Var Line . v1 v2 v3 v4 .
+         v = v1 v2 v3 v4
+         Leave
+         End
+      End
+   Return v
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */

@@ -1,0 +1,257 @@
+1===> Compilation Summary                        AOM.LIB.EXEC(XSHRVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:22       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(XSHRVGET))                RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(XSHRVGET))                RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(XSHRVGET))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(XSHRVGET))                 RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(XSHRVGET))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                             AOM.LIB.EXEC(XSHRVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:22       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                 1   /* Rexx */                                                                                  00010000
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                                    00020000
+                 3   /*%Copyright All Rights Reserved.  */                                                       00030000
+                 4   /*                                                                                          00031000
+                 5   */                                                                                          00032000
+                 6                                                                                               00033001
+                 7   Parse Source . Src.Mode Src.Exec .                                                          00033101
+                 8   If Src.Mode = 'COMMAND' ! Src.Mode = 'SUBROUTINE' Then Do                                   00033201
+   1   1         9      SysName = translate(arg(1))                                                              00033401
+   1   1        10      VarName = translate(arg(2))                                                              00033501
+   1            11      End                                                                                      00033600
+                12   Else Parse Upper Arg SysName, VarName, .                                                    00033701
+                13                                                                                               00033800
+                14   Call SYSVGET 'AOSYSID'                                                                      00033900
+                15   Call GLBVGET 'AOTTYPE'                                                                      00034000
+                16                                                                                               00034100
+                17                                                                                               00034201
+                18   If AOTTYPE = 'COM' Then Do                                                                  00034301
+   1   1        19      NL = '15'x                                                                               00034501
+   1   1        20      RC = SHARVGET('SYSTEM',VarName)                                                          00034601
+   1   1        21      Data = NL !! RC !! NL                                                                    00034701
+   1   1        22                                                                                               00034801
+   1   1        23      RC = afshow("SHOW RSVS("VarName")" "POOL(SYSTEM) NODATA")                                00035501
+   1   1        24      If RC = 0 Then Do                                                                        00035701
+   2   2        25         VarName = ''                                                                          00035801
+   2   2        26         Do i = 1 To AFSHOW.0                                                                  00035901
+   2   3        27            Parse Var AFSHOW.i msgid msg                                                       00036001
+   2   3        28            If msgid = 'šAOP0767' Then Do                                                      00036101
+   3   4        29               If substr(msg,1,6) = 'NAME =' Then Do                                           00036201
+   4   5        30                  If VarName >< '' Then Do                                                     00036301
+   5   6        31                     Data = Data !! VarName  !! NL,                                            00036501
+   5   6        32                                 !! GetVarValue(VarName) !! NL                                 00036601
+   5   5        33                     End                                                                       00036701
+   4   5        34                  Varname = strip(substr(msg,7))                                               00036801
+   4   4        35                  End                                                                          00036901
+   3   4        36               Else Do                                                                         00037001
+   4   5        37                  VarName = VarName !! strip(msg)                                              00037101
+   4   4        38                  End                                                                          00037201
+   3   3        39               End                                                                             00037301
+   2   2        40            End                                                                                00037401
+   2   2        41         If VarName >< '' Then Do                                                              00037501
+   3   3        42            Data = Data !! VarName  !! NL,                                                     00037601
+   3   3        43                        !! GetVarValue(VarName) !! NL                                          00037701
+   3   2        44            End                                                                                00037901
+   2   1        45         End                                                                                   00038001
+   1   1        46                                                                                               00038101
+   1   1        47      RC = COMSDRCV(, Data, 'DATARPLY')                                                        00038600
+   1   1        48      Return                                                                                   00038701
+   1            49      End                                                                                      00038800
+                50                                                                                               00038900
+                51                                                                                               00039001
+1===> Source Listing                             AOM.LIB.EXEC(XSHRVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:22       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                52   If AOSYSID = SysName Then Do                                                                00039101
+   1   1        53      RV = ''                                                                                  00039201
+   1            54      End                                                                                      00039301
+                55   Else Do                                                                                     00039401
+   1   1        56      RC = LNKCHECK(SysName)                                                                   00039501
+   1   1        57      If RC = 0 Then Do                                                                        00039601
+   2   2        58         CMD = "EX "Src.Exec "'"SysName VarName"'"                                             00039701
+   2   2        59         RC = COMSDRCV(SysName, CMD, 'EXEC', 8192)                                             00039801
+   2   2        60         If RC > 4 Then RV = ''                                                                00039901
+   2   2        61                   Else RV = COMDATA.1                                                         00040001
+   2   1        62         End                                                                                   00040101
+   1   1        63      Else RV = ''                                                                             00040201
+   1            64      End                                                                                      00040301
+                65   If Src.Mode = "FUNCTION" Then Return RV                                                     00040401
+                66   If length(RV) > 1 Then Do                                                                   00042002
+   1   1        67      Parse Var RV dlm 2 RetCode (dlm) RV                                                      00043002
+   1   1        68      Do Until length(RV) = 0                                                                  00044002
+   1   2        69         Parse Var RV VarName (dlm) VarValue (dlm) RV                                          00045002
+   1   2        70         Say VarName' = 'VarValue                                                              00046002
+   1   1        71         End                                                                                   00049402
+   1            72      End                                                                                      00049502
+                73   Return 0                                                                                    00050001
+                74                                                                                               00061000
+                75                                                                                               00421000
+                76   GetVarValue: Procedure                                                                      00430000
+                77                                                                                               00440000
+                78      Parse Arg VarName                                                                        00450001
+                79                                                                                               00460000
+                80      RC = SHARVGET('SYSTEM', VarName)                                                         00470001
+                81      If RC = 0 Then VarValue = value(VarName)                                                 00480000
+                82                Else VarValue = '++ SHARVGET RC='RC                                            00490000
+                83                                                                                               00500000
+                84      Return VarValue                                                                          00510000
+                85                                                                                               00520000
+                86                                                                                               00530000
+1===> Cross Reference Listing                    AOM.LIB.EXEC(XSHRVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:22       Date: 2008-03-11                    Page:    4
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ AFSHOW                         EXT RTN   23(f)
+ ARG                            BUILT-IN   9(f) 10(f)
+ COMSDRCV                       EXT RTN   47(f) 59(f)
+ GETVARVALUE                    LABEL     32(f) 43(f) 76(d)
+ GLBVGET                        EXT RTN   15(c)
+ LENGTH                         BUILT-IN  66(f) 68(f)
+ LNKCHECK                       EXT RTN   56(f)
+ SHARVGET                       EXT RTN   20(f) 80(f)
+ STRIP                          BUILT-IN  34(f) 37(f)
+ SUBSTR                         BUILT-IN  29(f) 34(f)
+ SYSVGET                        EXT RTN   14(c)
+ TRANSLATE                      BUILT-IN   9(f) 10(f)
+ VALUE                          BUILT-IN  81(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   25    30    41    53    60    63   
+ '15'X                          HEX STR   19   
+ ' = '                          LIT STR   70   
+ '++ SHARVGET RC='              LIT STR   82   
+ 'šAOP0767'                     LIT STR   28   
+ ')'                            LIT STR   23   
+ ''''                           LIT STR   58    58   
+ 'AOSYSID'                      LIT STR   14   
+ 'AOTTYPE'                      LIT STR   15   
+ 'COM'                          LIT STR   18   
+ 'COMMAND'                      LIT STR    8   
+ 'DATARPLY'                     LIT STR   47   
+ 'EX '                          LIT STR   58   
+ 'EXEC'                         LIT STR   59   
+ 'FUNCTION'                     LIT STR   65   
+ 'NAME ='                       LIT STR   29   
+ 'POOL(SYSTEM) NODATA'          LIT STR   23   
+ 'SHOW RSVS('                   LIT STR   23   
+ 'SUBROUTINE'                   LIT STR    8   
+ 'SYSTEM'                       LIT STR   20    80   
+ 0                              NUMBER    24    26    57    68    73    81   
+ 1                              NUMBER     9    26    29    61    66   
+ 2                              NUMBER    10    67   
+ 4                              NUMBER    60   
+ 6                              NUMBER    29   
+ 7                              NUMBER    34   
+ 8192                           NUMBER    59   
+  
+ ----- Simple Variables -----
+  
+ AOSYSID                        SIMPV+++  52   
+ AOTTYPE                        SIMPV+++  18   
+1===> Cross Reference Listing                    AOM.LIB.EXEC(XSHRVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:22       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+ CMD                            SIMP VAR  58(s) 59   
+ DATA                           SIMP VAR  21(s) 31(s) 31    42(s) 42    47   
+ DLM                            SIMP VAR  67(s) 67    69    69   
+ EXEC                           SIMPV+++   7    58   
+ I                              SIMP VAR  26(s) 27   
+ MODE                           SIMPV+++   7     8     8    65   
+ MSG                            SIMP VAR  27(s) 29    34    37   
+ MSGID                          SIMP VAR  27(s) 28   
+ NL                             SIMP VAR  19(s) 21    21    31    32    42    43   
+ RC                             SIMP VAR  20(s) 21    23(s) 24    47(s) 56(s) 57    59(s) 60    80(s) 81    82   
+ RETCODE                        SIMP VAR  67(s)
+ RV                             SIMP VAR  53(s) 60(s) 61(s) 63(s) 65    66    67    67(s) 68    69    69(s)
+ SYSNAME                        SIMP VAR   9(s) 12(s) 52    56    58    59   
+ VARNAME                        SIMP VAR  10(s) 12(s) 20    23    25(s) 30    31    32    34(s) 37(s) 37    41    42   
+                                          43    58    69(s) 70    78(s) 80    81   
+ VARVALUE                       SIMP VAR  69(s) 70    81(s) 82(s) 84   
+  
+ ----- Stems and Compound Variables -----
+  
+ AFSHOW.                        STEM     
+   AFSHOW.I                     COMP VAR  27   
+   AFSHOW.0                     COMP VAR  26   
+ COMDATA.                       STEM     
+   COMDATA.1                    COMP VAR  61   
+ SRC.                           STEM     
+   SRC.EXEC                     COMP VAR   7(s) 58   
+   SRC.MODE                     COMP VAR   7(s)  8     8    65   
+  
+ ----- Optimizing Stoppers -----
+  
+                14   Call SYSVGET 'AOSYSID'                                                                      00033900
+                          !
+                15   Call GLBVGET 'AOTTYPE'                                                                      00034000
+                          !
+   1   1        20      RC = SHARVGET('SYSTEM',VarName)                                                          00034601
+                             !
+   1   1        23      RC = afshow("SHOW RSVS("VarName")" "POOL(SYSTEM) NODATA")                                00035501
+                             !
+   5   6        32                                 !! GetVarValue(VarName) !! NL                                 00036601
+                                                      !
+   3   3        43                        !! GetVarValue(VarName) !! NL                                          00037701
+                                             !
+   1   1        47      RC = COMSDRCV(, Data, 'DATARPLY')                                                        00038600
+                             !
+   1   1        56      RC = LNKCHECK(SysName)                                                                   00039501
+                             !
+   2   2        59         RC = COMSDRCV(SysName, CMD, 'EXEC', 8192)                                             00039801
+                                !
+                76   GetVarValue: Procedure                                                                      00430000
+                     !
+                80      RC = SHARVGET('SYSTEM', VarName)                                                         00470001
+1===> Cross Reference Listing                    AOM.LIB.EXEC(XSHRVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:22       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8----+----9- Sequence
+  
+                             !
+1===> Compilation Statistics                     AOM.LIB.EXEC(XSHRVGET)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:22       Date: 2008-03-11                    Page:    7
+                                                                                                                         
+  
+ REXX Lines  86
+  
+ Size of compiled program in bytes  9856
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+  
+ Finishing time of compilation:  11:11:22

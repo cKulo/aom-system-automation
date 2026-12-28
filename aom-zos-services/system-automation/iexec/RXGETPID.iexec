@@ -1,0 +1,35 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.23  2004.08.12   11:45:30.997406 */
+/*
+
+   RxGetPid
+
+   Retrieves all Process Ids for a given ASID.
+
+   Input:
+     arg1: Asid
+
+   Output:
+     A list of Process Ids.
+*/
+trace'I'
+Parse Upper Arg Asid .
+
+pids = ''
+
+cmd = "'D OMVS,A='"Asid"'"
+
+RC = REDIRECT("line.", "*")
+"OPER 'D OMVS,A="Asid"' RESP"
+RC = REDIRECT("OFF")
+
+Do i = 5 to line.0 by 2
+   Parse Var line.i . . lAsid pid .
+   If Asid == lAsid Then pids = pids pid
+   End
+pids = space(pids)
+
+Return pids
+

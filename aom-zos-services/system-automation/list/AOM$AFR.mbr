@@ -1,0 +1,1078 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(AOM$AFR))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(AOM$AFR))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(AOM$AFR))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(AOM$AFR))                  RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AOM$AFR))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010002          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00020002          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00030002          3
+                 4   /*                                                                               00040010          4
+                 5      Uses TCP/IP REXX Socket API to send Messages to the Message                   00041010          5
+                 6      Collector Session of the AF/Remote PC.                                        00042010          6
+                 7                                                                                    00043010          7
+                 8      Arg1:   Activity                                                              00043715          8
+                 9                START    Connect to Message Collector                               00043815          9
+                10                SEND     Store Message in Queue and post Queue                      00043915         10
+                11                STOP     Disconnect from Message Collector                          00044015         11
+                12                DOIT     includes START, SEND, STOP                                 00044115         12
+                13                                                                                    00044215         13
+                14      Arg2:   AF/Remote Name                                                        00044315         14
+                15                AFR1                                                                00044415         15
+                16                                                                                    00044515         16
+                17      Arg3:   Message (if activity = SEND, DOIT)                                    00044615         17
+                18                                                                                    00044715         18
+                19                                                                                    00044815         19
+                20      Usage:    call aom$afr 'SEND' 'AFR1' msg                                      00044915         20
+                21                rc = aom$afr('SEND' 'AFR1' msg)                                     00045015         21
+                22                                                                                    00045115         22
+                23   */                                                                               00046010         23
+                24   /*%INCLUDE AO$EXC */                                                             00050002         24
+                25   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                26   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                27   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                28     Signal On Error   name HandleException                                         00020004    2     2
+                29   /* End of  AO$EXCE                                                 */            00030002    2     3
+                30   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                31   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                32     Signal On Halt    name HandleException                                         00020003    3     2
+                33   /* End of  AO$EXCH                                                 */            00030001    3     3
+                34   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                35   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                36     Signal On Novalue name HandleException                                         00020003    4     2
+                37   /* End of  AO$EXCN                                                 */            00030001    4     3
+                38   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                39   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                40     Signal On Syntax  name HandleException                                         00020002    5     2
+                41   /* End of  AO$EXCS                                                  */           00030000    5     3
+                42   /* End of  AO$EXC                                                  */            00060003    1     6
+                43   /*%INCLUDE AO$TRACE */                                                           00060002         25
+                44   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                45                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                46                                                                                    00030000    6     3
+                47   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                48   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                49   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                50                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                51                Src.Asidname Src.Token                                              00040000    7     4
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52   Src.Resource = Src.Exec                                                          00050002    7     5
+                53   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                54   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                55   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                56   /* End of  AO$TRPID                                                  */          00070000    8     3
+                57   /* End of  AO$PARSE                                                  */          00070000    7     7
+                58   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        59      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        60      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        61      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        62      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        63      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        64      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        65      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        66         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        67         Do i = 1 To 5                                                              00170312    6    14
+   2   3        68            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        69            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        70               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        71               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        72               Leave                                                                00170915    6    19
+   3   3        73               End                                                                  00171015    6    20
+   2   2        74            End                                                                     00171115    6    21
+   2   2        75         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        76         End                                                                        00171315    6    23
+   1   1        77      RC = trace($TR)                                                               00171415    6    24
+   1            78      End                                                                           00172006    6    25
+                79   /* End of  AO$TRACE                                                */            00180006    6    26
+                80   /*%INCLUDE AO$ARG */                                                             00070002         26
+                81   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                82                                                                                    00020005    9     2
+                83   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                84   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                85   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                86                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                87                Src.Asidname Src.Token                                              00040000   10     4
+                88   Src.Resource = Src.Exec                                                          00050002   10     5
+                89   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                90   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                91   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+                92   /* End of  AO$TRPID                                                  */          00070000   11     3
+                93   /* End of  AO$PARSE                                                  */          00070000   10     7
+                94                                                                                    00040005    9     4
+                95   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1        96      arg = ''                                                                      00060009    9     6
+   1   1        97      Do i = 1 to arg()                                                             00070009    9     7
+   1   2        98         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1        99         End                                                                        00090009    9     9
+   1           100      End                                                                           00100009    9    10
+               101   Else Parse Arg arg                                                               00110009    9    11
+               102   /* End of  AO$ARG                                                  */            00120007    9    12
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103                                                                                    00080002         27
+               104   parse upper var arg arg1 arg2 .                                                  00090013         28
+               105   parse var arg . . arg3                                                           00091013         29
+               106                                                                                    00100002         30
+               107   activity = arg1                                                                  00110002         31
+               108   afrpc = arg2                                                                     00120002         32
+               109                                                                                    00130002         33
+               110   AOM.AFR.AFR1.IPAddress      = "10.1.193.10"                                      00161005         34
+               111   AOM.AFR.AFR1.Port           = "1000"                                             00162005         35
+               112   AOM.AFR.AFR1.QUEUE.WaitTime = 1                                                  00163005         36
+               113                                                                                    00164005         37
+               114   call SYSVGET 'AOSYSID'                                                           00165008         38
+               115   rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".")                                       00170005         39
+               116                                                                                    00180002         40
+               117   if symbol("AOM.AFR."afrpc".IPAddress") >< "VAR" then do                          00180106         41
+   1   1       118      if Src.Mode = "COMMAND" then do                                               00180205         42
+   2   2       119         say Src.Exec afrpc ": Unknown destination requested ..."                   00180306         43
+   2   2       120         return                                                                     00180505         44
+   2   1       121         end                                                                        00180605         45
+   1   1       122                                                                                    00180705         46
+   1   1       123      if Src.Mode = "FUNCTION" then do                                              00180805         47
+   2   2       124         return 12                                                                  00181005         48
+   2   1       125         end                                                                        00181105         49
+   1   1       126                                                                                    00181205         50
+   1   1       127      if Src.Mode = "SUBROUTINE" then do                                            00181305         51
+   2   2       128         return 12                                                                  00181505         52
+   2   1       129      end                                                                           00181605         53
+   1   1       130                                                                                    00181705         54
+   1           131      end                                                                           00181805         55
+               132                                                                                    00181905         56
+               133   if symbol("AOM.AFR."afrpc".Queue.0") >< "VAR" then,                              00182006         57
+   1           134              AOM.AFR.afrpc.Queue.0 = 0                                             00182105         58
+               135   if symbol("AOM.AFR."afrpc".WaitTime") >< "VAR" then,                             00183006         59
+   1           136              AOM.AFR.afrpc.WaitTime = 1                                            00184005         60
+               137   if symbol("AOM.AFR."afrpc".Port") >< "VAR" then,                                 00185006         61
+   1           138              AOM.AFR.afrpc.Port = 1000                                             00186005         62
+               139                                                                                    00202002         63
+               140   Qname = 'AOM'                                                                    00202405         64
+               141   Rname = 'AOM$AFR QUEUE:' left(afrpc, 8)                                          00202505         65
+               142                                                                                    00202605         66
+               143   select                                                                           00203002         67
+           1   144      when activity = 'START' then do                                               00204002         68
+       1   2   145         if StartConnection() = 0 then do                                           00204109         69
+   1   2   2   146            call WaitQueue                                                          00204205         70
+   1   2   2   147            rc = StopConnection()                                                   00204405         71
+   1   1   2   148            end                                                                     00204505         72
+           2   149         end                                                                        00208002         73
+           1   150      when activity = 'SEND' then do                                                00209002         74
+       1   2   151         call PostQueue arg3                                                        00210002         75
+           2   152         end                                                                        00220002         76
+           1   153      when activity = 'STOP' then do                                                00230002         77
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1   2   154         call StopQueue                                                             00240002         78
+           2   155         end                                                                        00250002         79
+           1   156      when activity = 'DOIT' then do                                                00260002         80
+       1   2   157         if StartConnection() = 0 then do                                           00280005         81
+   1   2   2   158            rc = SendMessage(arg3)                                                  00280106         82
+   1   2   2   159            rc = StopConnection()                                                   00281005         83
+   1   1   2   160            end                                                                     00282005         84
+           2   161         end                                                                        00300002         85
+           1   162      otherwise                                                                     00310002         86
+           2   163         call INFO "Exec" Src.Exec "does not support activity" activity             00320002         87
+               164      end                                                                           00330002         88
+               165                                                                                    00340002         89
+               166   return                                                                           00350002         90
+               167                                                                                    00360002         91
+               168                                                                                    00370002         92
+               169   WaitQueue:                                                                       00380002         93
+               170                                                                                    00390002         94
+               171      say Src.Exec afrpc ": WaitQueue entered ..."                                  00391006         95
+               172      rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                              00400002         96
+               173      if symbol("AOM.AFR."afrpc".Queue.0") >< "VAR" then,                           00410006         97
+   1           174         AOM.AFR.afrpc.Queue.0 = 0                                                  00411003         98
+               175      AOM.AFR.afrpc.QUEUE.Status = "ON"                                             00420002         99
+               176      rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                       00430004        100
+               177                                                                                    00440002        101
+               178      do until AOM.AFR.afrpc.QUEUE.Status = 'OFF'                                   00450002        102
+       1       179         rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')                         00590002        103
+       1       180         if rc = 0 then do                                                          00600002        104
+   1   2       181            rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                        00610002        105
+   1   2       182            do i = 1 to AOM.AFR.afrpc.QUEUE.0                                       00620002        106
+   1   3       183               rc = SendMessage(AOM.AFR.afrpc.QUEUE.i)                              00630005        107
+   1   3       184               if rc > 0 then AOM.AFR.afrpc.QUEUE.Status = 'OFF'                    00631005        108
+   1   3       185               drop AOM.AFR.afrpc.QUEUE.i                                           00640002        109
+   1   3       186               rc = SHARVDEL("SYSTEM","AOM.AFR."afrpc".QUEUE."i)                    00650002        110
+   1   2       187               end                                                                  00660002        111
+   1   2       188            AOM.AFR.afrpc.QUEUE.0 = 0                                               00670002        112
+   1   2       189            rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                 00680004        113
+   1   2       190            rc = DEQUEUE(Qname, Rname, 'STEP')                                      00690002        114
+   1   1       191            end                                                                     00700002        115
+       1       192         else do                                                                    00710002        116
+   1   2       193            say Src.Exec afrpc ": WaitQueue ENQUEUE failed"                         00720006        117
+   1   2       194            say Src.Exec afrpc ": rc = "rc                                          00730006        118
+   1   2       195            say Src.Exec afrpc ": qname = "qname                                    00740006        119
+   1   2       196            say Src.Exec afrpc ": rname = "rname                                    00750006        120
+   1   2       197            leave                                                                   00760002        121
+   1   1       198            end                                                                     00770002        122
+       1       199         "WAIT SECONDS("AOM.AFR.afrpc.QUEUE.WaitTime")"                             00772016        123
+               200         end                                                                        00780002        124
+               201      say Src.Exec afrpc ": WaitQueue done ..."                                     00790006        125
+               202      return                                                                        00800002        126
+               203                                                                                    00810002        127
+               204                                                                                    00820002        128
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               205   PostQueue:                                                                       00830002        129
+               206                                                                                    00840002        130
+               207      parse arg Message                                                             00850002        131
+               208                                                                                    00860002        132
+               209      rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')                            00870002        133
+               210      if rc = 0 then do                                                             00880002        134
+   1   1       211         rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                           00890002        135
+   1   1       212         if symbol("AOM.AFR."afrpc".Queue.0") >< "VAR" then,                        00891006        136
+   2   1       213            AOM.AFR.afrpc.Queue.0 = 0                                               00892003        137
+   1   1       214         i = AOM.AFR.afrpc.QUEUE.0 + 1                                              00900002        138
+   1   1       215         AOM.AFR.afrpc.QUEUE.0 = i                                                  00910002        139
+   1   1       216         Message = left(AOSYSID,4),                                                 00911007        140
+   1   1       217                   time(),                                                          00912003        141
+   1   1       218                   Message,                                                         00913003        142
+   1   1       219                   d2c(37)                                                          00914003        143
+   1   1       220         AOM.AFR.afrpc.QUEUE.i = Message                                            00920002        144
+   1   1       221         rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                    00930004        145
+   1   1       222         rc = DEQUEUE(Qname, Rname, 'STEP')                                         00940002        146
+   1           223         end                                                                        00950002        147
+               224      else do                                                                       00960002        148
+   1   1       225         say Src.Exec afrpc ": PostQueue ENQUEUE failed"                            00970006        149
+   1   1       226         say Src.Exec afrpc ": rc = "rc                                             00980006        150
+   1   1       227         say Src.Exec afrpc ": qname = "qname                                       00990006        151
+   1   1       228         say Src.Exec afrpc ": rname = "rname                                       01000006        152
+   1           229         end                                                                        01010002        153
+               230      say Src.Exec afrpc ": PostQueue done ..."                                     01020006        154
+               231      return                                                                        01030002        155
+               232                                                                                    01040002        156
+               233                                                                                    01050002        157
+               234   StopQueue:                                                                       01060002        158
+               235                                                                                    01070002        159
+               236      rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')                            01080002        160
+               237      if rc = 0 then do                                                             01090002        161
+   1   1       238         rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                           01100002        162
+   1   1       239         AOM.AFR.afrpc.QUEUE.Status = 'OFF'                                         01110002        163
+   1   1       240         rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                    01120004        164
+   1   1       241         rc = DEQUEUE(Qname, Rname, 'STEP')                                         01130002        165
+   1           242         end                                                                        01140002        166
+               243      else do                                                                       01150002        167
+   1   1       244         say Src.Exec afrpc ": StopQueue ENQUEUE failed"                            01160006        168
+   1   1       245         say Src.Exec afrpc ": rc = "rc                                             01170006        169
+   1   1       246         say Src.Exec afrpc ": qname = "qname                                       01180006        170
+   1   1       247         say Src.Exec afrpc ": rname = "rname                                       01190006        171
+   1           248         end                                                                        01200002        172
+               249      rc = SHARVDEL("SYSTEM","AOM.AFR."afrpc".SOCKET.")                             01201006        173
+               250      say Src.Exec afrpc ": StopQueue done ..."                                     01210006        174
+               251      return                                                                        01220002        175
+               252                                                                                    01230002        176
+               253                                                                                    01240002        177
+               254   StartConnection:                                                                 01250002        178
+               255                                                                                    01260002        179
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               256      parse value Socket('Version'),                                                01270012        180
+               257             with API_rc,                                                           01280002        181
+               258                  AOM.AFR.afrpc.Socket.Version                                      01290002        182
+               259                                                                                    01300002        183
+               260      parse value Socket('Initialize',,                                             01310012        184
+               261                         'AFRSEND'),                                                01320009        185
+               262             with API_rc,                                                           01330002        186
+               263                  API_Data                                                          01340005        187
+               264                                                                                    01361005        188
+               265      if API_rc = 0 then do                                                         01362005        189
+   1   1       266         parse value API_Data,                                                      01362105        190
+   1   1       267                with AOM.AFR.afrpc.Socket.SubTaskId,                                01362405        191
+   1   1       268                     AOM.AFR.afrpc.Socket.MaxDesc,                                  01362505        192
+   1   1       269                     AOM.AFR.afrpc.Socket.Service                                   01362605        193
+   1           270         end                                                                        01362705        194
+               271      else do                                                                       01362805        195
+   1   1       272         parse value API_Data,                                                      01362905        196
+   1   1       273                with Error.Name,                                                    01363005        197
+   1   1       274                     Error.Socket,                                                  01363105        198
+   1   1       275                     Error.Description                                              01363205        199
+   1   1       276         say Src.Exec afrpc ": Socket(Initialze) failed,"                           01363306        200
+   1   1       277         say Src.Exec afrpc ":    Error Number" API_rc                              01363506        201
+   1   1       278         say Src.Exec afrpc ":    Message Name" Error.Name                          01363606        202
+   1   1       279         say Src.Exec afrpc ":    Socket Type " Error.Socket                        01363706        203
+   1   1       280         say Src.Exec afrpc ":    Description " Error.Description                   01363806        204
+   1   1       281         return API_rc                                                              01363905        205
+   1           282         end                                                                        01364005        206
+               283                                                                                    01370002        207
+               284      parse value Socket('GetHostId'),                                              01380012        208
+               285             with API_rc,                                                           01390005        209
+               286                  AOM.AFR.afrpc.Socket.Host                                         01400005        210
+               287                                                                                    01410005        211
+               288      parse value Socket('GetHostName'),                                            01420012        212
+               289             with API_rc,                                                           01430005        213
+               290                  AOM.AFR.afrpc.Socket.HostName                                     01440005        214
+               291                                                                                    01450005        215
+               292      parse value Socket('GetDomainName'),                                          01460012        216
+               293             with API_rc,                                                           01470005        217
+               294                  AOM.AFR.afrpc.Socket.DomainName                                   01480005        218
+               295                                                                                    01490005        219
+               296      parse value Socket('Socket',,                                                 01500012        220
+               297                         'AF_INET',,                                                01510005        221
+               298                         'SOCK_STREAM'),                                            01520005        222
+               299             with API_rc,                                                           01530005        223
+               300                  API_Data                                                          01531005        224
+               301      if API_rc = 0 then do                                                         01551005        225
+   1   1       302         parse value API_Data,                                                      01552005        226
+   1   1       303                with AOM.AFR.afrpc.Socket.Id                                        01553106        227
+   1           304         end                                                                        01556005        228
+               305      else do                                                                       01557005        229
+   1   1       306         parse value API_Data,                                                      01558005        230
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       307                with Error.Name,                                                    01559005        231
+   1   1       308                     Error.Socket,                                                  01559105        232
+   1   1       309                     Error.Description                                              01559205        233
+   1   1       310         say Src.Exec afrpc ": Socket(Socket) failed,"                              01559306        234
+   1   1       311         say Src.Exec afrpc ":    Error Number" API_rc                              01559406        235
+   1   1       312         say Src.Exec afrpc ":    Message Name" Error.Name                          01559506        236
+   1   1       313         say Src.Exec afrpc ":    Socket Type " Error.Socket                        01559606        237
+   1   1       314         say Src.Exec afrpc ":    Description " Error.Description                   01559706        238
+   1   1       315         return API_rc                                                              01559805        239
+   1           316         end                                                                        01559905        240
+               317                                                                                    01560005        241
+               318      parse value Socket('SetSockOpt',,                                             01570012        242
+               319                          AOM.AFR.afrpc.Socket.Id,,                                 01580005        243
+               320                         'SOL_SOCKET',,                                             01590005        244
+               321                         'SO_ASCII',,                                               01600005        245
+               322                         'On'),                                                     01610005        246
+               323             with API_rc,                                                           01620005        247
+               324                  API_Data                                                          01641005        248
+               325      if API_rc > 0 then do                                                         01642006        249
+   1   1       326         parse value API_Data,                                                      01647005        250
+   1   1       327                with Error.Name,                                                    01648005        251
+   1   1       328                     Error.Socket,                                                  01649005        252
+   1   1       329                     Error.Description                                              01649105        253
+   1   1       330         say Src.Exec afrpc ": Socket(SetSockOpt) failed,"                          01649206        254
+   1   1       331         say Src.Exec afrpc ":    Error Number" API_rc                              01649306        255
+   1   1       332         say Src.Exec afrpc ":    Message Name" Error.Name                          01649406        256
+   1   1       333         say Src.Exec afrpc ":    Socket Type " Error.Socket                        01649506        257
+   1   1       334         say Src.Exec afrpc ":    Description " Error.Description                   01649606        258
+   1   1       335         return API_rc                                                              01649705        259
+   1           336         end                                                                        01649805        260
+               337                                                                                    01650005        261
+               338      parse value Socket('Connect',,                                                01660012        262
+               339                          AOM.AFR.afrpc.Socket.Id,,                                 01670005        263
+               340                         'AF_INET',                                                 01680005        264
+               341                          AOM.AFR.afrpc.Port,                                       01690005        265
+               342                          AOM.AFR.afrpc.IpAddress),                                 01700005        266
+               343             with API_rc,                                                           01710005        267
+               344                  API_Data                                                          01721105        268
+               345      if API_rc > 0 then do                                                         01721206        269
+   1   1       346         parse value API_Data,                                                      01721505        270
+   1   1       347                with Error.Name,                                                    01721605        271
+   1   1       348                     Error.Socket,                                                  01721705        272
+   1   1       349                     Error.Description                                              01721805        273
+   1   1       350         say Src.Exec afrpc ": Socket(Connect) failed,"                             01721906        274
+   1   1       351         say Src.Exec afrpc ":    Error Number" API_rc                              01722006        275
+   1   1       352         say Src.Exec afrpc ":    Message Name" Error.Name                          01722106        276
+   1   1       353         say Src.Exec afrpc ":    Socket Type " Error.Socket                        01722206        277
+   1   1       354         say Src.Exec afrpc ":    Description " Error.Description                   01722306        278
+   1   1       355         return API_rc                                                              01722405        279
+   1           356         end                                                                        01722505        280
+               357                                                                                    01722605        281
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               358      rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".SOCKET.","CKPT")                      01723005        282
+               359                                                                                    01723202        283
+               360      return 0                                                                      01723305        284
+               361                                                                                    01723402        285
+               362                                                                                    01723502        286
+               363   SendMessage:                                                                     01723602        287
+               364                                                                                    01723702        288
+               365      parse arg Message                                                             01723802        289
+               366                                                                                    01723902        290
+               367      parse value Socket('Send',,                                                   01726012        291
+               368                          AOM.AFR.afrpc.Socket.Id,,                                 01727002        292
+               369                          Message),                                                 01728003        293
+               370             with API_rc,                                                           01729005        294
+               371                  API_Data                                                          01729105        295
+               372      if API_rc > 0 then do                                                         01729206        296
+   1   1       373         parse value API_Data,                                                      01729505        297
+   1   1       374                with Error.Name,                                                    01729605        298
+   1   1       375                     Error.Socket,                                                  01729705        299
+   1   1       376                     Error.Description                                              01729805        300
+   1   1       377         say Src.Exec afrpc ": Socket(Send) failed,"                                01729906        301
+   1   1       378         say Src.Exec afrpc ":    Error Number" API_rc                              01730006        302
+   1   1       379         say Src.Exec afrpc ":    Message Name" Error.Name                          01730106        303
+   1   1       380         say Src.Exec afrpc ":    Socket Type " Error.Socket                        01730206        304
+   1   1       381         say Src.Exec afrpc ":    Description " Error.Description                   01730306        305
+   1   1       382         return API_rc                                                              01730405        306
+   1           383         end                                                                        01730505        307
+               384                                                                                    01731002        308
+               385      return 0                                                                      01740005        309
+               386                                                                                    01750002        310
+               387   StopConnection:                                                                  01760002        311
+               388                                                                                    01770002        312
+               389      parse value Socket('Close',,                                                  01801112        313
+               390                          AOM.AFR.afrpc.Socket.Id),                                 01801212        314
+               391             with API_rc,                                                           01801312        315
+               392                  API_Data                                                          01801412        316
+               393      if API_rc > 0 then do                                                         01802005        317
+   1   1       394         parse value API_Data,                                                      01805005        318
+   1   1       395                with Error.Name,                                                    01806005        319
+   1   1       396                     Error.Socket,                                                  01807005        320
+   1   1       397                     Error.Description                                              01808005        321
+   1   1       398         say Src.Exec afrpc ": Socket(Close) failed,"                               01809006        322
+   1   1       399         say Src.Exec afrpc ":    Error Number" API_rc                              01809106        323
+   1   1       400         say Src.Exec afrpc ":    Message Name" Error.Name                          01809206        324
+   1   1       401         say Src.Exec afrpc ":    Socket Type " Error.Socket                        01809306        325
+   1   1       402         say Src.Exec afrpc ":    Description " Error.Description                   01809406        326
+   1           403         end                                                                        01809605        327
+               404                                                                                    01810002        328
+               405      parse value Socket('Terminate',,                                              01820012        329
+               406                          AOM.AFR.afrpc.Socket.SubTaskId),                          01830002        330
+               407             with API_rc,                                                           01840002        331
+               408                  API_Data                                                          01851005        332
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               409      if API_rc > 0 then do                                                         01852005        333
+   1   1       410         parse value API_Data,                                                      01853005        334
+   1   1       411                with Error.Name,                                                    01854005        335
+   1   1       412                     Error.Socket,                                                  01855005        336
+   1   1       413                     Error.Description                                              01856005        337
+   1   1       414         say Src.Exec afrpc ": Socket(Close) failed,"                               01857006        338
+   1   1       415         say Src.Exec afrpc ":    Error Number" API_rc                              01858006        339
+   1   1       416         say Src.Exec afrpc ":    Message Name" Error.Name                          01859006        340
+   1   1       417         say Src.Exec afrpc ":    Socket Type " Error.Socket                        01859106        341
+   1   1       418         say Src.Exec afrpc ":    Description " Error.Description                   01859206        342
+   1           419         end                                                                        01859305        343
+               420                                                                                    01860002        344
+               421      return 0                                                                      01870005        345
+               422                                                                                    01880002        346
+               423   /*%INCLUDE AO$ERROR */                                                           01890002        347
+               424   /*         AO$ERROR - Exception handling routine. */                             00010008   12     1
+               425   /*                                                                               00020007   12     2
+               426      This is the default Error Routine for all user writen EXECS                   00030007   12     3
+               427   */                                                                               00040007   12     4
+               428   /* ------------------------------------------------------------------ */         00050007   12     5
+               429   HandleException:                                                                 00060007   12     6
+               430                                                                                    00070014   12     7
+               431     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   12     8
+               432     $Current.$TraceOpt = trace('O')                                                00080024   12     9
+               433     Parse source . $Mode $ModN .                                                   00090024   12    10
+               434     $ModN = "++ "$ModN":"                                                          00100024   12    11
+               435                                                                                    00110007   12    12
+               436     Drop $Type $Description $Location $Source                                      00120025   12    13
+               437     $Condition.           = ""                                                     00130024   12    14
+               438     $Condition.$Type      = condition("c")                                         00140024   12    15
+               439     $Condition.$Description = condition("d")                                       00150024   12    16
+               440     $Condition.$State     = condition("s")                                         00160024   12    17
+               441     $Condition.$Location  = SIGL                                                   00170024   12    18
+               442     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   12    19
+               443     FF = 'ff'x                                                                     00190016   12    20
+               444                                                                                    00200007   12    21
+               445     pad = 16   /* Pad size */                                                      00210007   12    22
+               446     pc  = "."  /* Pad character */                                                 00220007   12    23
+               447                                                                                    00230007   12    24
+               448     Do i = 4 To 5                                                                  00230226   12    25
+       1       449        $Line = sourceline(i)                                                       00230326   12    26
+       1       450        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   12    27
+   1   2       451           $Version = subword($Line,3,3)                                            00230526   12    28
+   1   2       452           Leave                                                                    00230726   12    29
+   1   1       453           End                                                                      00230826   12    30
+               454        End                                                                         00230926   12    31
+               455                                                                                    00231026   12    32
+               456     Say $ModN left("Version",pad,pc) $Version                                      00231426   12    33
+               457     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   12    34
+               458     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   12    35
+               459     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   12    36
+1===> Source Listing                              AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               460     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   12    37
+               461     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   12    38
+               462     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   12    39
+               463     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   12    40
+               464                                                                                    00300016   12    41
+               465     Select                                                                         00310007   12    42
+           1   466        When $Condition.$Type = "ERROR",                                            00320024   12    43
+           1   467           ! $Condition.$Type = "FAILURE",                                          00330024   12    44
+           1   468        Then Do                                                                     00340024   12    45
+       1   2   469           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   12    46
+       1   2   470           Say $ModN left("Return Code",pad,pc) RC                                  00360024   12    47
+           2   471           End                                                                      00370014   12    48
+           2   472                                                                                    00380014   12    49
+           1   473        When $Condition.$Type = "HALT",                                             00390024   12    50
+           1   474        Then Do                                                                     00400024   12    51
+       1   2   475           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   12    52
+           2   476           End                                                                      00420014   12    53
+           2   477                                                                                    00430014   12    54
+           1   478        When $Condition.$Type = "SYNTAX",                                           00440024   12    55
+           1   479        Then Do                                                                     00450024   12    56
+       1   2   480           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   12    57
+       1   2   481           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   12    58
+           2   482           End                                                                      00480014   12    59
+           2   483                                                                                    00490014   12    60
+           1   484        When $Condition.$Type = "NOVALUE",                                          00500024   12    61
+           1   485        Then Do                                                                     00510024   12    62
+       1   2   486           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   12    63
+           2   487           End                                                                      00530014   12    64
+           2   488                                                                                    00540014   12    65
+           1   489        Otherwise Do                                                                00550024   12    66
+       1   2   490           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   12    67
+       1   2   491                                                                                    00570014   12    68
+       1   2   492           If symbol("RC") = "VAR",                                                 00580014   12    69
+       1   2   493           Then Do                                                                  00590024   12    70
+   1   2   2   494              Say $ModN left("Return Code",pad,pc) RC                               00600024   12    71
+   1   1   2   495              End                                                                   00610016   12    72
+           2   496           End                                                                      00620014   12    73
+               497        End /* select */                                                            00630014   12    74
+               498                                                                                    00640007   12    75
+               499     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   12    76
+               500     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   12    77
+               501     Return 16                                                                      00670014   12    78
+               502                                                                                    00680014   12    79
+               503   /* End of  AO$ERROR                                                */            00690011   12    80
+               504                                                                                    01900002        348
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   12
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ARG                            BUILT-IN   95(f)  97(f)  98(f)
+ CONDITION                      BUILT-IN  438(f) 439(f) 440(f)
+ COPIES                         BUILT-IN   66(f)
+ DATE                           BUILT-IN  431(f)
+ DEQUEUE                        EXT RTN   190(f) 222(f) 241(f)
+ D2C                            BUILT-IN  219(f)
+ ENQUEUE                        EXT RTN   179(f) 209(f) 236(f)
+ ERRORTEXT                      BUILT-IN  481(f)
+ HANDLEEXCEPTION                LABEL      28(S)  32(S)  36(S)  40(S) 429(d)
+ INFO                           EXT RTN   163(c)
+ LEFT                           BUILT-IN   55(f)  63(f)  64(f)  71(f)  91(f) 141(f) 216(f) 456(f) 457(f) 458(f) 459(f)
+                                          460(f) 461(f) 462(f) 463(f) 469(f) 470(f) 475(f) 480(f) 481(f) 486(f) 490(f)
+                                          494(f)
+ OVERLAY                        BUILT-IN   70(f)
+ POS                            BUILT-IN   69(f) 450(f)
+ POSTQUEUE                      LABEL     151(c) 205(d)
+ SENDMESSAGE                    LABEL     158(f) 183(f) 363(d)
+ SHARVDEL                       EXT RTN   186(f) 249(f)
+ SHARVGET                       EXT RTN    60(f)  61(f) 115(f) 172(f) 181(f) 211(f) 238(f)
+ SHARVPUT                       EXT RTN   176(f) 189(f) 221(f) 240(f) 358(f)
+ SOCKET                         SYSTM RTN 256(f) 260(f) 284(f) 288(f) 292(f) 296(f) 318(f) 338(f) 367(f) 389(f) 405(f)
+ SOURCELINE                     BUILT-IN   68(f) 442(f) 449(f)
+ SPACE                          BUILT-IN   98(f)
+ STARTCONNECTION                LABEL     145(f) 157(f) 254(d)
+ STOPCONNECTION                 LABEL     147(f) 159(f) 387(d)
+ STOPQUEUE                      LABEL     154(c) 234(d)
+ STRIP                          BUILT-IN   55(f)  91(f) 442(f)
+ SUBWORD                        BUILT-IN   70(f) 451(f)
+ SYMBOL                         BUILT-IN   62(f) 117(f) 133(f) 135(f) 137(f) 173(f) 212(f) 492(f)
+ SYSVGET                        EXT RTN   114(c)
+ TIME                           BUILT-IN  217(f) 431(f)
+ TRACE                          BUILT-IN   77(f) 432(f) 499(f)
+ TRANSLATE                      BUILT-IN   63(f)  64(f) 431(f)
+ VALUE                          BUILT-IN   63(f)
+ WAITQUEUE                      LABEL     146(c) 169(d)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    96    437   
+ ' '                            LIT STR    70     70   
+ '  '                           LIT STR   431   
+ '.'                            LIT STR   115    446   
+ '.IPAddress'                   LIT STR   117   
+ '.Port'                        LIT STR   137   
+ '.Queue.0'                     LIT STR   133    173    212   
+ '.QUEUE.'                      LIT STR   172    176    181    186    189    211    221    238    240   
+ '.SOCKET.'                     LIT STR   249    358   
+ '.TraceOpt'                    LIT STR    61     62     63   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   13
+ Item                           Attribute Line References
+  
+ '.WaitTime'                    LIT STR   135   
+ '++ '                          LIT STR   434   
+ ')'                            LIT STR   199   
+ '-'                            LIT STR    66   
+ '---- Start of'                LIT STR    75   
+ '/*%Copyright'                 LIT STR    69    450   
+ ','                            LIT STR   481   
+ ':'                            LIT STR   434   
+ ':    Description '            LIT STR   280    314    334    354    381    402    418   
+ ':    Error Number'            LIT STR   277    311    331    351    378    399    415   
+ ':    Message Name'            LIT STR   278    312    332    352    379    400    416   
+ ':    Socket Type '            LIT STR   279    313    333    353    380    401    417   
+ ': qname = '                   LIT STR   195    227    246   
+ ': rc = '                      LIT STR   194    226    245   
+ ': rname = '                   LIT STR   196    228    247   
+ ': PostQueue done ...'         LIT STR   230   
+ ': PostQueue ENQUEUE failed'   LIT STR   225   
+ ': Socket(Close) failed,'      LIT STR   398    414   
+ ': Socket(Connect) failed,'    LIT STR   350   
+ ': Socket(Initialze) failed,'  LIT STR   276   
+ ': Socket(Send) failed,'       LIT STR   377   
+ ': Socket(SetSockOpt) failed,' LIT STR   330   
+ ': Socket(Socket) failed,'     LIT STR   310   
+ ': StopQueue done ...'         LIT STR   250   
+ ': StopQueue ENQUEUE failed'   LIT STR   244   
+ ': Unknown destination request LIT STR   119   
+ ed ...'                        
+ ': WaitQueue done ...'         LIT STR   201   
+ ': WaitQueue entered ...'      LIT STR   171   
+ ': WaitQueue ENQUEUE failed'   LIT STR   193   
+ 'õ'                            LIT STR    55     91   
+ 'c'                            LIT STR   438   
+ 'd'                            LIT STR   439   
+ 'does not support activity'    LIT STR   163   
+ 's'                            LIT STR   440   
+ 't'                            LIT STR   442   
+ 'AF_INET'                      LIT STR   297    340   
+ 'AFHOST'                       LIT STR    58   
+ 'AFRSEND'                      LIT STR   261   
+ 'AOM'                          LIT STR   140   
+ 'AOM.AFR.'                     LIT STR   115    117    133    135    137    172    173    176    181    186    189   
+                                          211    212    221    238    240    249    358   
+ 'AOM.Exec.'                    LIT STR    61     62     63   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    60   
+ 'AOM$AFR QUEUE:'               LIT STR   141   
+ 'AOSYSID'                      LIT STR   114   
+ 'Check method'                 LIT STR   458   
+ 'Close'                        LIT STR   389   
+ 'Connect'                      LIT STR   338   
+ 'CKPT'                         LIT STR   176    189    221    240    358   
+ 'COMMAND'                      LIT STR   118   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   14
+ Item                           Attribute Line References
+  
+ 'Description'                  LIT STR   490   
+ 'DOIT'                         LIT STR   156   
+ 'Error text'                   LIT STR   480   
+ 'Exception condition detected. LIT STR   458   
+ '                              
+ 'Exception state'              LIT STR   460   
+ 'Exception type'               LIT STR   459   
+ 'Exec'                         LIT STR   163   
+ 'ERROR'                        LIT STR   466    500   
+ 'EXCL'                         LIT STR   179    209    236   
+ 'Failed cmd'                   LIT STR   469   
+ 'FAILURE'                      LIT STR   467   
+ 'FUNCTION'                     LIT STR   123    500   
+ 'GetDomainName'                LIT STR   292   
+ 'GetHostId'                    LIT STR   284   
+ 'GetHostName'                  LIT STR   288   
+ 'Halt reqst'                   LIT STR   475   
+ 'HALT'                         LIT STR   473   
+ 'Initialize'                   LIT STR   260   
+ 'Invocation Mode'              LIT STR   457   
+ 'L'                            LIT STR   431   
+ 'NOVALUE'                      LIT STR   484   
+ 'O'                            LIT STR    65    432   
+ 'Off'                          LIT STR    59   
+ 'On'                           LIT STR   322   
+ 'OFF'                          LIT STR   178    184    239   
+ 'ON'                           LIT STR   175   
+ 'Return Code'                  LIT STR   470    494   
+ 'RC'                           LIT STR   492   
+ 'REXX error'                   LIT STR   481   
+ 'S'                            LIT STR   431   
+ 'Send'                         LIT STR   367   
+ 'SetSockOpt'                   LIT STR   318   
+ 'Socket'                       LIT STR   296   
+ 'Source'                       LIT STR   463   
+ 'Source line #'                LIT STR   462   
+ 'SEND'                         LIT STR   150   
+ 'SO_ASCII'                     LIT STR   321   
+ 'SOCK_STREAM'                  LIT STR   298   
+ 'SOL_SOCKET'                   LIT STR   320   
+ 'START'                        LIT STR   144   
+ 'STEP'                         LIT STR   179    190    209    222    236    241   
+ 'STOP'                         LIT STR   153   
+ 'SUBROUTINE'                   LIT STR   127   
+ 'SYNTAX'                       LIT STR   478   
+ 'SYSTEM'                       LIT STR    60     61    115    172    176    181    186    189    211    221    238   
+                                          240    249    358   
+ 'Terminate'                    LIT STR   405   
+ 'Time of Error'                LIT STR   461   
+ 'Variable'                     LIT STR   486   
+ 'Version'                      LIT STR    69    256    450    456   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   15
+ Item                           Attribute Line References
+  
+ 'VAR'                          LIT STR    62    117    133    135    137    173    212    492   
+ 'WAIT'                         LIT STR   179    209    236   
+ 'WAIT SECONDS('                LIT STR   199   
+ 0                              NUMBER     69    134    134    145    157    174    174    180    182    184    188   
+                                          188    210    213    213    214    215    237    265    301    325    345   
+                                          360    372    385    393    409    421    450   
+ 1                              NUMBER     63     64     67     95     97    112    136    182    214   
+ '10.1.193.10'                  LIT STR   110   
+ '1000'                         LIT STR   111   
+ 1000                           NUMBER    138   
+ 12                             NUMBER    124    128   
+ '1234.56.78'                   LIT STR   431   
+ '12345678'                     LIT STR   431   
+ 16                             NUMBER     70    445    501   
+ 2                              NUMBER     70   
+ 3                              NUMBER    451    451   
+ 37                             NUMBER    219   
+ 4                              NUMBER     70    216    448   
+ 5                              NUMBER     67    448   
+ 67                             NUMBER     66     71   
+ 8                              NUMBER     55     91    141   
+ 'FF'X                          HEX STR   443   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  436(d) 439    469    475    480    486    490   
+ $LINE                          SIMP VAR   68(s)  69     70    449(s) 450    451   
+ $LOCATION                      SIMPV+++  436(d) 441    462   
+ $MODE                          SIMP VAR  433(s) 457    500   
+ $MODN                          SIMP VAR  433(s) 434(s) 434    456    457    458    459    460    461    462    463   
+                                          469    470    475    480    481    486    490    494   
+ $SOURCE                        SIMPV+++  436(d) 442    463   
+ $STATE                         SIMPV+++  440    460   
+ $TIME                          SIMP VAR  431(s) 461   
+ $TR                            SIMP VAR   63(s)  64(s)  65     77   
+ $TRACEOPT                      SIMPV+++  432    499    499   
+ $TYPE                          SIMPV+++  436(d) 438    459    466    467    473    478    484   
+ $VERSION                       SIMP VAR   66(s)  70(s)  70     71(s)  71     75    451(s) 456   
+ ACTIVITY                       SIMP VAR  107(s) 144    150    153    156    163   
+ AFR                            SIMPV+++  110    111    112    134    136    138    174    175    178    182    183   
+                                          184    185    188    199    213    214    215    220    239    258    267   
+                                          268    269    286    290    294    303    319    339    341    342    368   
+                                          390    406   
+ AFRPC                          SIMP VAR  108(s) 115    117    119    133    134    135    136    137    138    141   
+                                          171    172    173    174    175    176    178    181    182    183    184   
+                                          185    186    188    189    193    194    195    196    199    201    211   
+                                          212    213    214    215    220    221    225    226    227    228    230   
+                                          238    239    240    244    245    246    247    249    250    258    267   
+                                          268    269    276    277    278    279    280    286    290    294    303   
+                                          310    311    312    313    314    319    330    331    332    333    334   
+                                          339    341    342    350    351    352    353    354    358    368    377   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   16
+ Item                           Attribute Line References
+  
+                                          378    379    380    381    390    398    399    400    401    402    406   
+                                          414    415    416    417    418   
+ AFR1                           SIMPV+++  110    111    112   
+ AOSYSID                        SIMPV+++  216   
+ API_DATA                       SIMP VAR  263(s) 266    272    300(s) 302    306    324(s) 326    344(s) 346    371(s)
+                                          373    392(s) 394    408(s) 410   
+ API_RC                         SIMP VAR  257(s) 262(s) 265    277    281    285(s) 289(s) 293(s) 299(s) 301    311   
+                                          315    323(s) 325    331    335    343(s) 345    351    355    370(s) 372   
+                                          378    382    391(s) 393    399    407(s) 409    415   
+ ARG                            SIMP VAR   96(s)  98(s)  98    101(s) 104    105   
+ ARG1                           SIMP VAR  104(s) 107   
+ ARG2                           SIMP VAR  104(s) 108   
+ ARG3                           SIMP VAR  105(s) 151    158   
+ ASIDNAME                       SIMPV+++   51     87   
+ CMD                            SIMPV+++   50     86   
+ DD                             SIMPV+++   50     86   
+ DESCRIPTION                    SIMPV+++  275    280    309    314    329    334    349    354    376    381    397   
+                                          402    413    418   
+ DOMAINNAME                     SIMPV+++  294   
+ DSN                            SIMPV+++   50     86   
+ ENV                            SIMPV+++   49     85   
+ EXEC                           SIMPV+++   49     52     59     61     62     63     64     75     85     88    119   
+                                          163    171    193    194    195    196    201    225    226    227    228   
+                                          230    244    245    246    247    250    276    277    278    279    280   
+                                          310    311    312    313    314    330    331    332    333    334    350   
+                                          351    352    353    354    377    378    379    380    381    398    399   
+                                          400    401    402    414    415    416    417    418   
+ FF                             SIMP VAR  443(s)
+ GLOBALEXEC                     SIMPV+++   59     64   
+ HOST                           SIMPV+++  286   
+ HOSTCMD                        SIMPV+++   50     58     86   
+ HOSTNAME                       SIMPV+++  290   
+ I                              SIMP VAR   67(s)  68     97(s)  98    182(s) 183    185    186    214(s) 215    220   
+                                          448(s) 449   
+ ID                             SIMPV+++  303    319    339    368    390   
+ IPADDRESS                      SIMPV+++  110    342   
+ MAXDESC                        SIMPV+++  268   
+ MESSAGE                        SIMP VAR  207(s) 216(s) 218    220    365(s) 369   
+ MODE                           SIMPV+++   49     85    118    123    127   
+ NAME                           SIMPV+++  273    278    307    312    327    332    347    352    374    379    395   
+                                          400    411    416   
+ PAD                            SIMP VAR  445(s) 456    457    458    459    460    461    462    463    469    470   
+                                          475    480    481    486    490    494   
+ PC                             SIMP VAR  446(s) 456    457    458    459    460    461    462    463    469    470   
+                                          475    480    481    486    490    494   
+ PORT                           SIMPV+++  111    138    341   
+ QNAME                          SIMP VAR  140(s) 179    190    195    209    222    227    236    241    246   
+ QUEUE                          SIMPV+++  112    134    174    175    178    182    183    184    185    188    199   
+                                          213    214    215    220    239   
+ RC                             SIMP VAR   60(s)  61(s)  77(s) 115(s) 147(s) 158(s) 159(s) 172(s) 176(s) 179(s) 180   
+                                          181(s) 183(s) 184    186(s) 189(s) 190(s) 194    209(s) 210    211(s) 221(s)
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   17
+ Item                           Attribute Line References
+  
+                                          222(s) 226    236(s) 237    238(s) 240(s) 241(s) 245    249(s) 358(s) 470   
+                                          481    481    494   
+ RESOURCE                       SIMPV+++   52     55     88     91   
+ RNAME                          SIMP VAR  141(s) 179    190    196    209    222    228    236    241    247   
+ SERVICE                        SIMPV+++  269   
+ SIGL                           SIMP VAR  441    442   
+ SOCKET                         SIMPV+++  258    267    268    269    274    279    286    290    294    303    308   
+                                          313    319    328    333    339    348    353    368    375    380    390   
+                                          396    401    406    412    417   
+ STATUS                         SIMPV+++  175    178    184    239   
+ SUBTASKID                      SIMPV+++  267    406   
+ TOKEN                          SIMPV+++   51     87   
+ TRACEOPT                       SIMPV+++   59     64   
+ TRAPID                         SIMPV+++   55     91   
+ VERSION                        SIMPV+++  258   
+ WAITTIME                       SIMPV+++  112    136    199   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      437(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  439(s) 469    475    480    486    490   
+   $CONDITION.$LOCATION         COMP VAR  441(s) 462   
+   $CONDITION.$SOURCE           COMP VAR  442(s) 463   
+   $CONDITION.$STATE            COMP VAR  440(s) 460   
+   $CONDITION.$TYPE             COMP VAR  438(s) 459    466    467    473    478    484   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  432(s) 499(s) 499   
+ AOM.                           STEM     
+   AOM.AFR.AFRPC.IPADDRESS      COMP VAR  342   
+   AOM.AFR.AFRPC.PORT           COMP VAR  138(s) 341   
+   AOM.AFR.AFRPC.QUEUE.I        COMP VAR  183    185(d) 220(s)
+   AOM.AFR.AFRPC.QUEUE.STATUS   COMP VAR  175(s) 178    184(s) 239(s)
+   AOM.AFR.AFRPC.QUEUE.WAITTIME COMP VAR  199   
+   AOM.AFR.AFRPC.QUEUE.0        COMP VAR  134(s) 174(s) 182    188(s) 213(s) 214    215(s)
+   AOM.AFR.AFRPC.SOCKET.DOMAINN COMP VAR  294(s)
+     AME                        
+   AOM.AFR.AFRPC.SOCKET.HOST    COMP VAR  286(s)
+   AOM.AFR.AFRPC.SOCKET.HOSTNAM COMP VAR  290(s)
+     E                          
+   AOM.AFR.AFRPC.SOCKET.ID      COMP VAR  303(s) 319    339    368    390   
+   AOM.AFR.AFRPC.SOCKET.MAXDESC COMP VAR  268(s)
+   AOM.AFR.AFRPC.SOCKET.SERVICE COMP VAR  269(s)
+   AOM.AFR.AFRPC.SOCKET.SUBTASK COMP VAR  267(s) 406   
+     ID                         
+   AOM.AFR.AFRPC.SOCKET.VERSION COMP VAR  258(s)
+   AOM.AFR.AFRPC.WAITTIME       COMP VAR  136(s)
+   AOM.AFR.AFR1.IPADDRESS       COMP VAR  110(s)
+   AOM.AFR.AFR1.PORT            COMP VAR  111(s)
+   AOM.AFR.AFR1.QUEUE.WAITTIME  COMP VAR  112(s)
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   59(s)  64   
+ ERROR.                         STEM     
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   18
+ Item                           Attribute Line References
+  
+   ERROR.DESCRIPTION            COMP VAR  275(s) 280    309(s) 314    329(s) 334    349(s) 354    376(s) 381    397(s)
+                                          402    413(s) 418   
+   ERROR.NAME                   COMP VAR  273(s) 278    307(s) 312    327(s) 332    347(s) 352    374(s) 379    395(s)
+                                          400    411(s) 416   
+   ERROR.SOCKET                 COMP VAR  274(s) 279    308(s) 313    328(s) 333    348(s) 353    375(s) 380    396(s)
+                                          401    412(s) 417   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   51(s)  87(s)
+   SRC.CMD                      COMP VAR   50(s)  86(s)
+   SRC.DD                       COMP VAR   50(s)  86(s)
+   SRC.DSN                      COMP VAR   50(s)  86(s)
+   SRC.ENV                      COMP VAR   49(s)  85(s)
+   SRC.EXEC                     COMP VAR   49(s)  52     61     62     63     75     85(s)  88    119    163    171   
+                                          193    194    195    196    201    225    226    227    228    230    244   
+                                          245    246    247    250    276    277    278    279    280    310    311   
+                                          312    313    314    330    331    332    333    334    350    351    352   
+                                          353    354    377    378    379    380    381    398    399    400    401   
+                                          402    414    415    416    417    418   
+   SRC.HOSTCMD                  COMP VAR   50(s)  58     86(s)
+   SRC.MODE                     COMP VAR   49(s)  85(s) 118    123    127   
+   SRC.RESOURCE                 COMP VAR   52(s)  55     88(s)  91   
+   SRC.TOKEN                    COMP VAR   51(s)  87(s)
+   SRC.TRAPID                   COMP VAR   55(s)  91(s)
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1       199         "WAIT SECONDS("AOM.AFR.afrpc.QUEUE.WaitTime")"                             00772016        123
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        60      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        61      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+               114   call SYSVGET 'AOSYSID'                                                           00165008         38
+                          !
+               115   rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".")                                       00170005         39
+                          !
+       1   2   145         if StartConnection() = 0 then do                                           00204109         69
+                              !
+   1   2   2   146            call WaitQueue                                                          00204205         70
+                                   !
+   1   2   2   147            rc = StopConnection()                                                   00204405         71
+                                   !
+       1   2   151         call PostQueue arg3                                                        00210002         75
+                                !
+       1   2   154         call StopQueue                                                             00240002         78
+                                !
+       1   2   157         if StartConnection() = 0 then do                                           00280005         81
+                              !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   19
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   158            rc = SendMessage(arg3)                                                  00280106         82
+                                   !
+   1   2   2   159            rc = StopConnection()                                                   00281005         83
+                                   !
+           2   163         call INFO "Exec" Src.Exec "does not support activity" activity             00320002         87
+                                !
+               169   WaitQueue:                                                                       00380002         93
+                     !
+               172      rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                              00400002         96
+                             !
+               176      rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                       00430004        100
+                             !
+       1       179         rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')                         00590002        103
+                                !
+   1   2       181            rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                        00610002        105
+                                   !
+   1   3       183               rc = SendMessage(AOM.AFR.afrpc.QUEUE.i)                              00630005        107
+                                      !
+   1   3       186               rc = SHARVDEL("SYSTEM","AOM.AFR."afrpc".QUEUE."i)                    00650002        110
+                                      !
+   1   2       189            rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                 00680004        113
+                                   !
+   1   2       190            rc = DEQUEUE(Qname, Rname, 'STEP')                                      00690002        114
+                                   !
+       1       199         "WAIT SECONDS("AOM.AFR.afrpc.QUEUE.WaitTime")"                             00772016        123
+                           !
+               205   PostQueue:                                                                       00830002        129
+                     !
+               209      rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')                            00870002        133
+                             !
+   1   1       211         rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                           00890002        135
+                                !
+   1   1       221         rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                    00930004        145
+                                !
+   1   1       222         rc = DEQUEUE(Qname, Rname, 'STEP')                                         00940002        146
+                                !
+               234   StopQueue:                                                                       01060002        158
+                     !
+               236      rc = ENQUEUE(Qname, Rname, 'STEP', 'EXCL', 'WAIT')                            01080002        160
+                             !
+   1   1       238         rc = SHARVGET("SYSTEM","AOM.AFR."afrpc".QUEUE.")                           01100002        162
+                                !
+   1   1       240         rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".QUEUE.","CKPT")                    01120004        164
+                                !
+   1   1       241         rc = DEQUEUE(Qname, Rname, 'STEP')                                         01130002        165
+                                !
+               249      rc = SHARVDEL("SYSTEM","AOM.AFR."afrpc".SOCKET.")                             01201006        173
+                             !
+               254   StartConnection:                                                                 01250002        178
+                     !
+               256      parse value Socket('Version'),                                                01270012        180
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   20
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                    !
+               260      parse value Socket('Initialize',,                                             01310012        184
+                                    !
+               284      parse value Socket('GetHostId'),                                              01380012        208
+                                    !
+               288      parse value Socket('GetHostName'),                                            01420012        212
+                                    !
+               292      parse value Socket('GetDomainName'),                                          01460012        216
+                                    !
+               296      parse value Socket('Socket',,                                                 01500012        220
+                                    !
+               318      parse value Socket('SetSockOpt',,                                             01570012        242
+                                    !
+               338      parse value Socket('Connect',,                                                01660012        262
+                                    !
+               358      rc = SHARVPUT("SYSTEM","AOM.AFR."afrpc".SOCKET.","CKPT")                      01723005        282
+                             !
+               363   SendMessage:                                                                     01723602        287
+                     !
+               367      parse value Socket('Send',,                                                   01726012        291
+                                    !
+               387   StopConnection:                                                                  01760002        311
+                     !
+               389      parse value Socket('Close',,                                                  01801112        313
+                                    !
+               405      parse value Socket('Terminate',,                                              01820012        329
+                                    !
+               429   HandleException:                                                                 00060007   12     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(AOM$AFR)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:55:29       Date: 2008-03-11                    Page:   21
+                                                                                                                         
+  
+ REXX Lines  504
+  
+ Size of compiled program in bytes  43320
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  10:55:30

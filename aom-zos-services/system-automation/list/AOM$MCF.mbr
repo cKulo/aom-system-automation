@@ -1,0 +1,1275 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(AOM$MCF))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(AOM$MCF))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(AOM$MCF))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(AOM$MCF))                  RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AOM$MCF))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00020000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00030000          3
+                 4   /*%Copyright Version 01.33  2004.08.23   08:55:15.256737 */                      00031033          4
+                 5   /*                                                                               00040000          5
+                 6   <help>                                                                           00041025          6
+                 7                                                                                    00050000          7
+                 8      Provides an Operator interface to message                                     00060000          8
+                 9      groups controled by MCF.                                                      00070000          9
+                10                                                                                    00080000         10
+                11      Activities:    START                                                          00090015         11
+                12                     STOP                                                           00100015         12
+                13                     MCF ...                                                        00110007         13
+                14                         REFRESH      group                                         00111031         14
+                15                         ADD          member!group                                  00112033         15
+                16                         DELETE       group                                         00113031         16
+                17                         DISABLE      group                                         00114031         17
+                18                         ENABLE       group                                         00115031         18
+                19                         INITIALIZE                                                 00116007         19
+                20                         REINITIALIZE                                               00116131         20
+                21                         TERMINATE                                                  00117007         21
+                22                         SHOW         pattern                                       00118031         22
+                23                         STATUS       pattern                                       00119031         23
+                24                                                                                    00119107         24
+                25      To add a single new MCF$... member, enter AOM EX MCF$... to define            00119226         25
+                26      all traps defined in the group, and then enter MCF ADD MCF$... to             00119326         26
+                27      add and enable the traps                                                      00119426         27
+                28                                                                                    00119526         28
+                29   </help>                                                                          00119625         29
+                30   */                                                                               00120000         30
+                31                                                                                    00130000         31
+                32   /*%INCLUDE AO$EXC */                                                             00140000         32
+                33   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                34   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                35   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                36     Signal On Error   name HandleException                                         00020004    2     2
+                37   /* End of  AO$EXCE                                                 */            00030002    2     3
+                38   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                39   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                40     Signal On Halt    name HandleException                                         00020003    3     2
+                41   /* End of  AO$EXCH                                                 */            00030001    3     3
+                42   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                43   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                44     Signal On Novalue name HandleException                                         00020003    4     2
+                45   /* End of  AO$EXCN                                                 */            00030001    4     3
+                46   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                47   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                48     Signal On Syntax  name HandleException                                         00020002    5     2
+                49   /* End of  AO$EXCS                                                  */           00030000    5     3
+                50   /* End of  AO$EXC                                                  */            00060003    1     6
+                51   /*%INCLUDE AO$TRACE */                                                           00150000         33
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                53                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                54                                                                                    00030000    6     3
+                55   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                56   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                57   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                58                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                59                Src.Asidname Src.Token                                              00040000    7     4
+                60   Src.Resource = Src.Exec                                                          00050002    7     5
+                61   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                62   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                63   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                64   /* End of  AO$TRPID                                                  */          00070000    8     3
+                65   /* End of  AO$PARSE                                                  */          00070000    7     7
+                66   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        67      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        68      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        69      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        70      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        71      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        72      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        73      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        74         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        75         Do i = 1 To 5                                                              00170312    6    14
+   2   3        76            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        77            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        78               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        79               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        80               Leave                                                                00170915    6    19
+   3   3        81               End                                                                  00171015    6    20
+   2   2        82            End                                                                     00171115    6    21
+   2   2        83         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        84         End                                                                        00171315    6    23
+   1   1        85      RC = trace($TR)                                                               00171415    6    24
+   1            86      End                                                                           00172006    6    25
+                87   /* End of  AO$TRACE                                                */            00180006    6    26
+                88   /*%INCLUDE AO$ARG */                                                             00160000         34
+                89   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                90                                                                                    00020005    9     2
+                91   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                92   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                93   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                94                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                95                Src.Asidname Src.Token                                              00040000   10     4
+                96   Src.Resource = Src.Exec                                                          00050002   10     5
+                97   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                98   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                99   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+               100   /* End of  AO$TRPID                                                  */          00070000   11     3
+               101   /* End of  AO$PARSE                                                  */          00070000   10     7
+               102                                                                                    00040005    9     4
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1       104      arg = ''                                                                      00060009    9     6
+   1   1       105      Do i = 1 to arg()                                                             00070009    9     7
+   1   2       106         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1       107         End                                                                        00090009    9     9
+   1           108      End                                                                           00100009    9    10
+               109   Else Parse Arg arg                                                               00110009    9    11
+               110   /* End of  AO$ARG                                                  */            00120007    9    12
+               111                                                                                    00170000         35
+               112   Parse Upper Var Arg arg1 .                                                       00180025         36
+               113   activity = arg1                                                                  00190000         37
+               114                                                                                    00200000         38
+               115   Call GLBVGET 'AOTTYPE', 'AOTEXT'                                                 00210025         39
+               116   Call SYSVGET 'AOSYSID'                                                           00211025         40
+               117                                                                                    00220000         41
+               118   Select                                                                           00230025         42
+           1   119   /*%INCLUDE AO$HELP */                                                            00230125         43
+           1   120   /*         AO$HELP - Scan REXX source for help                     */            00010006   12     1
+           1   121                                                                                    00020006   12     2
+           1   122         When activity = '?',                                                       00030008   12     3
+           1   123            ! activity = 'HELP' Then Do                                             00030108   12     4
+       1   2   124            HelpLine = 0                                                            00040006   12     5
+       1   2   125            Do i = 1 To sourceline()                                                00050006   12     6
+       2   2   126               Line = sourceline(i)                                                 00060006   12     7
+       2   2   127               If pos('/*%Copyright' 'Version', Line) > 0 Then                      00061011   12     8
+   1   2   2   128                  Queue subword(Line,2,4)                                           00062011   12     9
+       2   2   129               If HelpLine = 1 Then Do                                              00070006   12    10
+   1   3   2   130                  If wordpos('</help>', Line) > 0 Then Leave                        00080006   12    11
+   1   3   2   131                  Queue strip(Line, 'Trailing')                                     00090006   12    12
+   1   2   2   132                  End                                                               00100006   12    13
+       2   2   133               Else Do                                                              00110006   12    14
+   1   3   2   134                  If wordpos('<help>', Line) > 0 Then Do                            00120006   12    15
+   2   4   2   135                     HelpLine = 1                                                   00130006   12    16
+   2   4   2   136                     Iterate                                                        00140006   12    17
+   2   3   2   137                     End                                                            00150006   12    18
+   1   2   2   138                  End                                                               00160006   12    19
+       1   2   139               End                                                                  00170006   12    20
+       1   2   140            If queued() = 0 Then Queue 'Sorry, no Help available !'                 00180006   12    21
+       1   2   141                            Else Push 'Help for REXX Exec' Src.Exec                 00190006   12    22
+           2   142            End                                                                     00200006   12    23
+           2   143   /* End of  AO$HELP                                                 */            00210006   12    24
+           1   144      When abbrev('START',activity) Then Do                                         00231025         44
+       1   2   145         Call MCFInitialize                                                         00250025         45
+           2   146         End                                                                        00260025         46
+           2   147                                                                                    00270000         47
+           1   148      When abbrev('STOP',activity) Then Do                                          00271025         48
+       1   2   149         Call MCFTerminate                                                          00290025         49
+           2   150         End                                                                        00300025         50
+           2   151                                                                                    00310000         51
+           1   152      When activity = 'MCF' Then Do                                                 00320025         52
+       1   2   153         Call MCFCommandProcessor                                                   00330025         53
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           2   154         End                                                                        00340025         54
+           2   155                                                                                    00350000         55
+           1   156      Otherwise                                                                     00360025         56
+           2   157      If Src.Mode = "SUBROUTINE" Then Do                                            00370025         57
+   1   1   2   158         aotext = "MCF "Arg                                                         00380025         58
+   1   1   2   159         Call MCFCommandProcessor                                                   00390025         59
+   1       2   160         End                                                                        00400025         60
+           2   161      Else Do                                                                       00410025         61
+   1   1   2   162         Queue "Exec" Src.Exec "does not support activity" activity                 00420025         62
+   1       2   163         End                                                                        00430025         63
+               164      End                                                                           00440025         64
+               165                                                                                    00450000         65
+               166   /*%INCLUDE AO$INFO */                                                            00451025         66
+               167   /*         AO$INFO - write queued line to Operator console         */            00010000   13     1
+               168                                                                                    00020000   13     2
+               169   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   13     3
+               170                                                                                    00040000   13     4
+               171   /* End of  AO$INFO                                                 */            00050000   13     5
+               172   Return                                                                           00460025         67
+               173                                                                                    00470000         68
+               174                                                                                    00480000         69
+               175   MCFInitialize:                                                                   00490000         70
+               176                                                                                    00500000         71
+               177      "TRAP DEL("Src.TrapId"*)"                                                     00530024         72
+               178      "TRAP DEL(MCF$*)"                                                             00540000         73
+               179      "TRAP ADD("Src.TrapId"COMMANDINTERFACE)",                                     00550024         74
+               180       "CMD('MCF *CMD')",                                                           00560000         75
+               181       "ACTION('EX "Src.Exec" ''MCF''')",                                           00570024         76
+               182       "SUPPRESS AOTRAP LOG",                                                       00580029         77
+               183       "ENABLE"                                                                     00590000         78
+               184      RC = SHARVDEL("SYSTEM","MCF.")                                                00600025         79
+               185                                                                                    00610000         80
+               186      MCF.Groups = ''                                                               00620000         81
+               187      RC = SHARVPUT("SYSTEM","MCF.Groups")                                          00621025         82
+               188                                                                                    00630000         83
+               189      Call RXDIR 'AOM.LIB.EXEC' 'MCF$*'                                             00630125         84
+               190      Do i = 1 to queued()                                                          00630225         85
+       1       191         Parse Pull member .                                                        00630325         86
+       1       192         If substr(member,1,4) = 'MCF$' Then Do                                     00630425         87
+   1   2       193            If strip(substr(member,5)) >< '' Then Do                                00630525         88
+   2   3       194               Signal off Error                                                     00630725         89
+   2   3       195               "EX "member                                                          00630819         90
+   2   3       196   /*%INCLUDE AO$EXCE */                                                            00630918         91
+   2   3       197   /*         AO$EXCE - Set up exception handling. */                               00010002   14     1
+   2   3       198     Signal On Error   name HandleException                                         00020004   14     2
+   2   3       199   /* End of  AO$EXCE                                                 */            00030002   14     3
+   2   2       200               End                                                                  00631025         92
+   1   1       201            End                                                                     00631125         93
+               202         End                                                                        00631225         94
+               203                                                                                    01139100         95
+               204      RC = SHARVGET("SYSTEM","MCF.")                                                01139225         96
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               205                                                                                    01139310         97
+               206      Do i = 1 to words(MCF.Groups)                                                 01280025         98
+       1       207         Group = word(MCF.Groups,i)                                                 01290025         99
+       1       208         Call AddGroup(Group)                                                       01300025        100
+               209         End                                                                        01310025        101
+               210                                                                                    01320000        102
+               211      Return                                                                        01330025        103
+               212                                                                                    01340000        104
+               213                                                                                    01350000        105
+               214   AddGroup: Procedure Expose MCF. Src.                                             01360025        106
+               215                                                                                    01370000        107
+               216      Parse Upper Arg name StartOptions                                             01380025        108
+               217                                                                                    01390000        109
+               218      Call GLBVGET 'AOTIME'                                                         01391025        110
+               219      Call SYSVGET 'AOSYSID'                                                        01391125        111
+               220                                                                                    01392000        112
+               221      MbrName = MCF.Group.name.Member                                               01393027        113
+               222      StartTime = seconds(MCF.Group.name.Start)                                     01400000        114
+               223      EndTime = seconds(MCF.Group.name.Stop)                                        01410000        115
+               224      CurrentTime = seconds(AOTIME)                                                 01420000        116
+               225      If StartOptions = 'NOW' Then StartGrp = 'Y'                                   01421025        117
+               226                              Else StartGrp = 'N'                                   01430025        118
+               227                                                                                    01440000        119
+               228      If match(AOSYSID, MCF.Group.name.System) Then Do                              01441025        120
+   1   1       229                                                                                    01442000        121
+   1   1       230         If zbetween(CurrentTime,,                                                  01443031        122
+   1   1       231                     StartTime,,                                                    01444031        123
+   1   1       232                     EndTime) > 0,                                                  01445031        124
+   1   1       233         Then StartGrp = 'Y'                                                        01446031        125
+   1   1       234                                                                                    01447031        126
+   1   1       235         If StartGrp = 'Y' Then Do                                                  01630025        127
+   2   2       236            "TRAP ADD("Src.TrapId"ADDGROUP"MCF.Group.name.Member")",                01640024        128
+   2   2       237              "TOD(*)",                                                             01650000        129
+   2   2       238              "ENABLE CATCHUP(1)",                                                  01660000        130
+   2   2       239              "ACTION('EX "MCF.Group.name.Member"')"                                01670000        131
+   2   2       240            Queue left(MCF.Group.name.Member,8),                                    01671027        132
+   2   2       241                  "Group("MCF.Member.MbrName.Group") added, enabled"                01671127        133
+   2   1       242            End                                                                     01680025        134
+   1   1       243                                                                                    01690000        135
+   1   1       244         If StartTime = seconds('00:00:00') &,                                      01700025        136
+   1   1       245            EndTime = seconds('24:00:00') Then AlwaysActive = 'Y'                   01710025        137
+   1   1       246                                         Else AlwaysActive = 'N'                    01710125        138
+   1   1       247         If AlwaysActive = 'N' Then Do                                              01711025        139
+   2   2       248            If StartTime ^= EndTime Then Do                                         01712025        140
+   3   3       249               If StartGrp = 'Y' Then options = "ENABLE"                            01720025        141
+   3   3       250                                 Else options = "ENABLE CATCHUP(1)"                 01760025        142
+   3   3       251               If StartTime = 0 Then StartTime = 1                                  01770025        143
+   3   3       252               If EndTime = 0 Then EndTime = 1                                      01771025        144
+   3   3       253               "TRAP ADD("Src.TrapId"START"MCF.Group.name.Member")",                01780024        145
+   3   3       254                 "TOD("StartTime")",                                                01790014        146
+   3   3       255                 options,                                                           01800014        147
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   3       256                 "INTERVAL(24:00:00)",                                              01810014        148
+   3   3       257                 "ACTION('OPER ''MCF ADD "name"''')"                                01820014        149
+   3   3       258               "TRAP ADD("Src.TrapId"STOP"MCF.Group.name.Member")",                 01830024        150
+   3   3       259                 "TOD("EndTime")",                                                  01840014        151
+   3   3       260                 options,                                                           01850014        152
+   3   3       261                 "INTERVAL(24:00:00)",                                              01860014        153
+   3   3       262                 "ACTION('OPER ''MCF DEL "name"''')"                                01870014        154
+   3   3       263               Queue left(MCF.Group.name.Member,8),                                 01871027        155
+   3   3       264                     "Group("MCF.Member.MbrName.Group") scheduled"                  01872027        156
+   3   2       265               End                                                                  01880025        157
+   2   1       266            End                                                                     01880125        158
+   1           267         End                                                                        01881025        159
+               268      Else Do                                                                       01882025        160
+   1   1       269         Queue left(MCF.Group.name.Member,8),                                       01883027        161
+   1   1       270               "Group("name") is not available on System" AOSYSID                   01883127        162
+   1           271         End                                                                        01884025        163
+               272                                                                                    01890000        164
+               273      Return                                                                        01900025        165
+               274                                                                                    01910000        166
+               275                                                                                    01920000        167
+               276   MCFTerminate:                                                                    01930000        168
+               277                                                                                    01940000        169
+               278      "TRAP DEL("Src.TrapId"*)"                                                     01950024        170
+               279      "TRAP DEL(MCF$*)"                                                             01960000        171
+               280      Return                                                                        01970025        172
+               281                                                                                    01980000        173
+               282                                                                                    01990000        174
+               283   MCFCommandProcessor: Procedure Expose AOTEXT AOSYSID Src.                        02000025        175
+               284                                                                                    02010000        176
+               285      Parse Upper Var aotext . activity name .                                      02020030        177
+               286                                                                                    02030000        178
+               287      RC = SHARVGET("SYSTEM","MCF.")                                                02031025        179
+               288                                                                                    02032000        180
+               289      Select                                                                        02140025        181
+           1   290   /*%INCLUDE AO$HELP */                                                            02141030        182
+           1   291   /*         AO$HELP - Scan REXX source for help                     */            00010006   15     1
+           1   292                                                                                    00020006   15     2
+           1   293         When activity = '?',                                                       00030008   15     3
+           1   294            ! activity = 'HELP' Then Do                                             00030108   15     4
+       1   2   295            HelpLine = 0                                                            00040006   15     5
+       1   2   296            Do i = 1 To sourceline()                                                00050006   15     6
+       2   2   297               Line = sourceline(i)                                                 00060006   15     7
+       2   2   298               If pos('/*%Copyright' 'Version', Line) > 0 Then                      00061011   15     8
+   1   2   2   299                  Queue subword(Line,2,4)                                           00062011   15     9
+       2   2   300               If HelpLine = 1 Then Do                                              00070006   15    10
+   1   3   2   301                  If wordpos('</help>', Line) > 0 Then Leave                        00080006   15    11
+   1   3   2   302                  Queue strip(Line, 'Trailing')                                     00090006   15    12
+   1   2   2   303                  End                                                               00100006   15    13
+       2   2   304               Else Do                                                              00110006   15    14
+   1   3   2   305                  If wordpos('<help>', Line) > 0 Then Do                            00120006   15    15
+   2   4   2   306                     HelpLine = 1                                                   00130006   15    16
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   4   2   307                     Iterate                                                        00140006   15    17
+   2   3   2   308                     End                                                            00150006   15    18
+   1   2   2   309                  End                                                               00160006   15    19
+       1   2   310               End                                                                  00170006   15    20
+       1   2   311            If queued() = 0 Then Queue 'Sorry, no Help available !'                 00180006   15    21
+       1   2   312                            Else Push 'Help for REXX Exec' Src.Exec                 00190006   15    22
+           2   313            End                                                                     00200006   15    23
+           2   314   /* End of  AO$HELP                                                 */            00210006   15    24
+           1   315         When abbrev('REFRESH',activity,3) Then Do                                  02150031        183
+       1   2   316            grps = 0                                                                02150131        184
+       1   2   317            Do i = 1 to words(MCF.Groups)                                           02150231        185
+       2   2   318               grp = word(MCF.Groups,i)                                             02150331        186
+       2   2   319               If match(grp,name) Then Do                                           02150431        187
+   1   3   2   320                  mbr = MCF.Group.grp.Member                                        02150631        188
+   1   3   2   321                  MCF.Group.grp.Status = 2                                          02150731        189
+   1   3   2   322                  RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")                 02150831        190
+   1   3   2   323                  Signal off Error                                                  02150931        191
+   1   3   2   324                  "EXECDROP" mbr                                                    02151031        192
+   1   3   2   325                /*%INCLUDE AO$EXCE */                                               02151231        193
+   1   3   2   326   /*         AO$EXCE - Set up exception handling. */                               00010002   16     1
+   1   3   2   327     Signal On Error   name HandleException                                         00020004   16     2
+   1   3   2   328   /* End of  AO$EXCE                                                 */            00030002   16     3
+   1   3   2   329                  Call AddGroup(grp)                                                02151331        194
+   1   3   2   330                  grps = grps + 1                                                   02151531        195
+   1   2   2   331                  End                                                               02151831        196
+       1   2   332               End                                                                  02151931        197
+       1   2   333            Queue grps "Group(s) refreshed"                                         02152031        198
+           2   334            End                                                                     02160025        199
+           2   335                                                                                    02161000        200
+           1   336         When abbrev('ADD',activity,1) Then Do                                      02170030        201
+       1   2   337            If left(name,4) = 'MCF$' Then Do                                        02170132        202
+   1   2   2   338               Call RXDIR 'AOM.LIB.EXEC' name                                       02170232        203
+   1   2   2   339               m = 0                                                                02170333        204
+   1   2   2   340               Do queued()                                                          02170432        205
+   1   3   2   341                  Parse Pull mbr .                                                  02170633        206
+   1   3   2   342                  If strip(substr(mbr,5)) >< '' Then Do                             02170733        207
+   2   4   2   343                     m = m + 1                                                      02170833        208
+   2   4   2   344                     mbr.m = mbr                                                    02170933        209
+   2   4   2   345                     Signal off Error                                               02171032        210
+   2   4   2   346                     "EXECDROP" mbr.m                                               02171132        211
+   2   4   2   347                     "EX "mbr.m                                                     02171232        212
+   2   4   2   348                     /*%INCLUDE AO$EXCE */                                          02171332        213
+   2   4   2   349   /*         AO$EXCE - Set up exception handling. */                               00010002   17     1
+   2   4   2   350     Signal On Error   name HandleException                                         00020004   17     2
+   2   4   2   351   /* End of  AO$EXCE                                                 */            00030002   17     3
+   2   3   2   352                     End                                                            02171432        214
+   1   2   2   353                  End                                                               02171532        215
+   1   2   2   354               mbr.0 = m                                                            02171632        216
+   1   2   2   355                                                                                    02171733        217
+   1   2   2   356               RC = SHARVGET("SYSTEM","MCF.")                                       02171933        218
+   1   2   2   357               grps = 0                                                             02172033        219
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   358               Do m = 1 to mbr.0                                                    02172133        220
+   1   3   2   359                  mbr = mbr.m                                                       02172233        221
+   1   3   2   360                  grp = MCF.Member.mbr.Group                                        02172333        222
+   1   3   2   361                  Call AddGroup(grp)                                                02172433        223
+   1   3   2   362                  grps = grps + 1                                                   02172533        224
+   1   3   2   363                  Queue "Group" grp "added"                                         02172633        225
+   1   2   2   364                  End                                                               02172733        226
+   1   2   2   365               Queue grps "Group(s) added"                                          02172833        227
+   1   1   2   366               End                                                                  02172933        228
+   1   1   2   367                                                                                    02173033        229
+       1   2   368            Else Do                                                                 02173133        230
+   1   2   2   369               RC = SHARVGET("SYSTEM","MCF.")                                       02173233        231
+   1   2   2   370               grps = 0                                                             02173433        232
+   1   2   2   371               Do i = 1 to words(MCF.Groups)                                        02173533        233
+   1   3   2   372                  grp = word(MCF.Groups,i)                                          02173633        234
+   1   3   2   373                  If match(grp,name) Then Do                                        02173733        235
+   2   4   2   374                     If MCF.Group.grp.Status = 0 Then Do                            02174033        236
+   3   5   2   375                        Call AddGroup(grp 'NOW')                                    02180033        237
+   3   5   2   376                        grps = grps + 1                                             02190033        238
+   3   5   2   377                        Queue "Group" grp "added"                                   02190133        239
+   3   4   2   378                        End                                                         02191033        240
+   2   4   2   379                     Else Queue "Group" grp "is already added"                      02200033        241
+   2   3   2   380                     End                                                            02201033        242
+   1   2   2   381                  End                                                               02202033        243
+   1   2   2   382               Queue grps "Group(s) added"                                          02203033        244
+   1   1   2   383               End                                                                  02210033        245
+           2   384            End                                                                     02210133        246
+           2   385                                                                                    02211000        247
+           1   386         When abbrev('DELETE',activity,2) Then Do                                   02220030        248
+       1   2   387            grps = 0                                                                02220125        249
+       1   2   388            Do i = 1 to words(MCF.Groups)                                           02221025        250
+       2   2   389               grp = word(MCF.Groups,i)                                             02222025        251
+       2   2   390               If match(grp,name) Then Do                                           02223025        252
+   1   3   2   391                  If MCF.Group.grp.Status > 0 Then Do                               02224025        253
+   2   4   2   392                     "TRAP DELETE("MCF.Group.grp.Member"*)"                         02225009        254
+   2   4   2   393                     MCF.Group.grp.Status = 0                                       02225309        255
+   2   4   2   394                     RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")              02225525        256
+   2   4   2   395                     Queue "Group" grp "deleted"                                    02225627        257
+   2   4   2   396                     grps = grps + 1                                                02225725        258
+   2   3   2   397                     End                                                            02225825        259
+   1   3   2   398                  Else Queue "Group" grp "is already deleted"                       02225925        260
+   1   2   2   399                  End                                                               02226225        261
+       1   2   400               End                                                                  02227025        262
+       1   2   401            Queue grps "Group(s) deleted"                                           02228025        263
+           2   402            End                                                                     02240025        264
+           2   403                                                                                    02241000        265
+           1   404         When abbrev('DISABLE',activity,2) Then Do                                  02250030        266
+       1   2   405            grps = 0                                                                02250125        267
+       1   2   406            Do i = 1 to words(MCF.Groups)                                           02251025        268
+       2   2   407               grp = word(MCF.Groups,i)                                             02252025        269
+       2   2   408               If match(grp,name) Then Do                                           02253025        270
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   3   2   409                  If MCF.Group.grp.Status = 4 Then Do                               02255125        271
+   2   4   2   410                     "TRAP DISABLE("MCF.Group.grp.Member"*)"                        02255209        272
+   2   4   2   411                     MCF.Group.grp.Status = 3                                       02255309        273
+   2   4   2   412                     RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")              02255425        274
+   2   4   2   413                     Queue "Group" grp "disabled"                                   02255527        275
+   2   4   2   414                     grps = grps + 1                                                02255625        276
+   2   3   2   415                     End                                                            02255725        277
+   1   3   2   416                  Else Queue "Group" grp "is not enabled"                           02255825        278
+   1   2   2   417                  End                                                               02256025        279
+       1   2   418               End                                                                  02257025        280
+       1   2   419            Queue grps "Group(s) disabled"                                          02258025        281
+           2   420            End                                                                     02270025        282
+           2   421                                                                                    02271000        283
+           1   422         When abbrev('ENABLE',activity,1) Then Do                                   02280030        284
+       1   2   423            grps = 0                                                                02280125        285
+       1   2   424            Do i = 1 to words(MCF.Groups)                                           02281025        286
+       2   2   425               grp = word(MCF.Groups,i)                                             02282025        287
+       2   2   426               If match(grp,name) Then Do                                           02282125        288
+   1   3   2   427                  If MCF.Group.grp.Status = 3 Then Do                               02282225        289
+   2   4   2   428                     "TRAP ENABLE("MCF.Group.grp.Member"*)"                         02282309        290
+   2   4   2   429                     MCF.Group.grp.Status = 4                                       02282409        291
+   2   4   2   430                     RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")              02282525        292
+   2   4   2   431                     Queue "Group" grp "enabled"                                    02282627        293
+   2   4   2   432                     grps = grps + 1                                                02282725        294
+   2   3   2   433                     End                                                            02284025        295
+   1   3   2   434                  Else Queue "Group" grp "is not disabled"                          02284125        296
+   1   2   2   435                  End                                                               02284225        297
+       1   2   436               End                                                                  02284325        298
+       1   2   437            Queue grps "Group(s) enabled"                                           02284425        299
+           2   438            End                                                                     02300025        300
+           2   439                                                                                    02301000        301
+           1   440         When abbrev('INITIALIZE',activity,1) Then Do                               02310030        302
+       1   2   441            Call MCFInitialize                                                      02320025        303
+           2   442            End                                                                     02330025        304
+           2   443                                                                                    02331000        305
+           1   444         When abbrev('REINITIALIZE',activity,3) Then Do                             02332031        306
+       1   2   445            Signal off Error                                                        02333031        307
+       1   2   446            "EXECDROP MCF$*"                                                        02334031        308
+       1   2   447   /*%INCLUDE AO$EXCE */                                                            02335031        309
+       1   2   448   /*         AO$EXCE - Set up exception handling. */                               00010002   18     1
+       1   2   449     Signal On Error   name HandleException                                         00020004   18     2
+       1   2   450   /* End of  AO$EXCE                                                 */            00030002   18     3
+       1   2   451            Call MCFInitialize                                                      02336031        310
+           2   452            End                                                                     02337031        311
+           2   453                                                                                    02338031        312
+           1   454         When abbrev('TERMINATE',activity,4) Then Do                                02340030        313
+       1   2   455            Call MCFTerminate                                                       02350025        314
+           2   456            End                                                                     02360025        315
+           2   457                                                                                    02360108        316
+           1   458         When abbrev('SHOW',activity,2) Then Do                                     02360230        317
+       1   2   459            Do i = 1 to words(MCF.Groups)                                           02360325        318
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       2   2   460               grp = word(MCF.Groups,i)                                             02360425        319
+       2   2   461               If match(grp,name) Then Do                                           02360525        320
+   1   3   2   462                  If MCF.Group.grp.Status > 0 Then ,                                02360625        321
+   2   3   2   463                  "SHOW TRAP("MCF.Group.grp.Member"*)"                              02360708        322
+   1   3   2   464         /*       "SHOW TRAP(MCF$"name"*)",                                         02360808        323
+   1   3   2   465                    "TITLE('------ List of TRAPS for group=&&FOUND.')",             02360908        324
+   1   3   2   466                    "format('&&NAME &&STATUS   WTO(''&&TEXT'')')"*/                 02361025        325
+   1   2   2   467                  End                                                               02361125        326
+       1   2   468               End                                                                  02361225        327
+           2   469            End                                                                     02361325        328
+           2   470                                                                                    02362000        329
+           1   471         When abbrev('STATUS',activity,2) Then Do                                   02370030        330
+       1   2   472            GrpStatus.0 = ' Del'                                                    02371222        331
+       1   2   473            GrpStatus.1 = 'n/a'                                                     02371308        332
+       1   2   474            GrpStatus.2 = 'n/a'                                                     02371408        333
+       1   2   475            GrpStatus.3 = ' Dis'                                                    02371522        334
+       1   2   476            GrpStatus.4 = 'Ena'                                                     02371622        335
+       1   2   477            H = ''                                                                  02371722        336
+       1   2   478            H = overlay('Group',H,1)                                                02371825        337
+       1   2   479            H = overlay('State',H,10)                                               02371925        338
+       1   2   480            H = overlay('System',H,16)                                              02372025        339
+       1   2   481            H = overlay('Start',H,30)                                               02372125        340
+       1   2   482            H = overlay('Stop',H,36)                                                02372225        341
+       1   2   483            H = overlay('Member',H,42)                                              02372325        342
+       1   2   484            Queue H                                                                 02372425        343
+       1   2   485            Do i = 1 to words(MCF.Groups)                                           02372925        344
+       2   2   486               grp = word(MCF.Groups,i)                                             02373025        345
+       2   2   487               If match(grp,name) Then Do                                           02373125        346
+   1   3   2   488                  L = ''                                                            02373231        347
+   1   3   2   489                  L = overlay(grp,L,1)                                              02373331        348
+   1   3   2   490                  L = overlay(value("GrpStatus."MCF.Group.grp.Status),L,10)         02373425        349
+   1   3   2   491                  L = overlay(MCF.Group.grp.System,L,16)                            02373531        350
+   1   3   2   492                  L = overlay(left(MCF.Group.grp.Start,5),L,30)                     02373631        351
+   1   3   2   493                  L = overlay(left(MCF.Group.grp.Stop,5),L,36)                      02373731        352
+   1   3   2   494                  L = overlay(MCF.Group.grp.Member,L,42)                            02373831        353
+   1   3   2   495                  Queue L                                                           02374225        354
+   1   3   2   496                  Call GLBVPUT 'LINE'i                                              02374925        355
+   1   2   2   497                  End                                                               02375025        356
+       1   2   498               End                                                                  02376025        357
+           2   499            End                                                                     02410025        358
+           1   500         Otherwise Do                                                               02440025        359
+       1   2   501            Queue "Invalid MCF function:" activity                                  02441030        360
+           2   502            End                                                                     02442025        361
+               503         End                                                                        02450025        362
+               504                                                                                    02460000        363
+               505      Return                                                                        02470025        364
+               506                                                                                    02480000        365
+               507   /*%INCLUDE AO$ERROR */                                                           02490000        366
+               508   /*         AO$ERROR - Exception handling routine. */                             00010008   19     1
+               509   /*                                                                               00020007   19     2
+               510      This is the default Error Routine for all user writen EXECS                   00030007   19     3
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   12
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               511   */                                                                               00040007   19     4
+               512   /* ------------------------------------------------------------------ */         00050007   19     5
+               513   HandleException:                                                                 00060007   19     6
+               514                                                                                    00070014   19     7
+               515     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   19     8
+               516     $Current.$TraceOpt = trace('O')                                                00080024   19     9
+               517     Parse source . $Mode $ModN .                                                   00090024   19    10
+               518     $ModN = "++ "$ModN":"                                                          00100024   19    11
+               519                                                                                    00110007   19    12
+               520     Drop $Type $Description $Location $Source                                      00120025   19    13
+               521     $Condition.           = ""                                                     00130024   19    14
+               522     $Condition.$Type      = condition("c")                                         00140024   19    15
+               523     $Condition.$Description = condition("d")                                       00150024   19    16
+               524     $Condition.$State     = condition("s")                                         00160024   19    17
+               525     $Condition.$Location  = SIGL                                                   00170024   19    18
+               526     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   19    19
+               527     FF = 'ff'x                                                                     00190016   19    20
+               528                                                                                    00200007   19    21
+               529     pad = 16   /* Pad size */                                                      00210007   19    22
+               530     pc  = "."  /* Pad character */                                                 00220007   19    23
+               531                                                                                    00230007   19    24
+               532     Do i = 4 To 5                                                                  00230226   19    25
+       1       533        $Line = sourceline(i)                                                       00230326   19    26
+       1       534        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   19    27
+   1   2       535           $Version = subword($Line,3,3)                                            00230526   19    28
+   1   2       536           Leave                                                                    00230726   19    29
+   1   1       537           End                                                                      00230826   19    30
+               538        End                                                                         00230926   19    31
+               539                                                                                    00231026   19    32
+               540     Say $ModN left("Version",pad,pc) $Version                                      00231426   19    33
+               541     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   19    34
+               542     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   19    35
+               543     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   19    36
+               544     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   19    37
+               545     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   19    38
+               546     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   19    39
+               547     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   19    40
+               548                                                                                    00300016   19    41
+               549     Select                                                                         00310007   19    42
+           1   550        When $Condition.$Type = "ERROR",                                            00320024   19    43
+           1   551           ! $Condition.$Type = "FAILURE",                                          00330024   19    44
+           1   552        Then Do                                                                     00340024   19    45
+       1   2   553           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   19    46
+       1   2   554           Say $ModN left("Return Code",pad,pc) RC                                  00360024   19    47
+           2   555           End                                                                      00370014   19    48
+           2   556                                                                                    00380014   19    49
+           1   557        When $Condition.$Type = "HALT",                                             00390024   19    50
+           1   558        Then Do                                                                     00400024   19    51
+       1   2   559           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   19    52
+           2   560           End                                                                      00420014   19    53
+           2   561                                                                                    00430014   19    54
+1===> Source Listing                              AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   13
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           1   562        When $Condition.$Type = "SYNTAX",                                           00440024   19    55
+           1   563        Then Do                                                                     00450024   19    56
+       1   2   564           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   19    57
+       1   2   565           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   19    58
+           2   566           End                                                                      00480014   19    59
+           2   567                                                                                    00490014   19    60
+           1   568        When $Condition.$Type = "NOVALUE",                                          00500024   19    61
+           1   569        Then Do                                                                     00510024   19    62
+       1   2   570           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   19    63
+           2   571           End                                                                      00530014   19    64
+           2   572                                                                                    00540014   19    65
+           1   573        Otherwise Do                                                                00550024   19    66
+       1   2   574           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   19    67
+       1   2   575                                                                                    00570014   19    68
+       1   2   576           If symbol("RC") = "VAR",                                                 00580014   19    69
+       1   2   577           Then Do                                                                  00590024   19    70
+   1   2   2   578              Say $ModN left("Return Code",pad,pc) RC                               00600024   19    71
+   1   1   2   579              End                                                                   00610016   19    72
+           2   580           End                                                                      00620014   19    73
+               581        End /* select */                                                            00630014   19    74
+               582                                                                                    00640007   19    75
+               583     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   19    76
+               584     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   19    77
+               585     Return 16                                                                      00670014   19    78
+               586                                                                                    00680014   19    79
+               587   /* End of  AO$ERROR                                                */            00690011   19    80
+               588                                                                                    02500000        367
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   14
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ABBREV                         BUILT-IN  144(f) 148(f) 315(f) 336(f) 386(f) 404(f) 422(f) 440(f) 444(f) 454(f) 458(f)
+                                          471(f)
+ ADDGROUP                       LABEL     208(c) 214(d) 329(c) 361(c) 375(c)
+ ARG                            BUILT-IN  103(f) 105(f) 106(f)
+ CONDITION                      BUILT-IN  522(f) 523(f) 524(f)
+ COPIES                         BUILT-IN   74(f)
+ DATE                           BUILT-IN  515(f)
+ ERRORTEXT                      BUILT-IN  565(f)
+ GLBVGET                        EXT RTN   115(c) 218(c)
+ GLBVPUT                        EXT RTN   496(c)
+ HANDLEEXCEPTION                LABEL      36(S)  40(S)  44(S)  48(S) 198(S) 327(S) 350(S) 449(S) 513(d)
+ LEFT                           BUILT-IN   63(f)  71(f)  72(f)  79(f)  99(f) 240(f) 263(f) 269(f) 337(f) 492(f) 493(f)
+                                          540(f) 541(f) 542(f) 543(f) 544(f) 545(f) 546(f) 547(f) 553(f) 554(f) 559(f)
+                                          564(f) 565(f) 570(f) 574(f) 578(f)
+ MATCH                          EXT RTN   228(f) 319(f) 373(f) 390(f) 408(f) 426(f) 461(f) 487(f)
+ MCFCOMMANDPROCESSOR            LABEL     153(c) 159(c) 283(d)
+ MCFINITIALIZE                  LABEL     145(c) 175(d) 441(c) 451(c)
+ MCFTERMINATE                   LABEL     149(c) 276(d) 455(c)
+ OVERLAY                        BUILT-IN   78(f) 478(f) 479(f) 480(f) 481(f) 482(f) 483(f) 489(f) 490(f) 491(f) 492(f)
+                                          493(f) 494(f)
+ POS                            BUILT-IN   77(f) 127(f) 298(f) 534(f)
+ QUEUED                         BUILT-IN  140(f) 169(f) 190(f) 311(f) 340(f)
+ RXDIR                          EXT RTN   189(c) 338(c)
+ SECONDS                        EXT RTN   222(f) 223(f) 224(f) 244(f) 245(f)
+ SHARVDEL                       EXT RTN   184(f)
+ SHARVGET                       EXT RTN    68(f)  69(f) 204(f) 287(f) 356(f) 369(f)
+ SHARVPUT                       EXT RTN   187(f) 322(f) 394(f) 412(f) 430(f)
+ SOURCELINE                     BUILT-IN   76(f) 125(f) 126(f) 296(f) 297(f) 526(f) 533(f)
+ SPACE                          BUILT-IN  106(f)
+ STRIP                          BUILT-IN   63(f)  99(f) 131(f) 193(f) 302(f) 342(f) 526(f)
+ SUBSTR                         BUILT-IN  192(f) 193(f) 342(f)
+ SUBWORD                        BUILT-IN   78(f) 128(f) 299(f) 535(f)
+ SYMBOL                         BUILT-IN   70(f) 576(f)
+ SYSVGET                        EXT RTN   116(c) 219(c)
+ TIME                           BUILT-IN  515(f)
+ TRACE                          BUILT-IN   85(f) 516(f) 583(f)
+ TRANSLATE                      BUILT-IN   71(f)  72(f) 515(f)
+ VALUE                          BUILT-IN   71(f) 490(f)
+ WORD                           BUILT-IN  207(f) 318(f) 372(f) 389(f) 407(f) 425(f) 460(f) 486(f)
+ WORDPOS                        BUILT-IN  130(f) 134(f) 301(f) 305(f)
+ WORDS                          BUILT-IN  206(f) 317(f) 371(f) 388(f) 406(f) 424(f) 459(f) 485(f)
+ ZBETWEEN                       EXT RTN   230(f)
+ ZINFO                          EXT RTN   169(c)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   104    186    193    342    477    488    521   
+ ' '                            LIT STR    78     78   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   15
+ Item                           Attribute Line References
+  
+ '  '                           LIT STR   515   
+ ' ''''MCF'''''')'              LIT STR   181   
+ ' Del'                         LIT STR   472   
+ ' Dis'                         LIT STR   475   
+ '.'                            LIT STR   530   
+ '.Status'                      LIT STR   322    394    412    430   
+ '.TraceOpt'                    LIT STR    69     70     71   
+ '</help>'                      LIT STR   130    301   
+ '<help>'                       LIT STR   134    305   
+ '++ '                          LIT STR   518   
+ '*)'                           LIT STR   177    278    392    410    428    463   
+ ')'                            LIT STR   236    253    254    258    259   
+ ') added, enabled'             LIT STR   241   
+ ') is not available on System' LIT STR   270   
+ ') scheduled'                  LIT STR   264   
+ '-'                            LIT STR    74   
+ '---- Start of'                LIT STR    83   
+ '/*%Copyright'                 LIT STR    77    127    298    534   
+ ','                            LIT STR   565   
+ '?'                            LIT STR   122    293   
+ ':'                            LIT STR   518   
+ 'õ'                            LIT STR    63     99   
+ ''')'                          LIT STR   239   
+ ''''''')'                      LIT STR   257    262   
+ 'added'                        LIT STR   363    377   
+ 'c'                            LIT STR   522   
+ 'd'                            LIT STR   523   
+ 'deleted'                      LIT STR   395   
+ 'disabled'                     LIT STR   413   
+ 'does not support activity'    LIT STR   162   
+ 'enabled'                      LIT STR   431   
+ 'is already added'             LIT STR   379   
+ 'is already deleted'           LIT STR   398   
+ 'is not disabled'              LIT STR   434   
+ 'is not enabled'               LIT STR   416   
+ 'n/a'                          LIT STR   473    474   
+ 's'                            LIT STR   524   
+ 't'                            LIT STR   526   
+ 'ACTION(''EX '                 LIT STR   181    239   
+ 'ACTION(''OPER ''''MCF ADD '   LIT STR   257   
+ 'ACTION(''OPER ''''MCF DEL '   LIT STR   262   
+ 'ADD'                          LIT STR   336   
+ 'ADDGROUP'                     LIT STR   236   
+ 'AFHOST'                       LIT STR    66   
+ 'AOM.Exec.'                    LIT STR    69     70     71   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    68   
+ 'AOM.LIB.EXEC'                 LIT STR   189    338   
+ 'AOSYSID'                      LIT STR   116    219   
+ 'AOTEXT'                       LIT STR   115   
+ 'AOTIME'                       LIT STR   218   
+ 'AOTTYPE'                      LIT STR   115   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   16
+ Item                           Attribute Line References
+  
+ 'Check method'                 LIT STR   542   
+ 'CMD(''MCF *CMD'')'            LIT STR   180   
+ 'COMMANDINTERFACE)'            LIT STR   179   
+ 'Description'                  LIT STR   574   
+ 'DELETE'                       LIT STR   386   
+ 'DISABLE'                      LIT STR   404   
+ 'Ena'                          LIT STR   476   
+ 'Error text'                   LIT STR   564   
+ 'Exception condition detected. LIT STR   542   
+ '                              
+ 'Exception state'              LIT STR   544   
+ 'Exception type'               LIT STR   543   
+ 'Exec'                         LIT STR   162   
+ 'ENABLE'                       LIT STR   183    249    422   
+ 'ENABLE CATCHUP(1)'            LIT STR   238    250   
+ 'ERROR'                        LIT STR   550    584   
+ 'EX '                          LIT STR   195    347   
+ 'EXECDROP'                     LIT STR   324    346   
+ 'EXECDROP MCF$*'               LIT STR   446   
+ 'Failed cmd'                   LIT STR   553   
+ 'FAILURE'                      LIT STR   551   
+ 'FUNCTION'                     LIT STR   584   
+ 'Group'                        LIT STR   363    377    379    395    398    413    416    431    434    478   
+ 'Group('                       LIT STR   241    264    270   
+ 'Group(s) added'               LIT STR   365    382   
+ 'Group(s) deleted'             LIT STR   401   
+ 'Group(s) disabled'            LIT STR   419   
+ 'Group(s) enabled'             LIT STR   437   
+ 'Group(s) refreshed'           LIT STR   333   
+ 'GrpStatus.'                   LIT STR   490   
+ 'Halt reqst'                   LIT STR   559   
+ 'Help for REXX Exec'           LIT STR   141    312   
+ 'HALT'                         LIT STR   557   
+ 'HELP'                         LIT STR   123    294   
+ 'Invalid MCF function:'        LIT STR   501   
+ 'Invocation Mode'              LIT STR   541   
+ 'INITIALIZE'                   LIT STR   440   
+ 'INTERVAL(24:00:00)'           LIT STR   256    261   
+ 'L'                            LIT STR   515   
+ 'LINE'                         LIT STR   496   
+ 'Member'                       LIT STR   483   
+ 'MCF'                          LIT STR   152   
+ 'MCF '                         LIT STR   158   
+ 'MCF.'                         LIT STR   184    204    287    356    369   
+ 'MCF.Group.'                   LIT STR   322    394    412    430   
+ 'MCF.Groups'                   LIT STR   187   
+ 'MCF$'                         LIT STR   192    337   
+ 'MCF$*'                        LIT STR   189   
+ 'N'                            LIT STR   226    246    247   
+ 'NOVALUE'                      LIT STR   568   
+ 'NOW'                          LIT STR   225    375   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   17
+ Item                           Attribute Line References
+  
+ 'O'                            LIT STR    73    516   
+ 'Off'                          LIT STR    67   
+ 'Response from REXX Exec'      LIT STR   169   
+ 'Return Code'                  LIT STR   554    578   
+ 'RC'                           LIT STR   576   
+ 'REFRESH'                      LIT STR   315   
+ 'REINITIALIZE'                 LIT STR   444   
+ 'REXX error'                   LIT STR   565   
+ 'S'                            LIT STR   515   
+ 'Sorry, no Help available !'   LIT STR   140    311   
+ 'Source'                       LIT STR   547   
+ 'Source line #'                LIT STR   546   
+ 'Start'                        LIT STR   481   
+ 'State'                        LIT STR   479   
+ 'Stop'                         LIT STR   482   
+ 'System'                       LIT STR   480   
+ 'SHOW'                         LIT STR   458   
+ 'SHOW TRAP('                   LIT STR   463   
+ 'START'                        LIT STR   144    253   
+ 'STATUS'                       LIT STR   471   
+ 'STOP'                         LIT STR   148    258   
+ 'SUBROUTINE'                   LIT STR   157   
+ 'SUPPRESS AOTRAP LOG'          LIT STR   182   
+ 'SYNTAX'                       LIT STR   562   
+ 'SYSTEM'                       LIT STR    68     69    184    187    204    287    322    356    369    394    412   
+                                          430   
+ 'Time of Error'                LIT STR   545   
+ 'Trailing'                     LIT STR   131    302   
+ 'TERMINATE'                    LIT STR   454   
+ 'TOD('                         LIT STR   254    259   
+ 'TOD(*)'                       LIT STR   237   
+ 'TRAP ADD('                    LIT STR   179    236    253    258   
+ 'TRAP DEL('                    LIT STR   177    278   
+ 'TRAP DEL(MCF$*)'              LIT STR   178    279   
+ 'TRAP DELETE('                 LIT STR   392   
+ 'TRAP DISABLE('                LIT STR   410   
+ 'TRAP ENABLE('                 LIT STR   428   
+ 'Variable'                     LIT STR   570   
+ 'Version'                      LIT STR    77    127    298    534    540   
+ 'VAR'                          LIT STR    70    576   
+ 'Y'                            LIT STR   225    233    235    245    249   
+ 0                              NUMBER     77    124    127    130    134    140    169    232    251    252    295   
+                                          298    301    305    311    316    339    354    357    358    370    374   
+                                          387    391    393    405    423    462    472    534   
+ '00:00:00'                     LIT STR   244   
+ 1                              NUMBER     71     72     75    103    105    125    129    135    190    192    206   
+                                          251    252    296    300    306    317    330    336    343    358    362   
+                                          371    376    388    396    406    414    422    424    432    440    459   
+                                          473    478    485    489   
+ 10                             NUMBER    479    490   
+ '1234.56.78'                   LIT STR   515   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   18
+ Item                           Attribute Line References
+  
+ '12345678'                     LIT STR   515   
+ 16                             NUMBER     78    480    491    529    585   
+ 2                              NUMBER     78    128    299    321    386    404    458    471    474   
+ '24:00:00'                     LIT STR   245   
+ 3                              NUMBER    315    411    427    444    475    535    535   
+ 30                             NUMBER    481    492   
+ 36                             NUMBER    482    493   
+ 4                              NUMBER     78    128    192    299    337    409    429    454    476    532   
+ 42                             NUMBER    483    494   
+ 5                              NUMBER     75    193    342    492    493    532   
+ 67                             NUMBER     74     79   
+ 8                              NUMBER     63     99    240    263    269   
+ 'FF'X                          HEX STR   527   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  520(d) 523    553    559    564    570    574   
+ $LINE                          SIMP VAR   76(s)  77     78    533(s) 534    535   
+ $LOCATION                      SIMPV+++  520(d) 525    546   
+ $MODE                          SIMP VAR  517(s) 541    584   
+ $MODN                          SIMP VAR  517(s) 518(s) 518    540    541    542    543    544    545    546    547   
+                                          553    554    559    564    565    570    574    578   
+ $SOURCE                        SIMPV+++  520(d) 526    547   
+ $STATE                         SIMPV+++  524    544   
+ $TIME                          SIMP VAR  515(s) 545   
+ $TR                            SIMP VAR   71(s)  72(s)  73     85   
+ $TRACEOPT                      SIMPV+++  516    583    583   
+ $TYPE                          SIMPV+++  520(d) 522    543    550    551    557    562    568   
+ $VERSION                       SIMP VAR   74(s)  78(s)  78     79(s)  79     83    535(s) 540   
+ ACTIVITY                       SIMP VAR  113(s) 122    123    144    148    152    162    285(s) 293    294    315   
+                                          336    386    404    422    440    444    454    458    471    501   
+ ALWAYSACTIVE                   SIMP VAR  245(s) 246(s) 247   
+ AOSYSID                        SIMPV+++  228    270    283(e)
+ AOTEXT                         SIMP VAR  158(s) 283(e) 285   
+ AOTIME                         SIMPV+++  224   
+ ARG                            SIMP VAR  104(s) 106(s) 106    109(s) 112    158   
+ ARG1                           SIMP VAR  112(s) 113   
+ ASIDNAME                       SIMPV+++   59     95   
+ CMD                            SIMPV+++   58     94   
+ CURRENTTIME                    SIMP VAR  224(s) 230   
+ DD                             SIMPV+++   58     94   
+ DSN                            SIMPV+++   58     94   
+ ENDTIME                        SIMP VAR  223(s) 232    245    248    252    252(s) 259   
+ ENV                            SIMPV+++   57     93   
+ EXEC                           SIMPV+++   57     60     67     69     70     71     72     83     93     96    141   
+                                          162    169    181    312   
+ FF                             SIMP VAR  527(s)
+ GLOBALEXEC                     SIMPV+++   67     72   
+ GROUP                          SIMP VAR  207(s) 208    221    222    223    228    236    239    240    241    253   
+                                          258    263    264    269    320    321    360    374    391    392    393   
+                                          409    410    411    427    428    429    462    463    490    491    492   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   19
+ Item                           Attribute Line References
+  
+                                          493    494   
+ GROUPS                         SIMPV+++  186    206    207    317    318    371    372    388    389    406    407   
+                                          424    425    459    460    485    486   
+ GRP                            SIMP VAR  318(s) 319    320    321    322    329    360(s) 361    363    372(s) 373   
+                                          374    375    377    379    389(s) 390    391    392    393    394    395   
+                                          398    407(s) 408    409    410    411    412    413    416    425(s) 426   
+                                          427    428    429    430    431    434    460(s) 461    462    463    486(s)
+                                          487    489    490    491    492    493    494   
+ GRPS                           SIMP VAR  316(s) 330(s) 330    333    357(s) 362(s) 362    365    370(s) 376(s) 376   
+                                          382    387(s) 396(s) 396    401    405(s) 414(s) 414    419    423(s) 432(s)
+                                          432    437   
+ H                              SIMP VAR  477(s) 478(s) 478    479(s) 479    480(s) 480    481(s) 481    482(s) 482   
+                                          483(s) 483    484   
+ HELPLINE                       SIMP VAR  124(s) 129    135(s) 295(s) 300    306(s)
+ HOSTCMD                        SIMPV+++   58     66     94   
+ I                              SIMP VAR   75(s)  76    105(s) 106    125(s) 126    190(s) 206(s) 207    296(s) 297   
+                                          317(s) 318    371(s) 372    388(s) 389    406(s) 407    424(s) 425    459(s)
+                                          460    485(s) 486    496    532(s) 533   
+ L                              SIMP VAR  488(s) 489(s) 489    490(s) 490    491(s) 491    492(s) 492    493(s) 493   
+                                          494(s) 494    495   
+ LINE                           SIMP VAR  126(s) 127    128    130    131    134    297(s) 298    299    301    302   
+                                          305   
+ M                              SIMP VAR  339(s) 343(s) 343    344    346    347    354    358(s) 359   
+ MBR                            SIMP VAR  320(s) 324    341(s) 342    344    359(s) 360   
+ MBRNAME                        SIMP VAR  221(s) 241    264   
+ MEMBER                         SIMP VAR  191(s) 192    193    195    221    236    239    240    241    253    258   
+                                          263    264    269    320    360    392    410    428    463    494   
+ MODE                           SIMPV+++   57     93    157   
+ NAME                           SIMP VAR  216(s) 221    222    223    228    236    239    240    253    257    258   
+                                          262    263    269    270    285(s) 319    337    338    373    390    408   
+                                          426    461    487   
+ OPTIONS                        SIMP VAR  249(s) 250(s) 255    260   
+ PAD                            SIMP VAR  529(s) 540    541    542    543    544    545    546    547    553    554   
+                                          559    564    565    570    574    578   
+ PC                             SIMP VAR  530(s) 540    541    542    543    544    545    546    547    553    554   
+                                          559    564    565    570    574    578   
+ RC                             SIMP VAR   68(s)  69(s)  85(s) 184(s) 187(s) 204(s) 287(s) 322(s) 356(s) 369(s) 394(s)
+                                          412(s) 430(s) 554    565    565    578   
+ RESOURCE                       SIMPV+++   60     63     96     99   
+ SIGL                           SIMP VAR  525    526   
+ START                          SIMPV+++  222    492   
+ STARTGRP                       SIMP VAR  225(s) 226(s) 233(s) 235    249   
+ STARTOPTIONS                   SIMP VAR  216(s) 225   
+ STARTTIME                      SIMP VAR  222(s) 231    244    248    251    251(s) 254   
+ STATUS                         SIMPV+++  321    374    391    393    409    411    427    429    462    490   
+ STOP                           SIMPV+++  223    493   
+ SYSTEM                         SIMPV+++  228    491   
+ TOKEN                          SIMPV+++   59     95   
+ TRACEOPT                       SIMPV+++   67     72   
+ TRAPID                         SIMPV+++   63     99    177    179    236    253    258    278   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   20
+ Item                           Attribute Line References
+  
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      521(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  523(s) 553    559    564    570    574   
+   $CONDITION.$LOCATION         COMP VAR  525(s) 546   
+   $CONDITION.$SOURCE           COMP VAR  526(s) 547   
+   $CONDITION.$STATE            COMP VAR  524(s) 544   
+   $CONDITION.$TYPE             COMP VAR  522(s) 543    550    551    557    562    568   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  516(s) 583(s) 583   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   67(s)  72   
+ GRPSTATUS.                     STEM     
+   GRPSTATUS.0                  COMP VAR  472(s)
+   GRPSTATUS.1                  COMP VAR  473(s)
+   GRPSTATUS.2                  COMP VAR  474(s)
+   GRPSTATUS.3                  COMP VAR  475(s)
+   GRPSTATUS.4                  COMP VAR  476(s)
+ MBR.                           STEM     
+   MBR.M                        COMP VAR  344(s) 346    347    359   
+   MBR.0                        COMP VAR  354(s) 358   
+ MCF.                           STEM      214(e)
+   MCF.GROUP.GRP.MEMBER         COMP VAR  320    392    410    428    463    494   
+   MCF.GROUP.GRP.START          COMP VAR  492   
+   MCF.GROUP.GRP.STATUS         COMP VAR  321(s) 374    391    393(s) 409    411(s) 427    429(s) 462    490   
+   MCF.GROUP.GRP.STOP           COMP VAR  493   
+   MCF.GROUP.GRP.SYSTEM         COMP VAR  491   
+   MCF.GROUP.NAME.MEMBER        COMP VAR  221    236    239    240    253    258    263    269   
+   MCF.GROUP.NAME.START         COMP VAR  222   
+   MCF.GROUP.NAME.STOP          COMP VAR  223   
+   MCF.GROUP.NAME.SYSTEM        COMP VAR  228   
+   MCF.GROUPS                   COMP VAR  186(s) 206    207    317    318    371    372    388    389    406    407   
+                                          424    425    459    460    485    486   
+   MCF.MEMBER.MBR.GROUP         COMP VAR  360   
+   MCF.MEMBER.MBRNAME.GROUP     COMP VAR  241    264   
+ SRC.                           STEM      214(e) 283(e)
+   SRC.ASIDNAME                 COMP VAR   59(s)  95(s)
+   SRC.CMD                      COMP VAR   58(s)  94(s)
+   SRC.DD                       COMP VAR   58(s)  94(s)
+   SRC.DSN                      COMP VAR   58(s)  94(s)
+   SRC.ENV                      COMP VAR   57(s)  93(s)
+   SRC.EXEC                     COMP VAR   57(s)  60     69     70     71     83     93(s)  96    141    162    169   
+                                          181    312   
+   SRC.HOSTCMD                  COMP VAR   58(s)  66     94(s)
+   SRC.MODE                     COMP VAR   57(s)  93(s) 157   
+   SRC.RESOURCE                 COMP VAR   60(s)  63     96(s)  99   
+   SRC.TOKEN                    COMP VAR   59(s)  95(s)
+   SRC.TRAPID                   COMP VAR   63(s)  99(s) 177    179    236    253    258    278   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   21
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               177      "TRAP DEL("Src.TrapId"*)"                                                     00530024         72
+               178      "TRAP DEL(MCF$*)"                                                             00540000         73
+               179      "TRAP ADD("Src.TrapId"COMMANDINTERFACE)",                                     00550024         74
+               180       "CMD('MCF *CMD')",                                                           00560000         75
+               181       "ACTION('EX "Src.Exec" ''MCF''')",                                           00570024         76
+               182       "SUPPRESS AOTRAP LOG",                                                       00580029         77
+               183       "ENABLE"                                                                     00590000         78
+   2   3       195               "EX "member                                                          00630819         90
+   2   2       236            "TRAP ADD("Src.TrapId"ADDGROUP"MCF.Group.name.Member")",                01640024        128
+   2   2       237              "TOD(*)",                                                             01650000        129
+   2   2       238              "ENABLE CATCHUP(1)",                                                  01660000        130
+   2   2       239              "ACTION('EX "MCF.Group.name.Member"')"                                01670000        131
+   3   3       253               "TRAP ADD("Src.TrapId"START"MCF.Group.name.Member")",                01780024        145
+   3   3       254                 "TOD("StartTime")",                                                01790014        146
+   3   3       255                 options,                                                           01800014        147
+   3   3       256                 "INTERVAL(24:00:00)",                                              01810014        148
+   3   3       257                 "ACTION('OPER ''MCF ADD "name"''')"                                01820014        149
+   3   3       258               "TRAP ADD("Src.TrapId"STOP"MCF.Group.name.Member")",                 01830024        150
+   3   3       259                 "TOD("EndTime")",                                                  01840014        151
+   3   3       260                 options,                                                           01850014        152
+   3   3       261                 "INTERVAL(24:00:00)",                                              01860014        153
+   3   3       262                 "ACTION('OPER ''MCF DEL "name"''')"                                01870014        154
+               278      "TRAP DEL("Src.TrapId"*)"                                                     01950024        170
+               279      "TRAP DEL(MCF$*)"                                                             01960000        171
+   1   3   2   324                  "EXECDROP" mbr                                                    02151031        192
+   2   4   2   346                     "EXECDROP" mbr.m                                               02171132        211
+   2   4   2   347                     "EX "mbr.m                                                     02171232        212
+   2   4   2   392                     "TRAP DELETE("MCF.Group.grp.Member"*)"                         02225009        254
+   2   4   2   410                     "TRAP DISABLE("MCF.Group.grp.Member"*)"                        02255209        272
+   2   4   2   428                     "TRAP ENABLE("MCF.Group.grp.Member"*)"                         02282309        290
+       1   2   446            "EXECDROP MCF$*"                                                        02334031        308
+   2   3   2   463                  "SHOW TRAP("MCF.Group.grp.Member"*)"                              02360708        322
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        68      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        69      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+               115   Call GLBVGET 'AOTTYPE', 'AOTEXT'                                                 00210025         39
+                          !
+               116   Call SYSVGET 'AOSYSID'                                                           00211025         40
+                          !
+       1   2   145         Call MCFInitialize                                                         00250025         45
+                                !
+       1   2   149         Call MCFTerminate                                                          00290025         49
+                                !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   22
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1   2   153         Call MCFCommandProcessor                                                   00330025         53
+                                !
+   1   1   2   159         Call MCFCommandProcessor                                                   00390025         59
+                                !
+               169   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   13     3
+                                               !
+               175   MCFInitialize:                                                                   00490000         70
+                     !
+               177      "TRAP DEL("Src.TrapId"*)"                                                     00530024         72
+                        !
+               178      "TRAP DEL(MCF$*)"                                                             00540000         73
+                        !
+               179      "TRAP ADD("Src.TrapId"COMMANDINTERFACE)",                                     00550024         74
+                        !
+               184      RC = SHARVDEL("SYSTEM","MCF.")                                                00600025         79
+                             !
+               187      RC = SHARVPUT("SYSTEM","MCF.Groups")                                          00621025         82
+                             !
+               189      Call RXDIR 'AOM.LIB.EXEC' 'MCF$*'                                             00630125         84
+                             !
+   2   3       195               "EX "member                                                          00630819         90
+                                 !
+               204      RC = SHARVGET("SYSTEM","MCF.")                                                01139225         96
+                             !
+       1       208         Call AddGroup(Group)                                                       01300025        100
+                                !
+               214   AddGroup: Procedure Expose MCF. Src.                                             01360025        106
+                     !
+               218      Call GLBVGET 'AOTIME'                                                         01391025        110
+                             !
+               219      Call SYSVGET 'AOSYSID'                                                        01391125        111
+                             !
+               222      StartTime = seconds(MCF.Group.name.Start)                                     01400000        114
+                                    !
+               223      EndTime = seconds(MCF.Group.name.Stop)                                        01410000        115
+                                  !
+               224      CurrentTime = seconds(AOTIME)                                                 01420000        116
+                                      !
+               228      If match(AOSYSID, MCF.Group.name.System) Then Do                              01441025        120
+                           !
+   1   1       230         If zbetween(CurrentTime,,                                                  01443031        122
+                              !
+   2   2       236            "TRAP ADD("Src.TrapId"ADDGROUP"MCF.Group.name.Member")",                01640024        128
+                              !
+   1   1       244         If StartTime = seconds('00:00:00') &,                                      01700025        136
+                                          !
+   1   1       245            EndTime = seconds('24:00:00') Then AlwaysActive = 'Y'                   01710025        137
+                                        !
+   3   3       253               "TRAP ADD("Src.TrapId"START"MCF.Group.name.Member")",                01780024        145
+                                 !
+   3   3       258               "TRAP ADD("Src.TrapId"STOP"MCF.Group.name.Member")",                 01830024        150
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   23
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                 !
+               276   MCFTerminate:                                                                    01930000        168
+                     !
+               278      "TRAP DEL("Src.TrapId"*)"                                                     01950024        170
+                        !
+               279      "TRAP DEL(MCF$*)"                                                             01960000        171
+                        !
+               283   MCFCommandProcessor: Procedure Expose AOTEXT AOSYSID Src.                        02000025        175
+                     !
+               287      RC = SHARVGET("SYSTEM","MCF.")                                                02031025        179
+                             !
+       2   2   319               If match(grp,name) Then Do                                           02150431        187
+                                    !
+   1   3   2   322                  RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")                 02150831        190
+                                         !
+   1   3   2   324                  "EXECDROP" mbr                                                    02151031        192
+                                    !
+   1   3   2   329                  Call AddGroup(grp)                                                02151331        194
+                                         !
+   1   2   2   338               Call RXDIR 'AOM.LIB.EXEC' name                                       02170232        203
+                                      !
+   2   4   2   346                     "EXECDROP" mbr.m                                               02171132        211
+                                       !
+   2   4   2   347                     "EX "mbr.m                                                     02171232        212
+                                       !
+   1   2   2   356               RC = SHARVGET("SYSTEM","MCF.")                                       02171933        218
+                                      !
+   1   3   2   361                  Call AddGroup(grp)                                                02172433        223
+                                         !
+   1   2   2   369               RC = SHARVGET("SYSTEM","MCF.")                                       02173233        231
+                                      !
+   1   3   2   373                  If match(grp,name) Then Do                                        02173733        235
+                                       !
+   3   5   2   375                        Call AddGroup(grp 'NOW')                                    02180033        237
+                                               !
+       2   2   390               If match(grp,name) Then Do                                           02223025        252
+                                    !
+   2   4   2   392                     "TRAP DELETE("MCF.Group.grp.Member"*)"                         02225009        254
+                                       !
+   2   4   2   394                     RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")              02225525        256
+                                            !
+       2   2   408               If match(grp,name) Then Do                                           02253025        270
+                                    !
+   2   4   2   410                     "TRAP DISABLE("MCF.Group.grp.Member"*)"                        02255209        272
+                                       !
+   2   4   2   412                     RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")              02255425        274
+                                            !
+       2   2   426               If match(grp,name) Then Do                                           02282125        288
+                                    !
+   2   4   2   428                     "TRAP ENABLE("MCF.Group.grp.Member"*)"                         02282309        290
+                                       !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   24
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   4   2   430                     RC = SHARVPUT("SYSTEM", "MCF.Group."grp".Status")              02282525        292
+                                            !
+       1   2   441            Call MCFInitialize                                                      02320025        303
+                                   !
+       1   2   446            "EXECDROP MCF$*"                                                        02334031        308
+                              !
+       1   2   451            Call MCFInitialize                                                      02336031        310
+                                   !
+       1   2   455            Call MCFTerminate                                                       02350025        314
+                                   !
+       2   2   461               If match(grp,name) Then Do                                           02360525        320
+                                    !
+   2   3   2   463                  "SHOW TRAP("MCF.Group.grp.Member"*)"                              02360708        322
+                                    !
+       2   2   487               If match(grp,name) Then Do                                           02373125        346
+                                    !
+   1   3   2   496                  Call GLBVPUT 'LINE'i                                              02374925        355
+                                         !
+               513   HandleException:                                                                 00060007   19     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(AOM$MCF)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:57:06       Date: 2008-03-11                    Page:   25
+                                                                                                                         
+  
+ REXX Lines  588
+  
+ Size of compiled program in bytes  50080
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$HELP)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      13  AOM.LIB.EXEC(AO$INFO)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      14  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      15  AOM.LIB.EXEC(AO$HELP)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      16  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      17  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      18  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      19  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  10:57:07

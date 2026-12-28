@@ -1,0 +1,271 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(ZREPLY)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:51       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(ZREPLY))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(ZREPLY))                  RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(ZREPLY))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(ZREPLY))                   RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(ZREPLY))                     RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(ZREPLY)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:51       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00005101          1
+                 2   /*%Copyright Copyright (c) 2000.  Christian Kulovits  */                         00005201          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00005301          3
+                 4   /*                                                                               00005401          4
+                 5                                                                                    00005501          5
+                 6      ZREPLY:                                                                       00005601          6
+                 7                                                                                    00005701          7
+                 8      Issue a reply after a specified delay to an outstanding WTOR.                 00005801          8
+                 9                                                                                    00006001          9
+                10      Input:                                                                        00006101         10
+                11        arg1      Reply Id,                                                         00006201         11
+                12        arg2      Reply text                                                        00006301         12
+                13        arg3      Delay                                                             00006401         13
+                14                                                                                    00006501         14
+                15      Output:                                                                       00006601         15
+                16                                                                                    00006801         16
+                17   */                                                                               00006901         17
+                18                                                                                    00007001         18
+                19   /*%INCLUDE AO$TRACE */                                                           00007101         19
+                20   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    1     1
+                21                         "Exec."execname".TraceOpt"                     */          00020000    1     2
+                22                                                                                    00030000    1     3
+                23   /*%INCLUDE AO$PARSE */                                                           00040000    1     4
+                24   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    2     1
+                25   parse source Src.Env Src.Mode Src.Exec,                                          00020000    2     2
+                26                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    2     3
+                27                Src.Asidname Src.Token                                              00040000    2     4
+                28   Src.Resource = Src.Exec                                                          00050002    2     5
+                29   /*%INCLUDE AO$TRPID */                                                           00051008    2     6
+                30   /*         AO$TRPID - Assign unique Trapid                           */          00010000    3     1
+                31   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    3     2
+                32   /* End of  AO$TRPID                                                  */          00070000    3     3
+                33   /* End of  AO$PARSE                                                  */          00070000    2     7
+                34   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    1     5
+   1   1        35      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    1     6
+   1   1        36      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+   1   1        37      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+   1   1        38      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    1     9
+   1   1        39      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    1    10
+   1   1        40      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    1    11
+   1   1        41      If $TR >< 'O' Then Do                                                         00170112    1    12
+   2   2        42         $Version = copies('-',67)                                                  00170217    1    13
+   2   2        43         Do i = 1 To 5                                                              00170312    1    14
+   2   3        44            $Line = sourceline(i)                                                   00170512    1    15
+   2   3        45            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    1    16
+   3   4        46               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    1    17
+   3   4        47               $Version = left($Version, 67)                                        00170817    1    18
+   3   4        48               Leave                                                                00170915    1    19
+   3   3        49               End                                                                  00171015    1    20
+   2   2        50            End                                                                     00171115    1    21
+   2   2        51         Say '---- Start of' Src.Exec $Version                                      00171215    1    22
+1===> Source Listing                              AOM.LIB.EXEC(ZREPLY)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:51       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   2   1        52         End                                                                        00171315    1    23
+   1   1        53      RC = trace($TR)                                                               00171415    1    24
+   1            54      End                                                                           00172006    1    25
+                55   /* End of  AO$TRACE                                                */            00180006    1    26
+                56      Parse arg Repid, Reply, Delay                                                 00007202         20
+                57                                                                                    00007301         21
+                58      Repid = right(Repid,2,'0')                                                    00007403         22
+                59                                                                                    00007503         23
+                60      "WTO 'Reply to WTOR "Repid" in" Delay "secs:" Reply "'",                      00008000         24
+                61           "DESC(1) WTONO(WTONR)"                                                   00009000         25
+                62      If Delay > 0 Then Do                                                          00010002         26
+   1   1        63         "WAIT WTO('IEE600I REPLY TO "Repid" IS;*') SECONDS("Delay")"               00020000         27
+   1   1        64         Call GLBVGET 'AOCASE'                                                      00030002         28
+   1   1        65         If AOCASE ^= 11 Then Do                                                    00040002         29
+   2   2        66            "DOM &WTONR"                                                            00050000         30
+   2   2        67            Return                                                                  00060002         31
+   2   1        68            End                                                                     00070002         32
+   1            69         End                                                                        00080002         33
+                70      "OPER 'R "Repid","Reply"'"                                                    00090000         34
+                71      "DOM &WTONR"                                                                  00100000         35
+                72      Return                                                                        00110002         36
+1===> Cross Reference Listing                     AOM.LIB.EXEC(ZREPLY)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:51       Date: 2008-03-11                    Page:    4
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ COPIES                         BUILT-IN  42(f)
+ GLBVGET                        EXT RTN   64(c)
+ LEFT                           BUILT-IN  31(f) 39(f) 40(f) 47(f)
+ OVERLAY                        BUILT-IN  46(f)
+ POS                            BUILT-IN  45(f)
+ RIGHT                          BUILT-IN  58(f)
+ SHARVGET                       EXT RTN   36(f) 37(f)
+ SOURCELINE                     BUILT-IN  44(f)
+ STRIP                          BUILT-IN  31(f)
+ SUBWORD                        BUILT-IN  46(f)
+ SYMBOL                         BUILT-IN  38(f)
+ TRACE                          BUILT-IN  53(f)
+ TRANSLATE                      BUILT-IN  39(f) 40(f)
+ VALUE                          BUILT-IN  39(f)
+  
+ ----- Constants -----
+  
+ ' '                            LIT STR   46    46   
+ ' in'                          LIT STR   60   
+ ' IS;*'') SECONDS('            LIT STR   63   
+ '.TraceOpt'                    LIT STR   37    38    39   
+ ')'                            LIT STR   63   
+ '-'                            LIT STR   42   
+ '---- Start of'                LIT STR   51   
+ '/*%Copyright'                 LIT STR   45   
+ ','                            LIT STR   70   
+ 'õ'                            LIT STR   31   
+ ''''                           LIT STR   60    70   
+ 'secs:'                        LIT STR   60   
+ 'AFHOST'                       LIT STR   34   
+ 'AOCASE'                       LIT STR   64   
+ 'AOM.Exec.'                    LIT STR   37    38    39   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR   36   
+ 'DESC(1) WTONO(WTONR)'         LIT STR   61   
+ 'DOM &WTONR'                   LIT STR   66    71   
+ 'O'                            LIT STR   41   
+ 'Off'                          LIT STR   35   
+ 'OPER ''R '                    LIT STR   70   
+ 'SYSTEM'                       LIT STR   36    37   
+ 'Version'                      LIT STR   45   
+ 'VAR'                          LIT STR   38   
+ 'WAIT WTO(''IEE600I REPLY TO ' LIT STR   63   
+ 'WTO ''Reply to WTOR '         LIT STR   60   
+ 0                              NUMBER    45    62   
+ '0'                            LIT STR   58   
+ 1                              NUMBER    39    40    43   
+ 11                             NUMBER    65   
+ 16                             NUMBER    46   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(ZREPLY)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:51       Date: 2008-03-11                    Page:    5
+ Item                           Attribute Line References
+  
+ 2                              NUMBER    46    58   
+ 4                              NUMBER    46   
+ 5                              NUMBER    43   
+ 67                             NUMBER    42    47   
+ 8                              NUMBER    31   
+  
+ ----- Simple Variables -----
+  
+ $LINE                          SIMP VAR  44(s) 45    46   
+ $TR                            SIMP VAR  39(s) 40(s) 41    53   
+ $VERSION                       SIMP VAR  42(s) 46(s) 46    47(s) 47    51   
+ AOCASE                         SIMPV+++  65   
+ ASIDNAME                       SIMPV+++  27   
+ CMD                            SIMPV+++  26   
+ DD                             SIMPV+++  26   
+ DELAY                          SIMP VAR  56(s) 60    62    63   
+ DSN                            SIMPV+++  26   
+ ENV                            SIMPV+++  25   
+ EXEC                           SIMPV+++  25    28    35    37    38    39    40    51   
+ GLOBALEXEC                     SIMPV+++  35    40   
+ HOSTCMD                        SIMPV+++  26    34   
+ I                              SIMP VAR  43(s) 44   
+ MODE                           SIMPV+++  25   
+ RC                             SIMP VAR  36(s) 37(s) 53(s)
+ REPID                          SIMP VAR  56(s) 58(s) 58    60    63    70   
+ REPLY                          SIMP VAR  56(s) 60    70   
+ RESOURCE                       SIMPV+++  28    31   
+ TOKEN                          SIMPV+++  27   
+ TRACEOPT                       SIMPV+++  35    40   
+ TRAPID                         SIMPV+++  31   
+  
+ ----- Stems and Compound Variables -----
+  
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR  35(s) 40   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR  27(s)
+   SRC.CMD                      COMP VAR  26(s)
+   SRC.DD                       COMP VAR  26(s)
+   SRC.DSN                      COMP VAR  26(s)
+   SRC.ENV                      COMP VAR  25(s)
+   SRC.EXEC                     COMP VAR  25(s) 28    37    38    39    51   
+   SRC.HOSTCMD                  COMP VAR  26(s) 34   
+   SRC.MODE                     COMP VAR  25(s)
+   SRC.RESOURCE                 COMP VAR  28(s) 31   
+   SRC.TOKEN                    COMP VAR  27(s)
+   SRC.TRAPID                   COMP VAR  31(s)
+1===> Cross Reference Listing                     AOM.LIB.EXEC(ZREPLY)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:51       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                60      "WTO 'Reply to WTOR "Repid" in" Delay "secs:" Reply "'",                      00008000         24
+                61           "DESC(1) WTONO(WTONR)"                                                   00009000         25
+   1   1        63         "WAIT WTO('IEE600I REPLY TO "Repid" IS;*') SECONDS("Delay")"               00020000         27
+   2   2        66            "DOM &WTONR"                                                            00050000         30
+                70      "OPER 'R "Repid","Reply"'"                                                    00090000         34
+                71      "DOM &WTONR"                                                                  00100000         35
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        36      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    1     7
+                             !
+   1   1        37      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    1     8
+                             !
+                60      "WTO 'Reply to WTOR "Repid" in" Delay "secs:" Reply "'",                      00008000         24
+                        !
+   1   1        63         "WAIT WTO('IEE600I REPLY TO "Repid" IS;*') SECONDS("Delay")"               00020000         27
+                           !
+   1   1        64         Call GLBVGET 'AOCASE'                                                      00030002         28
+                                !
+   2   2        66            "DOM &WTONR"                                                            00050000         30
+                              !
+                70      "OPER 'R "Repid","Reply"'"                                                    00090000         34
+                        !
+                71      "DOM &WTONR"                                                                  00100000         35
+                        !
+1===> Compilation Statistics                      AOM.LIB.EXEC(ZREPLY)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 11:11:51       Date: 2008-03-11                    Page:    7
+                                                                                                                         
+  
+ REXX Lines  72
+  
+ Size of compiled program in bytes  8728
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  11:11:51

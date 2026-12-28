@@ -1,0 +1,1641 @@
+1===> Compilation Summary                           AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC(CA7))                       RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC(CA7))                       RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ(CA7))                         RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST(CA7))                        RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(CA7))                        RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00010030          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00020030          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00021030          3
+                 4   /*%Copyright Version 01.39  2008.02.27   14:59:40.616940 */                      00022038          4
+                 5   /*                                                                               00022130          5
+                 6   <help>                                                                           00022230          6
+                 7                                                                                    00022330          7
+                 8      CA7                                                                           00022430          8
+                 9      designed for AO/Batch from System Automation, by Christian Kulovits           00022530          9
+                10                                                                                    00022630         10
+                11      CA-7 is a comprehensive Automated Production Control system.                  00022730         11
+                12      It has the capability to address the broad range of activities                00022830         12
+                13      traditionally considered the responsibility of computer                       00022930         13
+                14      operation's production control. CA-7 is an online, realtime,                  00023030         14
+                15      interactive system which automatically controls, schedules and                00023130         15
+                16      initiates work according to time-driven and/or event-driven                   00023230         16
+                17      activities.                                                                   00023330         17
+                18                                                                                    00023430         18
+                19                                                                                    00023730         19
+                20      AOM EX CA7 'activity qualifier instance'                                      00023831         20
+                21                                                                                    00023931         21
+                22                  activity     requested activity                                   00024231         22
+                23                  qualifier    enter a dot(.) if not needed                         00024331         23
+                24                  instance     CA7 instance, valid:                                 00024431         24
+                25                                 CA71, or PROD                                      00024531         25
+                26                                 CA72, or TEST                                      00024631         26
+                27                                 CA7 (only for r3.3)                                00024731         27
+                28                                                                                    00024831         28
+                29      Available Activities                                                          00024931         29
+                30                                                                                    00025031         30
+                31        START                                                                       00025231         31
+                32        START   SUCCESS        setup automation and monitoring                      00025331         32
+                33        START   VTAM           open VTAM ACB                                        00025434         33
+                34        STOP                                                                        00025634         34
+                35        STOP    CANCEL                                                              00025734         35
+                36        STOP    VTAM           close VTAM ACB                                       00025834         36
+                37        LOGON                                                                       00025934         37
+                38        MONITOR QUEUES                                                              00026034         38
+                39                                                                                    00026134         39
+                40        mfg Kulovits/ITSOC                                                          00026234         40
+                41                                                                                    00026334         41
+                42   </help>                                                                          00026434         42
+                43   */                                                                               00026534         43
+                44                                                                                    00026634         44
+                45                                                                                    00026734         45
+                46   /*%INCLUDE AO$EXC */                                                             00026834         46
+                47   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                48   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                49   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                50     Signal On Error   name HandleException                                         00020004    2     2
+                51   /* End of  AO$EXCE                                                 */            00030002    2     3
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                52   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                53   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                54     Signal On Halt    name HandleException                                         00020003    3     2
+                55   /* End of  AO$EXCH                                                 */            00030001    3     3
+                56   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                57   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                58     Signal On Novalue name HandleException                                         00020003    4     2
+                59   /* End of  AO$EXCN                                                 */            00030001    4     3
+                60   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                61   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                62     Signal On Syntax  name HandleException                                         00020002    5     2
+                63   /* End of  AO$EXCS                                                  */           00030000    5     3
+                64   /* End of  AO$EXC                                                  */            00060003    1     6
+                65   /*%INCLUDE AO$TRACE */                                                           00026934         47
+                66   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                67                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                68                                                                                    00030000    6     3
+                69   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                70   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                71   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                72                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                73                Src.Asidname Src.Token                                              00040000    7     4
+                74   Src.Resource = Src.Exec                                                          00050002    7     5
+                75   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                76   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                77   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                78   /* End of  AO$TRPID                                                  */          00070000    8     3
+                79   /* End of  AO$PARSE                                                  */          00070000    7     7
+                80   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        81      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        82      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        83      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        84      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        85      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        86      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        87      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        88         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        89         Do i = 1 To 5                                                              00170312    6    14
+   2   3        90            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        91            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        92               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        93               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        94               Leave                                                                00170915    6    19
+   3   3        95               End                                                                  00171015    6    20
+   2   2        96            End                                                                     00171115    6    21
+   2   2        97         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        98         End                                                                        00171315    6    23
+   1   1        99      RC = trace($TR)                                                               00171415    6    24
+   1           100      End                                                                           00172006    6    25
+               101   /* End of  AO$TRACE                                                */            00180006    6    26
+               102   /*%INCLUDE AO$ARG */                                                             00027034         48
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               103   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+               104                                                                                    00020005    9     2
+               105   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+               106   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+               107   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+               108                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+               109                Src.Asidname Src.Token                                              00040000   10     4
+               110   Src.Resource = Src.Exec                                                          00050002   10     5
+               111   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+               112   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+               113   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+               114   /* End of  AO$TRPID                                                  */          00070000   11     3
+               115   /* End of  AO$PARSE                                                  */          00070000   10     7
+               116                                                                                    00040005    9     4
+               117   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1       118      arg = ''                                                                      00060009    9     6
+   1   1       119      Do i = 1 to arg()                                                             00070009    9     7
+   1   2       120         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1       121         End                                                                        00090009    9     9
+   1           122      End                                                                           00100009    9    10
+               123   Else Parse Arg arg                                                               00110009    9    11
+               124   /* End of  AO$ARG                                                  */            00120007    9    12
+               125                                                                                    00027134         49
+               126   Parse Upper Var Arg arg1 arg2 arg3 .                                             00027234         50
+               127                                                                                    00027334         51
+               128   If arg2 = '.' Then arg2 = ''                                                     00027434         52
+               129   activity = space(arg1 arg2)                                                      00027534         53
+               130                                                                                    00027634         54
+               131   globals = 'AOSYSID CA7I Src.Exec'                                                00027734         55
+               132                                                                                    00027834         56
+               133   Call SYSVGET 'AOSYSID'                                                           00027934         57
+               134   Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'                                        00028034         58
+               135                                                                                    00028134         59
+               136   CA7I = RXCA7I(arg3)                                                              00028234         60
+               137   Src.Resource = CA7I                                                              00028334         61
+               138                                                                                    00028434         62
+               139   MAXCC = 0                                                                        00028534         63
+               140                                                                                    00028636         64
+               141   If AOTTYPE = 'WTO' Then Do                                                       00028734         65
+   1   1       142      RC = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT')                      00028834         66
+   1   1       143                                                                                    00028934         67
+   1   1       144      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .                         00029034         68
+   1   1       145                            Else Parse Var AOTEXT msgid .                           00029134         69
+   1   1       146      Select                                                                        00029234         70
+   1   1   1   147         When msgid = 'CA-7.INW3' Then Call ZREPLY AOREPID, 'YES', 30               00029338         71
+   1   1   1   148         Otherwise                                                                  00029534         72
+   1   1       149         End                                                                        00029634         73
+   1           150      End                                                                           00029734         74
+               151                                                                                    00029834         75
+               152   If AOTTYPE = 'CMD',                                                              00029934         76
+               153    ! AOTTYPE = 'TOD' Then Do                                                       00030034         77
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       154      Select                                                                        00030134         78
+   1   1   1   155      /*%INCLUDE AO$HELP */                                                         00030234         79
+   1   1   1   156   /*         AO$HELP - Scan REXX source for help                     */            00010006   12     1
+   1   1   1   157                                                                                    00020006   12     2
+   1   1   1   158         When activity = '?',                                                       00030008   12     3
+   1   1   1   159            ! activity = 'HELP' Then Do                                             00030108   12     4
+   1   2   2   160            HelpLine = 0                                                            00040006   12     5
+   1   2   2   161            Do i = 1 To sourceline()                                                00050006   12     6
+   1   3   2   162               Line = sourceline(i)                                                 00060006   12     7
+   1   3   2   163               If pos('/*%Copyright' 'Version', Line) > 0 Then                      00061011   12     8
+   2   3   2   164                  Queue subword(Line,2,4)                                           00062011   12     9
+   1   3   2   165               If HelpLine = 1 Then Do                                              00070006   12    10
+   2   4   2   166                  If wordpos('</help>', Line) > 0 Then Leave                        00080006   12    11
+   2   4   2   167                  Queue strip(Line, 'Trailing')                                     00090006   12    12
+   2   3   2   168                  End                                                               00100006   12    13
+   1   3   2   169               Else Do                                                              00110006   12    14
+   2   4   2   170                  If wordpos('<help>', Line) > 0 Then Do                            00120006   12    15
+   3   5   2   171                     HelpLine = 1                                                   00130006   12    16
+   3   5   2   172                     Iterate                                                        00140006   12    17
+   3   4   2   173                     End                                                            00150006   12    18
+   2   3   2   174                  End                                                               00160006   12    19
+   1   2   2   175               End                                                                  00170006   12    20
+   1   2   2   176            If queued() = 0 Then Queue 'Sorry, no Help available !'                 00180006   12    21
+   1   2   2   177                            Else Push 'Help for REXX Exec' Src.Exec                 00190006   12    22
+   1   1   2   178            End                                                                     00200006   12    23
+   1   1   2   179   /* End of  AO$HELP                                                 */            00210006   12    24
+   1   1   1   180         When activity = 'START' Then Do                                            00030334         80
+   1   2   2   181            "TRAP DEL("Src.TrapId"*)"                                               00030434         81
+   1   2   2   182   /*                                                                               00030536         82
+   1   2   2   183       *52 CA-7.INW3  DELETE JOBS/NETWORKS?  REPLY YES/NO.                          00030636         83
+   1   2   2   184   */                                                                               00030736         84
+   1   2   2   185            "TRAP ADD("Src.TrapId"CA7INW3)",                                        00030836         85
+   1   2   2   186             "WTO('## CA-7.INW3 *')",                                               00030936         86
+   1   2   2   187             "JOBNAME("CA7I")",                                                     00031036         87
+   1   2   2   188             "ACTION('EX "Src.Exec" ''. . "CA7I"''')",                              00031137         88
+   1   2   2   189             "LOG",                                                                 00031236         89
+   1   2   2   190             "ENABLE"                                                               00031336         90
+   1   2   2   191                                                                                    00031436         91
+   1   2   2   192            "OPER 'S "CA7I"'"                                                       00031534         92
+   1   1   2   193            End                                                                     00031634         93
+   1   1   2   194                                                                                    00031734         94
+   1   1   1   195         When activity = 'START SUCCESS' Then Do                                    00031834         95
+   1   2   2   196            "TRAP DEL("Src.TrapId"*)"                                               00031936         96
+   1   2   2   197                                                                                    00032036         97
+   1   2   2   198            "TRAP ADD("Src.TrapId"MONITORQUEUES)",                                  00032134         98
+   1   2   2   199             "TOD(06:00:00) INTERVAL(06:00:00)",                                    00032234         99
+   1   2   2   200             "ACTION('EX "Src.Exec" ''MONITOR QUEUES "CA7I"''')",                   00032334        100
+   1   2   2   201             "LOG",                                                                 00032434        101
+   1   2   2   202             "ENABLE"                                                               00032534        102
+   1   1   2   203            End                                                                     00032634        103
+   1   1   2   204                                                                                    00032734        104
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   1   205         When activity = 'START VTAM' Then Do                                       00032834        105
+   1   2   2   206            Call PerformLogon                                                       00033035        106
+   1   2   2   207            Call PerformCommand '/OPEN,GROUP=VTAM'                                  00033135        107
+   1   1   2   208            End                                                                     00033234        108
+   1   1   2   209                                                                                    00033334        109
+   1   1   1   210         When activity = 'STOP VTAM' Then Do                                        00033434        110
+   1   2   2   211            Call PerformCommand '/CLOSE,GROUP=VTAM'                                 00033635        111
+   1   1   2   212            End                                                                     00033734        112
+   1   1   2   213                                                                                    00033834        113
+   1   1   1   214         When activity = 'STOP' Then Do                                             00033934        114
+   1   2   2   215            "TRAP DEL("Src.TrapId"*)"                                               00034034        115
+   1   2   2   216            Call PerformLogon                                                       00034134        116
+   1   2   2   217            Call PerformShutdown                                                    00034234        117
+   1   2   2   218            If result <> 0 Then Call PerformShutdown ',Z3'                          00034334        118
+   1   1   2   219            End                                                                     00034434        119
+   1   1   2   220                                                                                    00034534        120
+   1   1   1   221         when activity = 'STOP CANCEL' then do                                      00034634        121
+   1   2   2   222            Call ZCANCEL CA7I                                                       00034734        122
+   1   1   2   223            end                                                                     00034834        123
+   1   1   2   224                                                                                    00034934        124
+   1   1   1   225         When activity = 'LOGON' Then Do                                            00035034        125
+   1   2   2   226            Call PerformLogon                                                       00035134        126
+   1   1   2   227            End                                                                     00035234        127
+   1   1   2   228                                                                                    00035334        128
+   1   1   1   229         When activity = 'LOGOFF' Then Do                                           00035434        129
+   1   2   2   230            Call PerformLogoff                                                      00035534        130
+   1   1   2   231            End                                                                     00035634        131
+   1   1   2   232                                                                                    00035734        132
+   1   1   1   233         When activity = 'MONITOR QUEUES' Then Do                                   00035834        133
+   1   2   2   234            Call MonitorQueuesPovi                                                  00035934        134
+   1   1   2   235            End                                                                     00036034        135
+   1   1   2   236                                                                                    00036134        136
+   1   1   1   237         Otherwise                                                                  00036234        137
+   1   1   2   238      /*%INCLUDE AO$EVENT */                                                        00036334        138
+   1   1   2   239         Select                                                                     00010005   13     1
+   1   1   3   240            When activity = 'START SUCCESS' Then Nop                                00020005   13     2
+   1   1   3   241            When activity = 'START FAILURE' Then Nop                                00030005   13     3
+   1   1   3   242            When activity = 'STOP SUCCESS'  Then Nop                                00040005   13     4
+   1   1   3   243            When activity = 'STOP FAILURE'  Then Nop                                00050005   13     5
+   1   1   3   244            When activity = 'EVENT START'   Then Nop                                00060005   13     6
+   1   1   3   245            When activity = 'EVENT STOP'    Then Nop                                00070005   13     7
+   1   1   3   246            Otherwise                                                               00080005   13     8
+   1   1   4   247            Src.BadEvent = activity                                                 00090005   13     9
+   1   1   4   248            activity = 'BAD'                                                        00100005   13    10
+   1   1   4   249            Queue " EXEC" Src.Exec "does not support activity",                     00101011   13    11
+   1   1   4   250                   Src.BadEvent                                                     00102011   13    12
+   1   1   4   251            RC = SHARVGET("SYSTEM","AOM.WTO.")                                      00110005   13    13
+   1   1   4   252            "WTO ' EXEC" Src.Exec "does not support activity",                      00120009   13    14
+   1   1   4   253                  Src.BadEvent"'",                                                  00121009   13    15
+   1   1   4   254                 "MSGID("AOM.Wto.MsgPrefix"0000)",                                  00130004   13    16
+   1   1   4   255                 "ROUT("AOM.Wto.Rout")",                                            00140004   13    17
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   4   256                 "DESC("AOM.Wto.Desc")"                                             00150004   13    18
+   1   1   2   257            End /* Select */                                                        00160005   13    19
+   1   1   2   258                                                                                    00170001   13    20
+   1   1       259         End /* previous Select */                                                  00180005   13    21
+   1   1       260                                                                                    00190000   13    22
+   1   1       261      RC = SHARVGET("SYSTEM","AOM.WTO.")                                            00200005   13    23
+   1   1       262      msgid = AOM.Wto.MsgPrefix                                                     00210000   13    24
+   1   1       263                                                                                    00220000   13    25
+   1   1       264      Select                                                                        00230005   13    26
+   1   1   1   265         When activity = 'START SUCCESS' Then msgid = msgid'403I'                   00240005   13    27
+   1   1   1   266         When activity = 'START FAILURE' Then msgid = msgid'403E'                   00250005   13    28
+   1   1   1   267         When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'                   00260005   13    29
+   1   1   1   268         When activity = 'STOP FAILURE'  Then msgid = msgid'404E'                   00270005   13    30
+   1   1   1   269         When activity = 'EVENT START'   Then msgid = msgid'403I'                   00280005   13    31
+   1   1   1   270         When activity = 'EVENT STOP'    Then msgid = msgid'404I'                   00290005   13    32
+   1   1   1   271         When activity = 'BAD'           Then msgid = ''                            00300005   13    33
+   1   1   1   272         Otherwise                                                                  00310005   13    34
+   1   1   2   273         msgid = ''                                                                 00320005   13    35
+   1   1       274         End                                                                        00330005   13    36
+   1   1       275                                                                                    00340005   13    37
+   1   1       276      If msgid >< '' Then Do                                                        00350005   13    38
+   2   2       277         msgtext = 'RCFEVENT' Src.Resource activity                                 00360005   13    39
+   2   2       278         Say msgid"  "msgtext                                                       00370005   13    40
+   2   2       279         "WTO ' "msgtext"'",                                                        00380005   13    41
+   2   2       280              "MSGID("msgid")",                                                     00390005   13    42
+   2   2       281              "ROUT("AOM.Wto.Rout")",                                               00400005   13    43
+   2   2       282              "DESC("AOM.Wto.Desc")"                                                00410005   13    44
+   2   1       283         End                                                                        00420005   13    45
+   1   1       284                                                                                    00430005   13    46
+   1   1       285       Do  /* Placebo */                                                            00440005   13    47
+   1   1       286         End                                                                        00036434        139
+   1           287      End                                                                           00036534        140
+               288                                                                                    00036634        141
+               289   If Src.Mode = 'COMMAND' Then Do                                                  00036734        142
+   1   1       290   /*%INCLUDE AO$INFO */                                                            00036834        143
+   1   1       291   /*         AO$INFO - write queued line to Operator console         */            00010000   14     1
+   1   1       292                                                                                    00020000   14     2
+   1   1       293   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   14     3
+   1   1       294                                                                                    00040000   14     4
+   1   1       295   /* End of  AO$INFO                                                 */            00050000   14     5
+   1           296      End                                                                           00036934        144
+               297   Return MAXCC                                                                     00037034        145
+               298                                                                                    00037134        146
+               299                                                                                    00037234        147
+               300   PerformCommand: Procedure Expose (globals)                                       00037334        148
+               301                                                                                    00037434        149
+               302      Parse Arg Command                                                             00037534        150
+               303                                                                                    00037634        151
+               304   /* Call PerformLogon */                                                          00037734        152
+               305      RC = REDIRECT("line.", "*")                                                   00037834        153
+               306      "OPER 'F "CA7I","Command"' RESP"                                              00037934        154
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               307      RC = REDIRECT("OFF")                                                          00038034        155
+               308                                                                                    00038134        156
+               309      Do l = 1 to line.0                                                            00038234        157
+       1       310         Call INFO line.l                                                           00038334        158
+               311         End                                                                        00038434        159
+               312      Return                                                                        00038634        160
+               313                                                                                    00038734        161
+               314                                                                                    00038834        162
+               315   PerformLogon: Procedure Expose (globals)                                         00038934        163
+               316      RC = SHARVGET("SYSTEM","AOM.RACF.")                                           00039034        164
+               317      "WAIT WTO('CA-7.023 * OPERATOR IS LOGGED ON TO TERMINAL CONSOLE*',",          00039134        165
+               318               "'SCM7-05 INVALID OR OMITTED CMD=/LOGON *')",                        00039234        166
+               319           "AFTER('OPER ''F "CA7I",/LOGON "AOM.RACF.Userid"," !! ,                  00039334        167
+               320                                           AOM.RACF.Password"''')",                 00039434        168
+               321           "SYSID('"AOSYSID"')",                                                    00039534        169
+               322           "SECONDS(20)"                                                            00039634        170
+               323      RC=GLBVGET('AOCASE')                                                          00039734        171
+               324      Select                                                                        00039834        172
+           1   325         When AOCASE=1 Then Do                                                      00039934        173
+       1   2   326            Return 0                                                                00040034        174
+           2   327            End                                                                     00040134        175
+           1   328         When AOCASE=2 Then Do                                                      00040234        176
+       1   2   329            Call INFO "Exec" Src.Exec ": PerformLogon sequence Error"               00040334        177
+       1   2   330            Return 0                                                                00040434        178
+           2   331            End                                                                     00040534        179
+           1   332         When AOCASE=11 Then Do   /* time out */                                    00040634        180
+       1   2   333            Call INFO "Exec" Src.Exec ": PerformLogon has timed out"                00040734        181
+       1   2   334            Exit 12                                                                 00040834        182
+           2   335            End                                                                     00040934        183
+           1   336         Otherwise Nop                                                              00041034        184
+               337         End                                                                        00041134        185
+               338      Return 8                                                                      00041234        186
+               339                                                                                    00041334        187
+               340                                                                                    00041434        188
+               341   PerformLogoff: Procedure Expose (globals)                                        00041534        189
+               342      RC = SHARVGET("SYSTEM","AOM.RACF.")                                           00041634        190
+               343      "WAIT WTO('CA-7.024 * OPERATOR AT TERMINAL (CONSOLE) LOGGED OFF',",           00041734        191
+               344               "'SCM7-05 INVALID OR OMITTED CMD=/LOGON *')",                        00041834        192
+               345           "AFTER('OPER ''F "CA7I",/LOGOFF "AOM.RACF.Userid"''')",                  00041934        193
+               346           "SYSID("AOSYSID")",                                                      00042034        194
+               347           "JOBNAME("CA7I")",                                                       00042134        195
+               348           "SECONDS(20)"                                                            00042234        196
+               349      RC=GLBVGET('AOCASE')                                                          00042334        197
+               350      Select                                                                        00042434        198
+           1   351         When AOCASE=1 Then Do                                                      00042534        199
+       1   2   352            Return 0                                                                00042634        200
+           2   353            End                                                                     00042734        201
+           1   354         When AOCASE=2 Then Do                                                      00042834        202
+       1   2   355            Call INFO "Exec" Src.Exec ": PerformLogoff sequence Error"              00042934        203
+       1   2   356            Return 0                                                                00043034        204
+           2   357            End                                                                     00043134        205
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           1   358         When AOCASE=11 Then Do   /* time out */                                    00043234        206
+       1   2   359            Call INFO "Exec" Src.Exec ": PerformLogoff has timed out"               00043334        207
+       1   2   360            Exit 12                                                                 00043434        208
+           2   361            End                                                                     00043534        209
+           1   362         Otherwise Nop                                                              00043634        210
+               363         End                                                                        00043734        211
+               364      Return 8                                                                      00043834        212
+               365                                                                                    00043934        213
+               366                                                                                    00044034        214
+               367   PerformShutdown: Procedure Expose (globals)                                      00044134        215
+               368                                                                                    00044234        216
+               369      Parse Arg type .                                                              00044334        217
+               370                                                                                    00044434        218
+               371   /*                                                                               00044534        219
+               372    To shutdown CA7 you must enter the /SHUTDOWN command twice. The                 00044634        220
+               373    first command will receive the following messages:                              00044734        221
+               374                                                                                    00044834        222
+               375      /SHUTDOWN                                                                     00044934        223
+               376      SCM2-30 SHUTDOWN TO BE DONE With FOLLOWING OPTIONS:                           00045034        224
+               377                NONE                                                                00045134        225
+               378              RE-ENTER COMMAND TO VERIFY                                            00045234        226
+               379                                                                                    00045334        227
+               380    After this you must enter the /SHUTDOWN command the second time                 00045434        228
+               381    and you will receive the following messages:                                    00045534        229
+               382                                                                                    00045634        230
+               383      /SHUTDOWN                                                                     00045734        231
+               384      CA-7.003 PHASE I SHUTDOWN IN PROGRESS AT 19:49:35 ON 99.033                   00045834        232
+               385               ALL SYSTEM FUNCTIONS COMPLETE.                                       00045934        233
+               386               PHASE I SHUTDOWN COMPLETE AT 19:49:35                                00046034        234
+               387      CA-7.026 - V3L2 (9802) CA-7  SHUTDOWN COMPLETE     AT 19:49:38 ON 99.         00046134        235
+               388      CA-7.V266 I V044 (03AE) DISCONNECTED DSN = CA7.IDS                            00046234        236
+               389      CA-7.V266 I V044 (03AE) DISCONNECTED DSN = CA7.SASDS                          00046334        237
+               390      CA-7.V266 I V044 (03AE) DISCONNECTED DSN = CA7.SASJOB                         00046434        238
+               391      CA-7.V267 I V040 (06D8) DISCONNECTION COMPLETED SUCCESSFULLY                  00046534        239
+               392      CA-7.928 - LOG DATASET CLOSED                                                 00046634        240
+               393      CA-7.TARI - ARF DATA BASE IS NOW OFFLINE                                      00046734        241
+               394      CA-7.TARI - ARF DATA BASE SHUTDOWN COMPLETE                                   00046834        242
+               395      CA-7.TVRM-03 RESOURCE FILE SUCESSFULLY CLOSED                                 00046934        243
+               396      CA-7.404 SUBTASK JBSM TERMINATED.  TCBCMP = 00000000                          00047034        244
+               397      CA-7.404 SUBTASK LIBR TERMINATED.  TCBCMP = 00000000                          00047134        245
+               398      CA-7.404 SUBTASK MSUB TERMINATED.  TCBCMP = 00000000                          00047234        246
+               399      CA-7.510 - CA-7 SHUTDOWN COMPLETE                                             00047334        247
+               400   */                                                                               00047434        248
+               401                                                                                    00047534        249
+               402      "WAIT WTO('*RE-ENTER COMMAND TO VERIFY*',",                                   00047634        250
+               403               "'CA-7.510 - CA-7 SHUTDOWN COMPLETE*')",                             00047734        251
+               404           "AFTER('OPER ''F "CA7I",/SHUTDOWN"type"''')",                            00047834        252
+               405           "SYSID("AOSYSID")",                                                      00047934        253
+               406           "JOBNAME("CA7I")",                                                       00048034        254
+               407           "SECONDS(180)"                                                           00048134        255
+               408      RC=GLBVGET('AOCASE')                                                          00048234        256
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               409      Select                                                                        00048334        257
+           1   410         When AOCASE=1 Then Do                                                      00048434        258
+       1   2   411            "WAIT SECONDS(2)"                                                       00048534        259
+       1   2   412            Call PerformShutdown                                                    00048634        260
+       1   2   413            Return result                                                           00048734        261
+           2   414            End                                                                     00048834        262
+           1   415         When AOCASE=2 Then Do                                                      00048934        263
+       1   2   416            Return 0                                                                00049034        264
+           2   417            End                                                                     00049134        265
+           1   418         When AOCASE=11 Then Do   /* time out */                                    00049234        266
+       1   2   419            Call INFO "Exec" Src.Exec ": PerformShutdown has timed out"             00049334        267
+       1   2   420            Return 4                                                                00049434        268
+           2   421            End                                                                     00049534        269
+           1   422         Otherwise Nop                                                              00049634        270
+               423         End                                                                        00049734        271
+               424      Return 8                                                                      00049834        272
+               425                                                                                    00049934        273
+               426                                                                                    00050034        274
+               427   MonitorQueuesPovi:                                                               00050134        275
+               428                                                                                    00050234        276
+               429      MAXCC = 0                                                                     00050334        277
+               430      Msg.0 = 0                                                                     00050434        278
+               431      PoviAppl = CA7I                                                               00050534        279
+               432      E = '('PoviAppl') '                                                           00050634        280
+               433                                                                                    00050734        281
+               434      RC = POVISEL(PoviAppl, PoviAppl)                                              00050834        282
+               435      If RC = 0 Then Do                                                             00050934        283
+   1   1       436         Call POVITYPE 'HOME', '/DISPLAY,Q=ALL'                                     00051034        284
+   1   1       437         Call POVIKEY 'ENTER'                                                       00051134        285
+   1   1       438         If pos('QUEUE DISPLAY',POVILINE(,3)) > 0 Then Do                           00051234        286
+   2   2       439            Msg = ''                                                                00051334        287
+   2   2       440            Do l = 6 To 14                                                          00051434        288
+   2   3       441               Call GLBVGET 'LINE'l                                                 00051534        289
+   2   3       442               LINE = value('LINE'l)                                                00051634        290
+   2   3       443               If LINE >< '' Then Do                                                00051734        291
+   3   4       444                  Parse Var LINE QueueId Tracks Avail .                             00051834        292
+   3   4       445                  If datatype(Tracks) = 'NUM',                                      00051934        293
+   3   4       446                   & datatype(Avail) = 'NUM' Then Do                                00052034        294
+   4   5       447                     Usage = 100 - format((Avail*100)/Tracks,,0)                    00052134        295
+   4   5       448                     Msg = Msg QueueId Usage'%,'                                    00052234        296
+   4   5       449                     If length(Msg) > 36 Then Do                                    00052334        297
+   5   6       450                        Msg = strip(Msg,'T',',')                                    00052434        298
+   5   6       451                        Call qMsg E 'CA-7 queue usage:' Msg                         00052534        299
+   5   6       452                        Msg = ''                                                    00052634        300
+   5   5       453                        End                                                         00052734        301
+   4   4       454                     End                                                            00052834        302
+   3   3       455                  End                                                               00052934        303
+   2   2       456               End                                                                  00053034        304
+   2   2       457            If Msg >< '' Then Do                                                    00053134        305
+   3   3       458               Msg = strip(Msg,'T',',')                                             00053234        306
+   3   3       459               Call qMsg E 'CA-7 queue usage:' Msg                                  00053334        307
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   2       460               End                                                                  00053434        308
+   2   1       461            End                                                                     00053534        309
+   1   1       462         Else Do                                                                    00053634        310
+   2   2       463            Call qBuffer                                                            00053734        311
+   2   2       464            Call qMsg E '/DISPLAY,Q=ALL failed'                                     00053834        312
+   2   2       465            MAXCC = 8                                                               00053934        313
+   2   1       466            End                                                                     00054034        314
+   1   1       467                                                                                    00054134        315
+   1   1       468         Call POVIKEY 'CLEAR'                                                       00054234        316
+   1   1       469         Call POVITYPE 'HERE', 'LQ'                                                 00054334        317
+   1   1       470         Call POVIKEY 'ENTER'                                                       00054434        318
+   1   1       471         If pos('JOB  QUEUE',POVILINE(,4)) > 0 Then Do                              00054534        319
+   2   2       472            req = 0                                                                 00054634        320
+   2   2       473            rdy = 0                                                                 00054734        321
+   2   2       474            act = 0                                                                 00054834        322
+   2   2       475            LastScr = 'N'                                                           00054934        323
+   2   2       476            Do While (LastScr = 'N')                                                00055034        324
+   2   3       477               Do l = 7 to 24 While (LastScr = 'N')                                 00055134        325
+   2   4       478                  Call GLBVGET 'LINE'l                                              00055234        326
+   2   4       479                  LINE = value('LINE'l)                                             00055334        327
+   2   4       480                  Qty = word(LINE,2)                                                00055434        328
+   2   4       481                  Select                                                            00055534        329
+   2   4   1   482                     When Qty = 'REQ' Then req = req + 1                            00055634        330
+   2   4   1   483                     When Qty = 'RDY' Then rdy = rdy + 1                            00055734        331
+   2   4   1   484                     When Qty = 'ACT' Then act = act + 1                            00055834        332
+   2   4   1   485                     Otherwise                                                      00055934        333
+   2   4   2   486                     If (l = 24 & pos('SLIF-00',LINE) ^= 0),                        00056034        334
+   2   4   2   487                      ! l <= 22 Then LastScr = 'Y'                                  00056134        335
+   2   4       488                     End                                                            00056234        336
+   2   3       489                  End                                                               00056334        337
+   2   3       490               If LastScr = 'N' Then Do                                             00056434        338
+   3   4       491                  Call POVIKEY 'PF8'                                                00056534        339
+   3   3       492                  End                                                               00056634        340
+   2   2       493               End                                                                  00056734        341
+   2   2       494                                                                                    00056834        342
+   2   2       495            Msg = ''                                                                00056934        343
+   2   2       496            If req > 0 Then Msg = Msg 'REQ:' req','                                 00057034        344
+   2   2       497            If rdy > 0 Then Msg = Msg 'RDY:' rdy','                                 00057134        345
+   2   2       498            If act > 0 Then Msg = Msg 'ACT:' act','                                 00057234        346
+   2   2       499            Msg = strip(Msg,'T',',')                                                00057334        347
+   2   2       500            Call qMsg E '  Jobs in queues:' Msg                                     00057434        348
+   2   1       501            End                                                                     00057534        349
+   1   1       502         Else Do                                                                    00057634        350
+   2   2       503            /* SLIF-19 NO QUEUE RECORDS MATCH PARAMETERS ENTERED */                 00057734        351
+   2   2       504            If pos('SLIF-19 NO QUEUE',POVILINE(,3)) > 0 Then Do                     00057834        352
+   3   3       505               Call qMsg E 'No jobs in queues'                                      00057934        353
+   3   2       506               End                                                                  00058034        354
+   2   2       507            Else Do                                                                 00058134        355
+   3   3       508               Call qBuffer                                                         00058234        356
+   3   3       509               Call qMsg E 'LQ command failed'                                      00058334        357
+   3   3       510               MAXCC = 8                                                            00058434        358
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   12
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   2       511               End                                                                  00058534        359
+   2   1       512            End                                                                     00058634        360
+   1   1       513                                                                                    00058734        361
+   1   1       514         Call POVIKEY 'CLEAR'                                                       00058834        362
+   1   1       515         Call POVITYPE 'HOME','/LOGOFF'                                             00058934        363
+   1   1       516         Call POVIKEY 'PF3'                                                         00059034        364
+   1   1       517         "WAIT SECONDS(2)"                                                          00059134        365
+   1   1       518         Call POVIEND                                                               00059234        366
+   1           519         End                                                                        00059334        367
+   1           520                                                                                    00059434        368
+               521      Else Do                                                                       00059534        369
+   1   1       522         Call qBuffer                                                               00059634        370
+   1   1       523         Call qMsg E 'POVI logon failed for applid' PoviAppl', RC='RC               00059734        371
+   1   1       524         MAXCC = 8                                                                  00059834        372
+   1           525         End                                                                        00059934        373
+               526                                                                                    00060034        374
+               527      Call WriteMsg                                                                 00060134        375
+               528      If MAXCC > 4 Then Call WriteErrorMsg                                          00060234        376
+               529      Return MAXCC                                                                  00060334        377
+               530                                                                                    00060434        378
+               531   /*%INCLUDE AO$BTCH */                                                            00060534        379
+               532   /*         AO$BTCH - Subroutines for execs running in the                        00010001   15     1
+               533                        AO/BATCH environment                                        00011001   15     2
+               534   */                                                                               00012001   15     3
+               535                                                                                    00020001   15     4
+               536   CopyWaitVars: Procedure expose Msg.                                              01029400   15     5
+               537                                                                                    01029500   15     6
+               538      If GLBVGET('AOWTX#') Then Do                                                  01029800   15     7
+   1   1       539         Do i = 1 to AOWTX#                                                         01030100   15     8
+   1   2       540            RC = GLBVGET('AOWTX'i)                                                  01030200   15     9
+   1   2       541            Call qMsg value('AOWTX'i)                                               01030300   15    10
+   1   1       542            End                                                                     01030400   15    11
+   1           543         End                                                                        01030500   15    12
+               544      Else Do                                                                       01030600   15    13
+   1   1       545         RC = GLBVGET('AOWTTEXT')                                                   01030700   15    14
+   1   1       546         Call qMsg AOWTTEXT                                                         01030900   15    15
+   1           547         End                                                                        01031100   15    16
+               548      Return                                                                        01031200   15    17
+               549                                                                                    01031300   15    18
+               550                                                                                    01031400   15    19
+               551   qMsg: Procedure Expose Msg.                                                      01031500   15    20
+               552      m = Msg.0 + 1                                                                 01031600   15    21
+               553      Msg.m = arg(1)                                                                01031700   15    22
+               554      Msg.0 = m                                                                     01031800   15    23
+               555      Return                                                                        01031900   15    24
+               556                                                                                    01032000   15    25
+               557                                                                                    01032100   15    26
+               558   qBuffer: Procedure Expose Msg.                                                   01032200   15    27
+               559      Address MVS "NEWSTACK"                                                        01032300   15    28
+               560      Call ZRESPBUF 0, 'FIFO NOEMPTY'                                               01032400   15    29
+               561      Do i = 1 To queued()                                                          01032500   15    30
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   13
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1       562         Parse pull qElement                                                        01032600   15    31
+       1       563         Call qMsg qElement                                                         01032700   15    32
+               564         End                                                                        01032800   15    33
+               565      Address MVS "DELSTACK"                                                        01032900   15    34
+               566      Return                                                                        01033000   15    35
+               567                                                                                    01033100   15    36
+               568                                                                                    01033200   15    37
+               569   WriteMsg: Procedure Expose Msg.                                                  01033300   15    38
+               570                                                                                    01033400   15    39
+               571      Do m = 1 to Msg.0                                                             01033500   15    40
+       1       572         Queue Msg.m                                                                01033600   15    41
+               573         End                                                                        01034000   15    42
+               574      Return                                                                        01270000   15    43
+               575                                                                                    01280000   15    44
+               576                                                                                    01560000   15    45
+               577   WriteErrorMsg:                                                                   01561000   15    46
+               578                                                                                    01562000   15    47
+               579      AOUSERID = 'n/a'                                                              01567000   15    48
+               580      Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,           01568003   15    49
+               581                   'AOMATNUM'                                                       01568103   15    50
+               582                                                                                    01569000   15    51
+               583      Address MVS "NEWSTACK"                                                        01569109   15    52
+               584      Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM                             01569203   15    53
+               585      Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID                                      01569300   15    54
+               586      Queue ' '                                                                     01569400   15    55
+               587      Call GLBVGET 'AOTTYPE'                                                        01569500   15    56
+               588      If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do                                  01569600   15    57
+   1   1       589         Queue AOTEXT                                                               01569700   15    58
+   1   1       590         mlwto = GLBVGET('AOTXT#')                                                  01569800   15    59
+   1   1       591         If mlwto = 1 Then Do i = 2 to AOTXT#                                       01569900   15    60
+   2   2       592            ret = GLBVGET('AOTXT'i)                                                 01570000   15    61
+   2   2       593            Queue value('AOTXT'i)                                                   01570100   15    62
+   2   1       594            End                                                                     01570200   15    63
+   1   1       595         Queue ' '                                                                  01570300   15    64
+   1           596         End                                                                        01570400   15    65
+               597      Call WriteMsg                                                                 01570500   15    66
+               598      m = Msg.0                                                                     01570900   15    67
+               599      Call aom$smtp '',,                                                            01571000   15    68
+               600                    'eMail(ONCALL-MVS)',,                                           01571105   15    69
+               601                    'eMail(KUL)',,                                                  01571200   15    70
+               602                    '',,                                                            01571310   15    71
+               603                     Msg.m,,                                                        01571400   15    72
+               604                    'QUEUE'                                                         01571500   15    73
+               605      Address MVS "DELSTACK"                                                        01571609   15    74
+               606      Return                                                                        01571700   15    75
+               607                                                                                    01571800   15    76
+               608                                                                                    01571900   15    77
+               609   WriteSM7Msg:                                                                     01572006   15    78
+               610                                                                                    01572106   15    79
+               611      Parse Arg Urgency, AffectedCI                                                 01572206   15    80
+               612                                                                                    01572306   15    81
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   14
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               613      AOUSERID = 'n/a'                                                              01573006   15    82
+               614      Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,           01574006   15    83
+               615                   'AOMATNUM'                                                       01575006   15    84
+               616                                                                                    01576006   15    85
+               617      Address MVS "NEWSTACK"                                                        01577006   15    86
+               618      Queue 'Urgency:' Urgency                                                      01577106   15    87
+               619      Queue 'Affected CI:' AffectedCI                                               01577206   15    88
+               620      Queue ' '                                                                     01577306   15    89
+               621      Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM                             01578006   15    90
+               622      Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID                                      01579006   15    91
+               623      Queue ' '                                                                     01580006   15    92
+               624      Call GLBVGET 'AOTTYPE'                                                        01590006   15    93
+               625      If AOTTYPE = 'WTO' ! AOTTYPE = 'CMD' Then Do                                  01600006   15    94
+   1   1       626         Queue AOTEXT                                                               01610006   15    95
+   1   1       627         mlwto = GLBVGET('AOTXT#')                                                  01620006   15    96
+   1   1       628         If mlwto = 1 Then Do i = 2 to AOTXT#                                       01630006   15    97
+   2   2       629            ret = GLBVGET('AOTXT'i)                                                 01640006   15    98
+   2   2       630            Queue value('AOTXT'i)                                                   01650006   15    99
+   2   1       631            End                                                                     01660006   15   100
+   1   1       632         Queue ' '                                                                  01670006   15   101
+   1           633         End                                                                        01680006   15   102
+               634      Call WriteMsg                                                                 01690006   15   103
+               635      m = Msg.0                                                                     01700006   15   104
+               636      Call aom$smtp '',,                                                            01710006   15   105
+               637                    'sm7.incidents@austrian.com',,                                  01720006   15   106
+               638                    ,,                                                              01720107   15   107
+               639                    'eMail(ONCALL-MVS, KUL)',,                                      01721006   15   108
+               640                     Msg.m,,                                                        01740006   15   109
+               641                    'QUEUE'                                                         01750006   15   110
+               642      Address MVS "DELSTACK"                                                        01760006   15   111
+               643      Return                                                                        01770006   15   112
+               644                                                                                    01780006   15   113
+               645                                                                                    01790006   15   114
+               646   /*%INCLUDE AO$ERROR */                                                           00061034        380
+               647   /*         AO$ERROR - Exception handling routine. */                             00010008   16     1
+               648   /*                                                                               00020007   16     2
+               649      This is the default Error Routine for all user writen EXECS                   00030007   16     3
+               650   */                                                                               00040007   16     4
+               651   /* ------------------------------------------------------------------ */         00050007   16     5
+               652   HandleException:                                                                 00060007   16     6
+               653                                                                                    00070014   16     7
+               654     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   16     8
+               655     $Current.$TraceOpt = trace('O')                                                00080024   16     9
+               656     Parse source . $Mode $ModN .                                                   00090024   16    10
+               657     $ModN = "++ "$ModN":"                                                          00100024   16    11
+               658                                                                                    00110007   16    12
+               659     Drop $Type $Description $Location $Source                                      00120025   16    13
+               660     $Condition.           = ""                                                     00130024   16    14
+               661     $Condition.$Type      = condition("c")                                         00140024   16    15
+               662     $Condition.$Description = condition("d")                                       00150024   16    16
+               663     $Condition.$State     = condition("s")                                         00160024   16    17
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   15
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               664     $Condition.$Location  = SIGL                                                   00170024   16    18
+               665     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   16    19
+               666     FF = 'ff'x                                                                     00190016   16    20
+               667                                                                                    00200007   16    21
+               668     pad = 16   /* Pad size */                                                      00210007   16    22
+               669     pc  = "."  /* Pad character */                                                 00220007   16    23
+               670                                                                                    00230007   16    24
+               671     Do i = 4 To 5                                                                  00230226   16    25
+       1       672        $Line = sourceline(i)                                                       00230326   16    26
+       1       673        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   16    27
+   1   2       674           $Version = subword($Line,3,3)                                            00230526   16    28
+   1   2       675           Leave                                                                    00230726   16    29
+   1   1       676           End                                                                      00230826   16    30
+               677        End                                                                         00230926   16    31
+               678                                                                                    00231026   16    32
+               679     Say $ModN left("Version",pad,pc) $Version                                      00231426   16    33
+               680     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   16    34
+               681     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   16    35
+               682     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   16    36
+               683     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   16    37
+               684     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   16    38
+               685     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   16    39
+               686     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   16    40
+               687                                                                                    00300016   16    41
+               688     Select                                                                         00310007   16    42
+           1   689        When $Condition.$Type = "ERROR",                                            00320024   16    43
+           1   690           ! $Condition.$Type = "FAILURE",                                          00330024   16    44
+           1   691        Then Do                                                                     00340024   16    45
+       1   2   692           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   16    46
+       1   2   693           Say $ModN left("Return Code",pad,pc) RC                                  00360024   16    47
+           2   694           End                                                                      00370014   16    48
+           2   695                                                                                    00380014   16    49
+           1   696        When $Condition.$Type = "HALT",                                             00390024   16    50
+           1   697        Then Do                                                                     00400024   16    51
+       1   2   698           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   16    52
+           2   699           End                                                                      00420014   16    53
+           2   700                                                                                    00430014   16    54
+           1   701        When $Condition.$Type = "SYNTAX",                                           00440024   16    55
+           1   702        Then Do                                                                     00450024   16    56
+       1   2   703           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   16    57
+       1   2   704           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   16    58
+           2   705           End                                                                      00480014   16    59
+           2   706                                                                                    00490014   16    60
+           1   707        When $Condition.$Type = "NOVALUE",                                          00500024   16    61
+           1   708        Then Do                                                                     00510024   16    62
+       1   2   709           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   16    63
+           2   710           End                                                                      00530014   16    64
+           2   711                                                                                    00540014   16    65
+           1   712        Otherwise Do                                                                00550024   16    66
+       1   2   713           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   16    67
+       1   2   714                                                                                    00570014   16    68
+1===> Source Listing                                AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   16
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1   2   715           If symbol("RC") = "VAR",                                                 00580014   16    69
+       1   2   716           Then Do                                                                  00590024   16    70
+   1   2   2   717              Say $ModN left("Return Code",pad,pc) RC                               00600024   16    71
+   1   1   2   718              End                                                                   00610016   16    72
+           2   719           End                                                                      00620014   16    73
+               720        End /* select */                                                            00630014   16    74
+               721                                                                                    00640007   16    75
+               722     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   16    76
+               723     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   16    77
+               724     Return 16                                                                      00670014   16    78
+               725                                                                                    00680014   16    79
+               726   /* End of  AO$ERROR                                                */            00690011   16    80
+               727                                                                                    00070034        381
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   17
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ AOM$SMTP                       EXT RTN   599(c) 636(c)
+ ARG                            BUILT-IN  117(f) 119(f) 120(f) 553(f)
+ CONDITION                      BUILT-IN  661(f) 662(f) 663(f)
+ COPIES                         BUILT-IN   88(f)
+ COPYWAITVARS                   LABEL     536(d)
+ DATATYPE                       BUILT-IN  445(f) 446(f)
+ DATE                           BUILT-IN  654(f)
+ ENQUEUE                        EXT RTN   142(f)
+ ERRORTEXT                      BUILT-IN  704(f)
+ FORMAT                         BUILT-IN  447(f)
+ GLBVGET                        EXT RTN   134(c) 144(f) 323(f) 349(f) 408(f) 441(c) 478(c) 538(f) 540(f) 545(f) 580(c)
+                                          587(c) 590(f) 592(f) 614(c) 624(c) 627(f) 629(f)
+ HANDLEEXCEPTION                LABEL      50(S)  54(S)  58(S)  62(S) 652(d)
+ INFO                           EXT RTN   310(c) 329(c) 333(c) 355(c) 359(c) 419(c)
+ LEFT                           BUILT-IN   77(f)  85(f)  86(f)  93(f) 113(f) 679(f) 680(f) 681(f) 682(f) 683(f) 684(f)
+                                          685(f) 686(f) 692(f) 693(f) 698(f) 703(f) 704(f) 709(f) 713(f) 717(f)
+ LENGTH                         BUILT-IN  449(f)
+ MONITORQUEUESPOVI              LABEL     234(c) 427(d)
+ OVERLAY                        BUILT-IN   92(f)
+ PERFORMCOMMAND                 LABEL     207(c) 211(c) 300(d)
+ PERFORMLOGOFF                  LABEL     230(c) 341(d)
+ PERFORMLOGON                   LABEL     206(c) 216(c) 226(c) 315(d)
+ PERFORMSHUTDOWN                LABEL     217(c) 218(c) 367(d) 412(c)
+ POS                            BUILT-IN   91(f) 163(f) 438(f) 471(f) 486(f) 504(f) 673(f)
+ POVIEND                        EXT RTN   518(c)
+ POVIKEY                        EXT RTN   437(c) 468(c) 470(c) 491(c) 514(c) 516(c)
+ POVILINE                       EXT RTN   438(f) 471(f) 504(f)
+ POVISEL                        EXT RTN   434(f)
+ POVITYPE                       EXT RTN   436(c) 469(c) 515(c)
+ QBUFFER                        LABEL     463(c) 508(c) 522(c) 558(d)
+ QMSG                           LABEL     451(c) 459(c) 464(c) 500(c) 505(c) 509(c) 523(c) 541(c) 546(c) 551(d) 563(c)
+ QUEUED                         BUILT-IN  176(f) 293(f) 561(f)
+ REDIRECT                       EXT RTN   305(f) 307(f)
+ RXCA7I                         EXT RTN   136(f)
+ SHARVGET                       EXT RTN    82(f)  83(f) 251(f) 261(f) 316(f) 342(f)
+ SOURCELINE                     BUILT-IN   90(f) 161(f) 162(f) 665(f) 672(f)
+ SPACE                          BUILT-IN  120(f) 129(f)
+ STRIP                          BUILT-IN   77(f) 113(f) 167(f) 450(f) 458(f) 499(f) 665(f)
+ SUBWORD                        BUILT-IN   92(f) 164(f) 674(f)
+ SYMBOL                         BUILT-IN   84(f) 715(f)
+ SYSVGET                        EXT RTN   133(c)
+ TIME                           BUILT-IN  654(f)
+ TRACE                          BUILT-IN   99(f) 655(f) 722(f)
+ TRANSLATE                      BUILT-IN   85(f)  86(f) 654(f)
+ VALUE                          BUILT-IN   85(f) 442(f) 479(f) 541(f) 593(f) 630(f)
+ WORD                           BUILT-IN  480(f)
+ WORDPOS                        BUILT-IN  166(f) 170(f)
+ WRITEERRORMSG                  LABEL     528(c) 577(d)
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   18
+ Item                           Attribute Line References
+  
+ WRITEMSG                       LABEL     527(c) 569(d) 597(c) 634(c)
+ WRITESM7MSG                    LABEL     609(d)
+ ZCANCEL                        EXT RTN   222(c)
+ ZINFO                          EXT RTN   293(c)
+ ZREPLY                         EXT RTN   147(c)
+ ZRESPBUF                       EXT RTN   560(c)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR   118    128    271    273    276    439    443    452    457    495    599   
+                                          602    636    660   
+ ' '                            LIT STR    92     92    585    586    595    620    622    623    632   
+ '  '                           LIT STR   278    585    622    654   
+ '  Jobs in queues:'            LIT STR   500   
+ ' ''''. . '                    LIT STR   188   
+ ' ''''MONITOR QUEUES '         LIT STR   200   
+ ' EXEC'                        LIT STR   249   
+ '.'                            LIT STR   128    669   
+ '.TraceOpt'                    LIT STR    83     84     85   
+ '</help>'                      LIT STR   166   
+ '<help>'                       LIT STR   170   
+ '('                            LIT STR   432   
+ '++ '                          LIT STR   657   
+ '*'                            LIT STR   305   
+ '*)'                           LIT STR   181    196    215   
+ ')'                            LIT STR   187    255    256    280    281    282    346    347    405    406   
+ ') '                           LIT STR   432   
+ '-'                            LIT STR    88   
+ '---- Start of'                LIT STR    97   
+ '/*%Copyright'                 LIT STR    91    163    673   
+ '/CLOSE,GROUP=VTAM'            LIT STR   211   
+ '/DISPLAY,Q=ALL'               LIT STR   436   
+ '/DISPLAY,Q=ALL failed'        LIT STR   464   
+ '/LOGOFF'                      LIT STR   515   
+ '/OPEN,GROUP=VTAM'             LIT STR   207   
+ ','                            LIT STR   306    319    450    458    496    497    498    499    704   
+ ', RC='                        LIT STR   523   
+ ',/LOGOFF '                    LIT STR   345   
+ ',/LOGON '                     LIT STR   319   
+ ',/SHUTDOWN'                   LIT STR   404   
+ ',Z3'                          LIT STR   218   
+ '%,'                           LIT STR   448   
+ '?'                            LIT STR   158   
+ ':'                            LIT STR   657   
+ ': PerformLogoff has timed out LIT STR   359   
+ '                              
+ ': PerformLogoff sequence Erro LIT STR   355   
+ r'                             
+ ': PerformLogon has timed out' LIT STR   333   
+ ': PerformLogon sequence Error LIT STR   329   
+ '                              
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   19
+ Item                           Attribute Line References
+  
+ ': PerformShutdown has timed o LIT STR   419   
+ ut'                            
+ 'õ'                            LIT STR    77    113   
+ ''''                           LIT STR   192    253    279   
+ ''' RESP'                      LIT STR   306   
+ ''')'                          LIT STR   321   
+ ''''''')'                      LIT STR   188    200    320    345    404   
+ '''CA-7.510 - CA-7 SHUTDOWN CO LIT STR   403   
+ MPLETE*'')'                    
+ '''SCM7-05 INVALID OR OMITTED  LIT STR   318    344   
+ CMD=/LOGON *'')'               
+ 'at '                          LIT STR   585    622   
+ 'c'                            LIT STR   661   
+ 'd'                            LIT STR   662   
+ 'does not support activity'    LIT STR   249    252   
+ 'eMail(KUL)'                   LIT STR   601   
+ 'eMail(ONCALL-MVS)'            LIT STR   600   
+ 'eMail(ONCALL-MVS, KUL)'       LIT STR   639   
+ 'line.'                        LIT STR   305   
+ 'n/a'                          LIT STR   579    613   
+ 's'                            LIT STR   663   
+ 'sm7.incidents@austrian.com'   LIT STR   637   
+ 't'                            LIT STR   665   
+ 'Affected CI:'                 LIT STR   619   
+ 'ACT'                          LIT STR   484   
+ 'ACT:'                         LIT STR   498   
+ 'ACTION(''EX '                 LIT STR   188    200   
+ 'AFHOST'                       LIT STR    80   
+ 'AFOPER'                       LIT STR   142   
+ 'AFTER(''OPER ''''F '          LIT STR   319    345    404   
+ 'AOCASE'                       LIT STR   323    349    408   
+ 'AOGDATE4'                     LIT STR   580    614   
+ 'AOM.Exec.'                    LIT STR    83     84     85   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    82   
+ 'AOM.RACF.'                    LIT STR   316    342   
+ 'AOM.WTO.'                     LIT STR   251    261   
+ 'AOMATNUM'                     LIT STR   581    615   
+ 'AOREPID'                      LIT STR   144   
+ 'AOSID'                        LIT STR   134   
+ 'AOSYSID'                      LIT STR   133   
+ 'AOSYSID CA7I Src.Exec'        LIT STR   131   
+ 'AOTEXT'                       LIT STR   134    580    614   
+ 'AOTIME'                       LIT STR   580    614   
+ 'AOTRAP'                       LIT STR   580    614   
+ 'AOTTYPE'                      LIT STR   134    587    624   
+ 'AOTXT'                        LIT STR   592    593    629    630   
+ 'AOTXT#'                       LIT STR   590    627   
+ 'AOUSERID'                     LIT STR   580    614   
+ 'AOWTTEXT'                     LIT STR   545   
+ 'AOWTX'                        LIT STR   540    541   
+ 'AOWTX#'                       LIT STR   538   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   20
+ Item                           Attribute Line References
+  
+ 'BAD'                          LIT STR   248    271   
+ 'Check method'                 LIT STR   681   
+ 'CA-7 queue usage:'            LIT STR   451    459   
+ 'CA-7.INW3'                    LIT STR   147   
+ 'CA7INW3)'                     LIT STR   185   
+ 'CLEAR'                        LIT STR   468    514   
+ 'CMD'                          LIT STR   152    588    625   
+ 'COMMAND'                      LIT STR   289   
+ 'Description'                  LIT STR   713   
+ 'DELSTACK'                     LIT STR   565    605    642   
+ 'DESC('                        LIT STR   256    282   
+ 'Error text'                   LIT STR   703   
+ 'Exception condition detected. LIT STR   681   
+ '                              
+ 'Exception state'              LIT STR   683   
+ 'Exception type'               LIT STR   682   
+ 'Exec'                         LIT STR   329    333    355    359    419   
+ 'ENABLE'                       LIT STR   190    202   
+ 'ENTER'                        LIT STR   437    470   
+ 'ERROR'                        LIT STR   689    723   
+ 'EVENT START'                  LIT STR   244    269   
+ 'EVENT STOP'                   LIT STR   245    270   
+ 'EXCL'                         LIT STR   142   
+ 'Failed cmd'                   LIT STR   692   
+ 'FAILURE'                      LIT STR   690   
+ 'FIFO NOEMPTY'                 LIT STR   560   
+ 'FUNCTION'                     LIT STR   723   
+ 'Halt reqst'                   LIT STR   698   
+ 'Help for REXX Exec'           LIT STR   177   
+ 'HALT'                         LIT STR   696   
+ 'HELP'                         LIT STR   159   
+ 'HERE'                         LIT STR   469   
+ 'HOME'                         LIT STR   436    515   
+ 'Invocation Mode'              LIT STR   680   
+ 'JOB  QUEUE'                   LIT STR   471   
+ 'JOBNAME('                     LIT STR   187    347    406   
+ 'L'                            LIT STR   654   
+ 'LINE'                         LIT STR   441    442    478    479   
+ 'LOG'                          LIT STR   189    201   
+ 'LOGOFF'                       LIT STR   229   
+ 'LOGON'                        LIT STR   225   
+ 'LQ'                           LIT STR   469   
+ 'LQ command failed'            LIT STR   509   
+ 'Match number'                 LIT STR   584    621   
+ 'MONITOR QUEUES'               LIT STR   233   
+ 'MONITORQUEUES)'               LIT STR   198   
+ 'MSGID('                       LIT STR   254    280   
+ MVS                            CONST SYM 559    565    583    605    617    642   
+ 'N'                            LIT STR   475    476    477    490   
+ 'No jobs in queues'            LIT STR   505   
+ 'NEWSTACK'                     LIT STR   559    583    617   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   21
+ Item                           Attribute Line References
+  
+ 'NOVALUE'                      LIT STR   707   
+ 'NUM'                          LIT STR   445    446   
+ 'O'                            LIT STR    87    655   
+ 'Off'                          LIT STR    81   
+ 'OFF'                          LIT STR   307   
+ 'OPER ''F '                    LIT STR   306   
+ 'OPER ''S '                    LIT STR   192   
+ 'PF3'                          LIT STR   516   
+ 'PF8'                          LIT STR   491   
+ 'POVI logon failed for applid' LIT STR   523   
+ 'QUEUE'                        LIT STR   604    641   
+ 'QUEUE DISPLAY'                LIT STR   438   
+ 'Response from REXX Exec'      LIT STR   293   
+ 'Return Code'                  LIT STR   693    717   
+ 'RC'                           LIT STR   715   
+ 'RCFEVENT'                     LIT STR   277   
+ 'RDY'                          LIT STR   483   
+ 'RDY:'                         LIT STR   497   
+ 'REQ'                          LIT STR   482   
+ 'REQ:'                         LIT STR   496   
+ 'REXX error'                   LIT STR   704   
+ 'ROUT('                        LIT STR   255    281   
+ 'S'                            LIT STR   654   
+ 'Sorry, no Help available !'   LIT STR   176   
+ 'Source'                       LIT STR   686   
+ 'Source line #'                LIT STR   685   
+ 'SECONDS(180)'                 LIT STR   407   
+ 'SECONDS(20)'                  LIT STR   322    348   
+ 'SLIF-00'                      LIT STR   486   
+ 'SLIF-19 NO QUEUE'             LIT STR   504   
+ 'START'                        LIT STR   180   
+ 'START FAILURE'                LIT STR   241    266   
+ 'START SUCCESS'                LIT STR   195    240    265   
+ 'START VTAM'                   LIT STR   205   
+ 'STEP'                         LIT STR   142   
+ 'STOP'                         LIT STR   214   
+ 'STOP CANCEL'                  LIT STR   221   
+ 'STOP FAILURE'                 LIT STR   243    268   
+ 'STOP SUCCESS'                 LIT STR   242    267   
+ 'STOP VTAM'                    LIT STR   210   
+ 'SYNTAX'                       LIT STR   701   
+ 'SYSID('                       LIT STR   346    405   
+ 'SYSID('''                     LIT STR   321   
+ 'SYSTEM'                       LIT STR    82     83    251    261    316    342   
+ 'T'                            LIT STR   450    458    499   
+ 'Time of Error'                LIT STR   684   
+ 'Trailing'                     LIT STR   167   
+ 'Trapped by '                  LIT STR   584    621   
+ 'TOD'                          LIT STR   153   
+ 'TOD(06:00:00) INTERVAL(06:00: LIT STR   199   
+ 00)'                           
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   22
+ Item                           Attribute Line References
+  
+ 'TRAP ADD('                    LIT STR   185    198   
+ 'TRAP DEL('                    LIT STR   181    196    215   
+ 'Urgency:'                     LIT STR   618   
+ 'Variable'                     LIT STR   709   
+ 'Version'                      LIT STR    91    163    673    679   
+ 'VAR'                          LIT STR    84    715   
+ 'WAIT'                         LIT STR   142   
+ 'WAIT SECONDS(2)'              LIT STR   411    517   
+ 'WAIT WTO(''*RE-ENTER COMMAND  LIT STR   402   
+ TO VERIFY*'','                 
+ 'WAIT WTO(''CA-7.023 * OPERATO LIT STR   317   
+ R IS LOGGED ON TO TERMINAL CON 
+ SOLE*'','                      
+ 'WAIT WTO(''CA-7.024 * OPERATO LIT STR   343   
+ R AT TERMINAL (CONSOLE) LOGGED 
+  OFF'','                       
+ 'WTO'                          LIT STR   141    588    625   
+ 'WTO '' '                      LIT STR   279   
+ 'WTO '' EXEC'                  LIT STR   252   
+ 'WTO(''## CA-7.INW3 *'')'      LIT STR   186   
+ 'Y'                            LIT STR   487   
+ 'YES'                          LIT STR   147   
+ 0                              NUMBER     91    139    160    163    166    170    176    218    293    309    326   
+                                          330    352    356    416    429    430    430    435    438    447    471   
+                                          472    473    474    486    496    497    498    504    552    554    560   
+                                          571    598    635    673   
+ '0000)'                        LIT STR   254   
+ 1                              NUMBER     85     86     89    117    119    161    165    171    309    325    351   
+                                          410    482    483    484    539    552    553    561    571    591    628   
+ 100                            NUMBER    447    447   
+ 11                             NUMBER    332    358    418   
+ 12                             NUMBER    334    360   
+ '1234.56.78'                   LIT STR   654   
+ '12345678'                     LIT STR   654   
+ 14                             NUMBER    440   
+ 16                             NUMBER     92    668    724   
+ 2                              NUMBER     92    164    328    354    415    480    591    628   
+ 22                             NUMBER    487   
+ 24                             NUMBER    477    486   
+ 3                              NUMBER    438    504    674    674   
+ 30                             NUMBER    147   
+ 36                             NUMBER    449   
+ 4                              NUMBER     92    164    420    471    528    671   
+ '403E'                         LIT STR   266   
+ '403I'                         LIT STR   265    269   
+ '404E'                         LIT STR   268   
+ '404I'                         LIT STR   267    270   
+ 5                              NUMBER     89    671   
+ 6                              NUMBER    440   
+ 67                             NUMBER     88     93   
+ 7                              NUMBER    477   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   23
+ Item                           Attribute Line References
+  
+ 8                              NUMBER     77    113    338    364    424    465    510    524   
+ 'FF'X                          HEX STR   666   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  659(d) 662    692    698    703    709    713   
+ $LINE                          SIMP VAR   90(s)  91     92    672(s) 673    674   
+ $LOCATION                      SIMPV+++  659(d) 664    685   
+ $MODE                          SIMP VAR  656(s) 680    723   
+ $MODN                          SIMP VAR  656(s) 657(s) 657    679    680    681    682    683    684    685    686   
+                                          692    693    698    703    704    709    713    717   
+ $SOURCE                        SIMPV+++  659(d) 665    686   
+ $STATE                         SIMPV+++  663    683   
+ $TIME                          SIMP VAR  654(s) 684   
+ $TR                            SIMP VAR   85(s)  86(s)  87     99   
+ $TRACEOPT                      SIMPV+++  655    722    722   
+ $TYPE                          SIMPV+++  659(d) 661    682    689    690    696    701    707   
+ $VERSION                       SIMP VAR   88(s)  92(s)  92     93(s)  93     97    674(s) 679   
+ ACT                            SIMP VAR  474(s) 484(s) 484    498    498   
+ ACTIVITY                       SIMP VAR  129(s) 158    159    180    195    205    210    214    221    225    229   
+                                          233    240    241    242    243    244    245    247    248(s) 265    266   
+                                          267    268    269    270    271    277   
+ AFFECTEDCI                     SIMP VAR  611(s) 619   
+ AOCASE                         SIMPV+++  325    328    332    351    354    358    410    415    418   
+ AOGDATE4                       SIMPV+++  585    622   
+ AOMATNUM                       SIMPV+++  584    621   
+ AOREPID                        SIMPV+++  147   
+ AOSYSID                        SIMPV+++  321    346    405   
+ AOTEXT                         SIMPV+++  144    145    589    626   
+ AOTIME                         SIMPV+++  585    622   
+ AOTRAP                         SIMPV+++  584    621   
+ AOTTYPE                        SIMPV+++  141    152    153    588    588    625    625   
+ AOTXT#                         SIMPV+++  591    628   
+ AOUSERID                       SIMP VAR  579(s) 585    613(s) 622   
+ AOWTTEXT                       SIMPV+++  546   
+ AOWTX#                         SIMPV+++  539   
+ ARG                            SIMP VAR  118(s) 120(s) 120    123(s) 126   
+ ARG1                           SIMP VAR  126(s) 129   
+ ARG2                           SIMP VAR  126(s) 128    128(s) 129   
+ ARG3                           SIMP VAR  126(s) 136   
+ ASIDNAME                       SIMPV+++   73    109   
+ AVAIL                          SIMP VAR  444(s) 446    447   
+ BADEVENT                       SIMPV+++  247    250    253   
+ CA7I                           SIMP VAR  136(s) 137    187    188    192    200    222    306    319    345    347   
+                                          404    406    431   
+ CMD                            SIMPV+++   72    108   
+ COMMAND                        SIMP VAR  302(s) 306   
+ DD                             SIMPV+++   72    108   
+ DESC                           SIMPV+++  256    282   
+ DSN                            SIMPV+++   72    108   
+ E                              SIMP VAR  432(s) 451    459    464    500    505    509    523   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   24
+ Item                           Attribute Line References
+  
+ ENV                            SIMPV+++   71    107   
+ EXEC                           SIMPV+++   71     74     81     83     84     85     86     97    107    110    142   
+                                          177    188    200    249    252    293    329    333    355    359    419   
+ FF                             SIMP VAR  666(s)
+ GLOBALEXEC                     SIMPV+++   81     86   
+ GLOBALS                        SIMP VAR  131(s) 300(e) 315(e) 341(e) 367(e)
+ HELPLINE                       SIMP VAR  160(s) 165    171(s)
+ HOSTCMD                        SIMPV+++   72     80    108   
+ I                              SIMP VAR   89(s)  90    119(s) 120    161(s) 162    539(s) 540    541    561(s) 591(s)
+                                          592    593    628(s) 629    630    671(s) 672   
+ L                              SIMP VAR  309(s) 310    440(s) 441    442    477(s) 478    479    486    487   
+ LASTSCR                        SIMP VAR  475(s) 476    477    487(s) 490   
+ LINE                           SIMP VAR  162(s) 163    164    166    167    170    442(s) 443    444    479(s) 480   
+                                          486   
+ M                              SIMP VAR  552(s) 553    554    571(s) 572    598(s) 603    635(s) 640   
+ MAXCC                          SIMP VAR  139(s) 297    429(s) 465(s) 510(s) 524(s) 528    529   
+ MLWTO                          SIMP VAR  590(s) 591    627(s) 628   
+ MODE                           SIMPV+++   71    107    289   
+ MSG                            SIMP VAR  439(s) 448(s) 448    449    450(s) 450    451    452(s) 457    458(s) 458   
+                                          459    495(s) 496(s) 496    497(s) 497    498(s) 498    499(s) 499    500   
+ MSGID                          SIMP VAR  144(s) 145(s) 147    262(s) 265(s) 265    266(s) 266    267(s) 267    268(s)
+                                          268    269(s) 269    270(s) 270    271(s) 273(s) 276    278    280   
+ MSGPREFIX                      SIMPV+++  254    262   
+ MSGTEXT                        SIMP VAR  277(s) 278    279   
+ PAD                            SIMP VAR  668(s) 679    680    681    682    683    684    685    686    692    693   
+                                          698    703    704    709    713    717   
+ PASSWORD                       SIMPV+++  320   
+ PC                             SIMP VAR  669(s) 679    680    681    682    683    684    685    686    692    693   
+                                          698    703    704    709    713    717   
+ POVIAPPL                       SIMP VAR  431(s) 432    434    434    523   
+ QELEMENT                       SIMP VAR  562(s) 563   
+ QTY                            SIMP VAR  480(s) 482    483    484   
+ QUEUEID                        SIMP VAR  444(s) 448   
+ RACF                           SIMPV+++  319    320    345   
+ RC                             SIMP VAR   82(s)  83(s)  99(s) 142(s) 251(s) 261(s) 305(s) 307(s) 316(s) 323(s) 342(s)
+                                          349(s) 408(s) 434(s) 435    523    540(s) 545(s) 693    704    704    717   
+ RDY                            SIMP VAR  473(s) 483(s) 483    497    497   
+ REQ                            SIMP VAR  472(s) 482(s) 482    496    496   
+ RESOURCE                       SIMPV+++   74     77    110    113    137    277   
+ RESULT                         SIMP VAR  218    413   
+ RET                            SIMP VAR  592(s) 629(s)
+ ROUT                           SIMPV+++  255    281   
+ SIGL                           SIMP VAR  664    665   
+ TOKEN                          SIMPV+++   73    109   
+ TRACEOPT                       SIMPV+++   81     86   
+ TRACKS                         SIMP VAR  444(s) 445    447   
+ TRAPID                         SIMPV+++   77    113    181    185    196    198    215   
+ TYPE                           SIMP VAR  369(s) 404   
+ URGENCY                        SIMP VAR  611(s) 618   
+ USAGE                          SIMP VAR  447(s) 448   
+ USERID                         SIMPV+++  319    345   
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   25
+ Item                           Attribute Line References
+  
+ WTO                            SIMPV+++  254    255    256    262    281    282   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      660(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  662(s) 692    698    703    709    713   
+   $CONDITION.$LOCATION         COMP VAR  664(s) 685   
+   $CONDITION.$SOURCE           COMP VAR  665(s) 686   
+   $CONDITION.$STATE            COMP VAR  663(s) 683   
+   $CONDITION.$TYPE             COMP VAR  661(s) 682    689    690    696    701    707   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  655(s) 722(s) 722   
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   81(s)  86   
+   AOM.RACF.PASSWORD            COMP VAR  320   
+   AOM.RACF.USERID              COMP VAR  319    345   
+   AOM.WTO.DESC                 COMP VAR  256    282   
+   AOM.WTO.MSGPREFIX            COMP VAR  254    262   
+   AOM.WTO.ROUT                 COMP VAR  255    281   
+ LINE.                          STEM     
+   LINE.L                       COMP VAR  310   
+   LINE.0                       COMP VAR  309   
+ MSG.                           STEM      536(e) 551(e) 558(e) 569(e)
+   MSG.M                        COMP VAR  553(s) 572    603    640   
+   MSG.0                        COMP VAR  430(s) 552    554(s) 571    598    635   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   73(s) 109(s)
+   SRC.BADEVENT                 COMP VAR  247(s) 250    253   
+   SRC.CMD                      COMP VAR   72(s) 108(s)
+   SRC.DD                       COMP VAR   72(s) 108(s)
+   SRC.DSN                      COMP VAR   72(s) 108(s)
+   SRC.ENV                      COMP VAR   71(s) 107(s)
+   SRC.EXEC                     COMP VAR   71(s)  74     83     84     85     97    107(s) 110    142    177    188   
+                                          200    249    252    293    329    333    355    359    419   
+   SRC.HOSTCMD                  COMP VAR   72(s)  80    108(s)
+   SRC.MODE                     COMP VAR   71(s) 107(s) 289   
+   SRC.RESOURCE                 COMP VAR   74(s)  77    110(s) 113    137(s) 277   
+   SRC.TOKEN                    COMP VAR   73(s) 109(s)
+   SRC.TRAPID                   COMP VAR   77(s) 113(s) 181    185    196    198    215   
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   181            "TRAP DEL("Src.TrapId"*)"                                               00030434         81
+   1   2   2   185            "TRAP ADD("Src.TrapId"CA7INW3)",                                        00030836         85
+   1   2   2   186             "WTO('## CA-7.INW3 *')",                                               00030936         86
+   1   2   2   187             "JOBNAME("CA7I")",                                                     00031036         87
+   1   2   2   188             "ACTION('EX "Src.Exec" ''. . "CA7I"''')",                              00031137         88
+   1   2   2   189             "LOG",                                                                 00031236         89
+   1   2   2   190             "ENABLE"                                                               00031336         90
+   1   2   2   192            "OPER 'S "CA7I"'"                                                       00031534         92
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   26
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   196            "TRAP DEL("Src.TrapId"*)"                                               00031936         96
+   1   2   2   198            "TRAP ADD("Src.TrapId"MONITORQUEUES)",                                  00032134         98
+   1   2   2   199             "TOD(06:00:00) INTERVAL(06:00:00)",                                    00032234         99
+   1   2   2   200             "ACTION('EX "Src.Exec" ''MONITOR QUEUES "CA7I"''')",                   00032334        100
+   1   2   2   201             "LOG",                                                                 00032434        101
+   1   2   2   202             "ENABLE"                                                               00032534        102
+   1   2   2   215            "TRAP DEL("Src.TrapId"*)"                                               00034034        115
+   1   1   4   252            "WTO ' EXEC" Src.Exec "does not support activity",                      00120009   13    14
+   1   1   4   253                  Src.BadEvent"'",                                                  00121009   13    15
+   1   1   4   254                 "MSGID("AOM.Wto.MsgPrefix"0000)",                                  00130004   13    16
+   1   1   4   255                 "ROUT("AOM.Wto.Rout")",                                            00140004   13    17
+   1   1   4   256                 "DESC("AOM.Wto.Desc")"                                             00150004   13    18
+   2   2       279         "WTO ' "msgtext"'",                                                        00380005   13    41
+   2   2       280              "MSGID("msgid")",                                                     00390005   13    42
+   2   2       281              "ROUT("AOM.Wto.Rout")",                                               00400005   13    43
+   2   2       282              "DESC("AOM.Wto.Desc")"                                                00410005   13    44
+               306      "OPER 'F "CA7I","Command"' RESP"                                              00037934        154
+               317      "WAIT WTO('CA-7.023 * OPERATOR IS LOGGED ON TO TERMINAL CONSOLE*',",          00039134        165
+               318               "'SCM7-05 INVALID OR OMITTED CMD=/LOGON *')",                        00039234        166
+               319           "AFTER('OPER ''F "CA7I",/LOGON "AOM.RACF.Userid"," !! ,                  00039334        167
+               320                                           AOM.RACF.Password"''')",                 00039434        168
+               321           "SYSID('"AOSYSID"')",                                                    00039534        169
+               322           "SECONDS(20)"                                                            00039634        170
+               343      "WAIT WTO('CA-7.024 * OPERATOR AT TERMINAL (CONSOLE) LOGGED OFF',",           00041734        191
+               344               "'SCM7-05 INVALID OR OMITTED CMD=/LOGON *')",                        00041834        192
+               345           "AFTER('OPER ''F "CA7I",/LOGOFF "AOM.RACF.Userid"''')",                  00041934        193
+               346           "SYSID("AOSYSID")",                                                      00042034        194
+               347           "JOBNAME("CA7I")",                                                       00042134        195
+               348           "SECONDS(20)"                                                            00042234        196
+               402      "WAIT WTO('*RE-ENTER COMMAND TO VERIFY*',",                                   00047634        250
+               403               "'CA-7.510 - CA-7 SHUTDOWN COMPLETE*')",                             00047734        251
+               404           "AFTER('OPER ''F "CA7I",/SHUTDOWN"type"''')",                            00047834        252
+               405           "SYSID("AOSYSID")",                                                      00047934        253
+               406           "JOBNAME("CA7I")",                                                       00048034        254
+               407           "SECONDS(180)"                                                           00048134        255
+       1   2   411            "WAIT SECONDS(2)"                                                       00048534        259
+   1   1       517         "WAIT SECONDS(2)"                                                          00059134        365
+               559      Address MVS "NEWSTACK"                                                        01032300   15    28
+               565      Address MVS "DELSTACK"                                                        01032900   15    34
+               583      Address MVS "NEWSTACK"                                                        01569109   15    52
+               605      Address MVS "DELSTACK"                                                        01571609   15    74
+               617      Address MVS "NEWSTACK"                                                        01577006   15    86
+               642      Address MVS "DELSTACK"                                                        01760006   15   111
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        82      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        83      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+               133   Call SYSVGET 'AOSYSID'                                                           00027934         57
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   27
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                          !
+               134   Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'                                        00028034         58
+                          !
+               136   CA7I = RXCA7I(arg3)                                                              00028234         60
+                            !
+   1   1       142      RC = enqueue('AFOPER', Src.Exec, 'STEP', 'EXCL', 'WAIT')                      00028834         66
+                             !
+   1   1       144      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid .                         00029034         68
+                           !
+   1   1   1   147         When msgid = 'CA-7.INW3' Then Call ZREPLY AOREPID, 'YES', 30               00029338         71
+                                                              !
+   1   2   2   181            "TRAP DEL("Src.TrapId"*)"                                               00030434         81
+                              !
+   1   2   2   185            "TRAP ADD("Src.TrapId"CA7INW3)",                                        00030836         85
+                              !
+   1   2   2   192            "OPER 'S "CA7I"'"                                                       00031534         92
+                              !
+   1   2   2   196            "TRAP DEL("Src.TrapId"*)"                                               00031936         96
+                              !
+   1   2   2   198            "TRAP ADD("Src.TrapId"MONITORQUEUES)",                                  00032134         98
+                              !
+   1   2   2   206            Call PerformLogon                                                       00033035        106
+                                   !
+   1   2   2   207            Call PerformCommand '/OPEN,GROUP=VTAM'                                  00033135        107
+                                   !
+   1   2   2   211            Call PerformCommand '/CLOSE,GROUP=VTAM'                                 00033635        111
+                                   !
+   1   2   2   215            "TRAP DEL("Src.TrapId"*)"                                               00034034        115
+                              !
+   1   2   2   216            Call PerformLogon                                                       00034134        116
+                                   !
+   1   2   2   217            Call PerformShutdown                                                    00034234        117
+                                   !
+   1   2   2   218            If result <> 0 Then Call PerformShutdown ',Z3'                          00034334        118
+                                                       !
+   1   2   2   222            Call ZCANCEL CA7I                                                       00034734        122
+                                   !
+   1   2   2   226            Call PerformLogon                                                       00035134        126
+                                   !
+   1   2   2   230            Call PerformLogoff                                                      00035534        130
+                                   !
+   1   2   2   234            Call MonitorQueuesPovi                                                  00035934        134
+                                   !
+   1   1   4   251            RC = SHARVGET("SYSTEM","AOM.WTO.")                                      00110005   13    13
+                                   !
+   1   1   4   252            "WTO ' EXEC" Src.Exec "does not support activity",                      00120009   13    14
+                              !
+   1   1       261      RC = SHARVGET("SYSTEM","AOM.WTO.")                                            00200005   13    23
+                             !
+   2   2       279         "WTO ' "msgtext"'",                                                        00380005   13    41
+                           !
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   28
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       293   If queued() > 0 Then Call ZINFO 'Response from REXX Exec' Src.Exec               00030003   14     3
+                                               !
+               300   PerformCommand: Procedure Expose (globals)                                       00037334        148
+                     !
+               305      RC = REDIRECT("line.", "*")                                                   00037834        153
+                             !
+               306      "OPER 'F "CA7I","Command"' RESP"                                              00037934        154
+                        !
+               307      RC = REDIRECT("OFF")                                                          00038034        155
+                             !
+       1       310         Call INFO line.l                                                           00038334        158
+                                !
+               315   PerformLogon: Procedure Expose (globals)                                         00038934        163
+                     !
+               316      RC = SHARVGET("SYSTEM","AOM.RACF.")                                           00039034        164
+                             !
+               317      "WAIT WTO('CA-7.023 * OPERATOR IS LOGGED ON TO TERMINAL CONSOLE*',",          00039134        165
+                        !
+               323      RC=GLBVGET('AOCASE')                                                          00039734        171
+                           !
+       1   2   329            Call INFO "Exec" Src.Exec ": PerformLogon sequence Error"               00040334        177
+                                   !
+       1   2   333            Call INFO "Exec" Src.Exec ": PerformLogon has timed out"                00040734        181
+                                   !
+               341   PerformLogoff: Procedure Expose (globals)                                        00041534        189
+                     !
+               342      RC = SHARVGET("SYSTEM","AOM.RACF.")                                           00041634        190
+                             !
+               343      "WAIT WTO('CA-7.024 * OPERATOR AT TERMINAL (CONSOLE) LOGGED OFF',",           00041734        191
+                        !
+               349      RC=GLBVGET('AOCASE')                                                          00042334        197
+                           !
+       1   2   355            Call INFO "Exec" Src.Exec ": PerformLogoff sequence Error"              00042934        203
+                                   !
+       1   2   359            Call INFO "Exec" Src.Exec ": PerformLogoff has timed out"               00043334        207
+                                   !
+               367   PerformShutdown: Procedure Expose (globals)                                      00044134        215
+                     !
+               402      "WAIT WTO('*RE-ENTER COMMAND TO VERIFY*',",                                   00047634        250
+                        !
+               408      RC=GLBVGET('AOCASE')                                                          00048234        256
+                           !
+       1   2   411            "WAIT SECONDS(2)"                                                       00048534        259
+                              !
+       1   2   412            Call PerformShutdown                                                    00048634        260
+                                   !
+       1   2   419            Call INFO "Exec" Src.Exec ": PerformShutdown has timed out"             00049334        267
+                                   !
+               427   MonitorQueuesPovi:                                                               00050134        275
+                     !
+               434      RC = POVISEL(PoviAppl, PoviAppl)                                              00050834        282
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   29
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                             !
+   1   1       436         Call POVITYPE 'HOME', '/DISPLAY,Q=ALL'                                     00051034        284
+                                !
+   1   1       437         Call POVIKEY 'ENTER'                                                       00051134        285
+                                !
+   1   1       438         If pos('QUEUE DISPLAY',POVILINE(,3)) > 0 Then Do                           00051234        286
+                                                  !
+   2   3       441               Call GLBVGET 'LINE'l                                                 00051534        289
+                                      !
+   5   6       451                        Call qMsg E 'CA-7 queue usage:' Msg                         00052534        299
+                                               !
+   3   3       459               Call qMsg E 'CA-7 queue usage:' Msg                                  00053334        307
+                                      !
+   2   2       463            Call qBuffer                                                            00053734        311
+                                   !
+   2   2       464            Call qMsg E '/DISPLAY,Q=ALL failed'                                     00053834        312
+                                   !
+   1   1       468         Call POVIKEY 'CLEAR'                                                       00054234        316
+                                !
+   1   1       469         Call POVITYPE 'HERE', 'LQ'                                                 00054334        317
+                                !
+   1   1       470         Call POVIKEY 'ENTER'                                                       00054434        318
+                                !
+   1   1       471         If pos('JOB  QUEUE',POVILINE(,4)) > 0 Then Do                              00054534        319
+                                               !
+   2   4       478                  Call GLBVGET 'LINE'l                                              00055234        326
+                                         !
+   3   4       491                  Call POVIKEY 'PF8'                                                00056534        339
+                                         !
+   2   2       500            Call qMsg E '  Jobs in queues:' Msg                                     00057434        348
+                                   !
+   2   2       504            If pos('SLIF-19 NO QUEUE',POVILINE(,3)) > 0 Then Do                     00057834        352
+                                                        !
+   3   3       505               Call qMsg E 'No jobs in queues'                                      00057934        353
+                                      !
+   3   3       508               Call qBuffer                                                         00058234        356
+                                      !
+   3   3       509               Call qMsg E 'LQ command failed'                                      00058334        357
+                                      !
+   1   1       514         Call POVIKEY 'CLEAR'                                                       00058834        362
+                                !
+   1   1       515         Call POVITYPE 'HOME','/LOGOFF'                                             00058934        363
+                                !
+   1   1       516         Call POVIKEY 'PF3'                                                         00059034        364
+                                !
+   1   1       517         "WAIT SECONDS(2)"                                                          00059134        365
+                           !
+   1   1       518         Call POVIEND                                                               00059234        366
+                                !
+   1   1       522         Call qBuffer                                                               00059634        370
+                                !
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   30
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       523         Call qMsg E 'POVI logon failed for applid' PoviAppl', RC='RC               00059734        371
+                                !
+               527      Call WriteMsg                                                                 00060134        375
+                             !
+               528      If MAXCC > 4 Then Call WriteErrorMsg                                          00060234        376
+                                               !
+               538      If GLBVGET('AOWTX#') Then Do                                                  01029800   15     7
+                           !
+   1   2       540            RC = GLBVGET('AOWTX'i)                                                  01030200   15     9
+                                   !
+   1   2       541            Call qMsg value('AOWTX'i)                                               01030300   15    10
+                                   !
+   1   1       545         RC = GLBVGET('AOWTTEXT')                                                   01030700   15    14
+                                !
+   1   1       546         Call qMsg AOWTTEXT                                                         01030900   15    15
+                                !
+               551   qMsg: Procedure Expose Msg.                                                      01031500   15    20
+                     !
+               558   qBuffer: Procedure Expose Msg.                                                   01032200   15    27
+                     !
+               559      Address MVS "NEWSTACK"                                                        01032300   15    28
+                        !
+               560      Call ZRESPBUF 0, 'FIFO NOEMPTY'                                               01032400   15    29
+                             !
+       1       563         Call qMsg qElement                                                         01032700   15    32
+                                !
+               565      Address MVS "DELSTACK"                                                        01032900   15    34
+                        !
+               569   WriteMsg: Procedure Expose Msg.                                                  01033300   15    38
+                     !
+               577   WriteErrorMsg:                                                                   01561000   15    46
+                     !
+               580      Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,           01568003   15    49
+                             !
+               583      Address MVS "NEWSTACK"                                                        01569109   15    52
+                        !
+               587      Call GLBVGET 'AOTTYPE'                                                        01569500   15    56
+                             !
+   1   1       590         mlwto = GLBVGET('AOTXT#')                                                  01569800   15    59
+                                   !
+   2   2       592            ret = GLBVGET('AOTXT'i)                                                 01570000   15    61
+                                    !
+               597      Call WriteMsg                                                                 01570500   15    66
+                             !
+               599      Call aom$smtp '',,                                                            01571000   15    68
+                             !
+               605      Address MVS "DELSTACK"                                                        01571609   15    74
+                        !
+               614      Call GLBVGET 'AOTEXT', 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID',,           01574006   15    83
+                             !
+               617      Address MVS "NEWSTACK"                                                        01577006   15    86
+1===> Cross Reference Listing                       AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   31
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                        !
+               624      Call GLBVGET 'AOTTYPE'                                                        01590006   15    93
+                             !
+   1   1       627         mlwto = GLBVGET('AOTXT#')                                                  01620006   15    96
+                                   !
+   2   2       629            ret = GLBVGET('AOTXT'i)                                                 01640006   15    98
+                                    !
+               634      Call WriteMsg                                                                 01690006   15   103
+                             !
+               636      Call aom$smtp '',,                                                            01710006   15   105
+                             !
+               642      Address MVS "DELSTACK"                                                        01760006   15   111
+                        !
+               652   HandleException:                                                                 00060007   16     6
+                     !
+1===> Compilation Statistics                        AOM.LIB.EXEC(CA7)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 13:47:03       Date: 2008-09-16                    Page:   32
+                                                                                                                         
+  
+ REXX Lines  727
+  
+ Size of compiled program in bytes  61208
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$HELP)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      13  AOM.LIB.EXEC(AO$EVENT)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      14  AOM.LIB.EXEC(AO$INFO)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      15  AOM.LIB.EXEC(AO$BTCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      16  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  13:47:03

@@ -1,0 +1,778 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(AOM$ENV))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(AOM$ENV))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(AOM$ENV))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(AOM$ENV))                  RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AOM$ENV))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001001          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002001          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003001          3
+                 4   /*%Copyright Version 01.24  2004.12.02   17:52:16.465012 */                      00003124          4
+                 5                                                                                    00003202          5
+                 6   /*%INCLUDE AO$EXC */                                                             00005001          6
+                 7   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                 8   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                 9   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                10     Signal On Error   name HandleException                                         00020004    2     2
+                11   /* End of  AO$EXCE                                                 */            00030002    2     3
+                12   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                13   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                14     Signal On Halt    name HandleException                                         00020003    3     2
+                15   /* End of  AO$EXCH                                                 */            00030001    3     3
+                16   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                17   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                18     Signal On Novalue name HandleException                                         00020003    4     2
+                19   /* End of  AO$EXCN                                                 */            00030001    4     3
+                20   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                21   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                22     Signal On Syntax  name HandleException                                         00020002    5     2
+                23   /* End of  AO$EXCS                                                  */           00030000    5     3
+                24   /* End of  AO$EXC                                                  */            00060003    1     6
+                25   /*%INCLUDE AO$TRACE */                                                           00005101          7
+                26   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                27                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                28                                                                                    00030000    6     3
+                29   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                30   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                31   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                32                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                33                Src.Asidname Src.Token                                              00040000    7     4
+                34   Src.Resource = Src.Exec                                                          00050002    7     5
+                35   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                36   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                37   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                38   /* End of  AO$TRPID                                                  */          00070000    8     3
+                39   /* End of  AO$PARSE                                                  */          00070000    7     7
+                40   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        41      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        44      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+   1   1        45      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        46      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        47      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        48         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        49         Do i = 1 To 5                                                              00170312    6    14
+   2   3        50            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        51            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+1===> Source Listing                              AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   3   4        52               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        53               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        54               Leave                                                                00170915    6    19
+   3   3        55               End                                                                  00171015    6    20
+   2   2        56            End                                                                     00171115    6    21
+   2   2        57         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        58         End                                                                        00171315    6    23
+   1   1        59      RC = trace($TR)                                                               00171415    6    24
+   1            60      End                                                                           00172006    6    25
+                61   /* End of  AO$TRACE                                                */            00180006    6    26
+                62   /*%INCLUDE AO$ARG */                                                             00005201          8
+                63   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                64                                                                                    00020005    9     2
+                65   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                66   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                67   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                68                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                69                Src.Asidname Src.Token                                              00040000   10     4
+                70   Src.Resource = Src.Exec                                                          00050002   10     5
+                71   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                72   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                73   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+                74   /* End of  AO$TRPID                                                  */          00070000   11     3
+                75   /* End of  AO$PARSE                                                  */          00070000   10     7
+                76                                                                                    00040005    9     4
+                77   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1        78      arg = ''                                                                      00060009    9     6
+   1   1        79      Do i = 1 to arg()                                                             00070009    9     7
+   1   2        80         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1        81         End                                                                        00090009    9     9
+   1            82      End                                                                           00100009    9    10
+                83   Else Parse Arg arg                                                               00110009    9    11
+                84   /* End of  AO$ARG                                                  */            00120007    9    12
+                85                                                                                    00005301          9
+                86   Parse Upper Var Arg arg1 arg2 arg3 .                                             00005419         10
+                87                                                                                    00005501         11
+                88   If Src.Mode = "FUNCTION" Then Do                                                 00005619         12
+   1   1        89      Call SetEnvironment(arg1)                                                     00005719         13
+   1   1        90      Return RC                                                                     00005819         14
+   1            91      End                                                                           00005919         15
+                92                                                                                    00006001         16
+                93   If Src.Mode = "SUBROUTINE" Then Do                                               00006119         17
+   1   1        94      Call SetEnvironment(arg1)                                                     00006219         18
+   1   1        95      Return                                                                        00006319         19
+   1            96      End                                                                           00006419         20
+                97                                                                                    00006501         21
+                98   Call SYSVGET 'AOSYSID', 'AOTASK'                                                 00006919         22
+                99   Call GLBVGET 'AOTTYPE', 'AOTEXT'                                                 00007019         23
+               100                                                                                    00007101         24
+               101   If AOTTYPE = 'WTO' Then Do                                                       00008019         25
+   1   1       102      Parse Var AOTEXT . 2 msgid .                                                  00009019         26
+1===> Source Listing                              AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       103      Select                                                                        00010019         27
+   1   1   1   104                                                                                    00011001         28
+   1   1   1   105   /* !AOP0505 NAME(TCICS5) APPLID(OCACI) logoff complete */                        00012001         29
+   1   1   1   106         When msgid = 'AOP0505' Then Do                                             00013019         30
+   1   2   2   107            Parse Var AOTEXT . "NAME(" name ")" .                                   00013119         31
+   1   2   2   108            RC = SHARVGET("SYSTEM","AOM.ENV."name".Status")                         00013225         32
+   1   2   2   109            Select                                                                  00013319         33
+   1   2   3   110               When RC = 0 Then Do                                                  00013619         34
+   1   3   4   111                  old = value("AOM.ENV."name".Status","LOGOFF")                     00013725         35
+   1   3   4   112                 RC = SHARVPUT("SYSTEM","AOM.ENV."name".Status")                    00013825         36
+   1   3   4   113                  Say "AOM$ENV: AOM.ENV."name".Status changed from",                00014025         37
+   1   3   4   114                       old "to LOGOFF"                                              00014104         38
+   1   2   4   115                  End                                                               00014219         39
+   1   2   3   116               When RC = 8 Then Do                                                  00014319         40
+   1   3   4   117                  Say "AOM$ENV: Environment" name "is undefined"                    00014419         41
+   1   2   4   118                  End                                                               00014619         42
+   1   2   3   119               Otherwise                                                            00014719         43
+   1   2   4   120                  Say "++ AOM$ENV: Error during SHARVGET, RC =" RC                  00014822         44
+   1   2   2   121               End                                                                  00014919         45
+   1   1   2   122            End /* AOP0505 */                                                       00017019         46
+   1   1   2   123                                                                                    00017112         47
+   1   1   2   124   /* +OC1019 OCOMEG OMEGAMON FOR CICS/ESA INITIALIZATION IS COMPLETED */           00017212         48
+   1   1   1   125         When msgid = 'OC1019' Then Do                                              00017319         49
+   1   2   2   126            Call GLBVGET 'AOJNAME'                                                  00017419         50
+   1   2   2   127            RC = SHARVGET("SYSTEM","AOM.ENV."aojname".")                            00017525         51
+   1   2   2   128            If RC = 0 Then Do                                                       00017619         52
+   2   3   2   129               If value("AOM.ENV."aojname".Type") = "OMCICS" Then Do                00017725         53
+   3   4   2   130                  Call AOM$ENV(aojname)                                             00017819         54
+   3   3   2   131                  End                                                               00017919         55
+   2   2   2   132               End                                                                  00018019         56
+   1   1   2   133            End /* OC1019 */                                                        00019519         57
+   1   1   2   134                                                                                    00020012         58
+   1   1   1   135         Otherwise                                                                  00020319         59
+   1   1       136         End                                                                        00020419         60
+   1           137      End                                                                           00020519         61
+               138                                                                                    00020601         62
+               139   If AOTTYPE = 'CMD',                                                              00020719         63
+               140    ! AOTTYPE = 'TOD' Then Do                                                       00020819         64
+   1   1       141      If arg2 = '.' Then arg2 = ''                                                  00021019         65
+   1   1       142      activity = space(arg1 arg2)                                                   00021119         66
+   1   1       143                                                                                    00021202         67
+   1   1       144      Select                                                                        00021319         68
+   1   1   1   145         When activity = 'START' Then Do                                            00021419         69
+   1   2   2   146            "TRAP DEL(AOM$ENV*)"                                                    00021501         70
+   1   2   2   147                                                                                    00021801         71
+   1   2   2   148            "TRAP ADD(AOM$ENVAOP0505)",                                             00021902         72
+   1   2   2   149             "WTO('?.AOP0505 *')",                                                  00022103         73
+   1   2   2   150             "JOBNAME(&AOTASK)",                                                    00022423         74
+   1   2   2   151             "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID)",                              00023320         75
+   1   2   2   152             "ACTION('EX AOM$ENV')",                                                00023404         76
+   1   2   2   153             "ENABLE"                                                               00023503         77
+1===> Source Listing                              AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   154                                                                                    00023612         78
+   1   2   2   155            "TRAP ADD(AOM$ENVOC1019)",                                              00023712         79
+   1   2   2   156             "WTO('?.OC1019 *')",                                                   00023812         80
+   1   2   2   157             "ACTION('EX AOM$ENV')",                                                00024412         81
+   1   2   2   158             "ENABLE"                                                               00024512         82
+   1   2   2   159   /*                                                                               00024612         83
+   1   2   2   160            "TRAP ADD(AOM$ENVLOGON)",                                               00024712         84
+   1   2   2   161             "CMD('AOM LOGON *ENV *')",                                             00024812         85
+   1   2   2   162             "ACTION('EX AOM$ENV ''LOGON''')",                                      00024912         86
+   1   2   2   163             "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID)",                              00025020         87
+   1   2   2   164             "ENABLE"*/                                                             00025112         88
+   1   1   2   165            End                                                                     00025219         89
+   1   1   2   166                                                                                    00025312         90
+   1   1   1   167         When activity = 'LOGON' Then Do                                            00025419         91
+   1   2   2   168   /*       Parse Var aotext . "LOGON " name .*/                                    00025519         92
+   1   2   2   169            name = arg3                                                             00025613         93
+   1   2   2   170            Call SetEnvironment(name)                                               00025719         94
+   1   1   2   171            End                                                                     00025819         95
+   1   1   2   172                                                                                    00025912         96
+   1   1   1   173         When activity = 'STOP' Then Do                                             00026019         97
+   1   2   2   174            "TRAP DEL(AOM$ENV*)"                                                    00026112         98
+   1   1   2   175            End                                                                     00026219         99
+   1   1   2   176                                                                                    00026312        100
+   1   1   1   177         Otherwise                                                                  00026419        101
+   1   1   2   178            Call INFO "Exec" Src.Exec "does not support activity" activity          00026519        102
+   1   1       179         End                                                                        00026619        103
+   1           180      End                                                                           00026719        104
+               181                                                                                    00026812        105
+               182   Return                                                                           00026919        106
+               183                                                                                    00027001        107
+               184                                                                                    00044401        108
+               185   SetEnvironment:                                                                  00044501        109
+               186                                                                                    00044601        110
+               187      Parse Upper Arg name .                                                        00044719        111
+               188                                                                                    00045201        112
+               189      Signal off Error                                                              00045319        113
+               190                                                                                    00045401        114
+               191      RC = SHARVGET("SYSTEM","AOM.ENV."name".Status")                               00045525        115
+               192      If RC = 0 Then Do                                                             00045619        116
+   1   1       193         If AOM.ENV.name.Status >< "LOGON" Then Do                                  00045725        117
+   2   2       194            RC = LogonSession(name)                                                 00046419        118
+   2   1       195            End                                                                     00046719        119
+   1   1       196         "AFADDR" name                                                              00046813        120
+   1   1       197         If RC > 0 Then Do                                                          00046919        121
+   2   2       198            RC = LogonSession(name)                                                 00047019        122
+   2   2       199            If RC = 0 Then "AFADDR" name                                            00047119        123
+   2   1       200            End                                                                     00047219        124
+   1           201         End                                                                        00047319        125
+               202      Else Do                                                                       00047419        126
+   1   1       203         Say "++ AOM$ENV:" name": Required Setup in RSV missing"                    00047522        127
+   1           204         End                                                                        00047619        128
+1===> Source Listing                              AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               205                                                                                    00047709        129
+               206   /*%INCLUDE AO$EXCE */                                                            00047816        130
+               207   /*         AO$EXCE - Set up exception handling. */                               00010002   12     1
+               208     Signal On Error   name HandleException                                         00020004   12     2
+               209   /* End of  AO$EXCE                                                 */            00030002   12     3
+               210                                                                                    00048009        131
+               211      Return                                                                        00048119        132
+               212                                                                                    00048209        133
+               213                                                                                    00048309        134
+               214   LogonSession:                                                                    00048409        135
+               215                                                                                    00048509        136
+               216      Parse Upper Arg name                                                          00048619        137
+               217                                                                                    00048709        138
+               218      v = SHARVGET("SYSTEM","AOM.ENV."name".")                                      00048825        139
+               219      If v = 0 Then Do                                                              00048919        140
+   1   1       220         "LOGON " AOM.ENV.name.Type,                                                00049025        141
+   1   1       221               "APPLID("AOM.ENV.name.Applid")",                                     00049125        142
+   1   1       222               "NAME("name")",                                                      00049209        143
+   1   1       223               "INTERVAL("AOM.ENV.name.Interval")",                                 00049325        144
+   1   1       224               "DATA('"AOM.ENV.name.UserData"')",                                   00049425        145
+   1   1       225               "USERID("AOM.ENV.name.Userid"/"AOM.ENV.name.Password")"              00049525        146
+   1   1       226         If RC = 0 Then old = value("AOM.ENV."name".Status","LOGON")                00049625        147
+   1   1       227         Else Do                                                                    00049719        148
+   2   2       228            "AFADDR" name                                                           00049811        149
+   2   2       229            If RC = 0 Then old = value("AOM.ENV."name".Status,"LOGON")              00049925        150
+   3   2       230                      Else old = value("AOM.ENV."name".Status,"FAILED")             00050025        151
+   2   1       231            End                                                                     00050119        152
+   1   1       232         RC = SHARVPUT("SYSTEM","AOM.ENV."name".Status")                            00050225        153
+   1   1       233         Say "AOM$ENV: AOM.ENV."name".Status changed from" old "to",                00050325        154
+   1   1       234             AOM.ENV.name.Status                                                    00050425        155
+   1           235         End                                                                        00050519        156
+               236      Else Do                                                                       00050619        157
+   1   1       237         Say "++ AOM$ENV:" name ": Required Setup in RSV missing"                   00050722        158
+   1           238         End                                                                        00050819        159
+               239                                                                                    00050905        160
+               240      Return v                                                                      00051019        161
+               241   /*%INCLUDE AO$ERROR */                                                           00052005        162
+               242   /*         AO$ERROR - Exception handling routine. */                             00010008   13     1
+               243   /*                                                                               00020007   13     2
+               244      This is the default Error Routine for all user writen EXECS                   00030007   13     3
+               245   */                                                                               00040007   13     4
+               246   /* ------------------------------------------------------------------ */         00050007   13     5
+               247   HandleException:                                                                 00060007   13     6
+               248                                                                                    00070014   13     7
+               249     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   13     8
+               250     $Current.$TraceOpt = trace('O')                                                00080024   13     9
+               251     Parse source . $Mode $ModN .                                                   00090024   13    10
+               252     $ModN = "++ "$ModN":"                                                          00100024   13    11
+               253                                                                                    00110007   13    12
+               254     Drop $Type $Description $Location $Source                                      00120025   13    13
+               255     $Condition.           = ""                                                     00130024   13    14
+1===> Source Listing                              AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               256     $Condition.$Type      = condition("c")                                         00140024   13    15
+               257     $Condition.$Description = condition("d")                                       00150024   13    16
+               258     $Condition.$State     = condition("s")                                         00160024   13    17
+               259     $Condition.$Location  = SIGL                                                   00170024   13    18
+               260     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   13    19
+               261     FF = 'ff'x                                                                     00190016   13    20
+               262                                                                                    00200007   13    21
+               263     pad = 16   /* Pad size */                                                      00210007   13    22
+               264     pc  = "."  /* Pad character */                                                 00220007   13    23
+               265                                                                                    00230007   13    24
+               266     Do i = 4 To 5                                                                  00230226   13    25
+       1       267        $Line = sourceline(i)                                                       00230326   13    26
+       1       268        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   13    27
+   1   2       269           $Version = subword($Line,3,3)                                            00230526   13    28
+   1   2       270           Leave                                                                    00230726   13    29
+   1   1       271           End                                                                      00230826   13    30
+               272        End                                                                         00230926   13    31
+               273                                                                                    00231026   13    32
+               274     Say $ModN left("Version",pad,pc) $Version                                      00231426   13    33
+               275     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   13    34
+               276     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   13    35
+               277     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   13    36
+               278     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   13    37
+               279     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   13    38
+               280     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   13    39
+               281     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   13    40
+               282                                                                                    00300016   13    41
+               283     Select                                                                         00310007   13    42
+           1   284        When $Condition.$Type = "ERROR",                                            00320024   13    43
+           1   285           ! $Condition.$Type = "FAILURE",                                          00330024   13    44
+           1   286        Then Do                                                                     00340024   13    45
+       1   2   287           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   13    46
+       1   2   288           Say $ModN left("Return Code",pad,pc) RC                                  00360024   13    47
+           2   289           End                                                                      00370014   13    48
+           2   290                                                                                    00380014   13    49
+           1   291        When $Condition.$Type = "HALT",                                             00390024   13    50
+           1   292        Then Do                                                                     00400024   13    51
+       1   2   293           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   13    52
+           2   294           End                                                                      00420014   13    53
+           2   295                                                                                    00430014   13    54
+           1   296        When $Condition.$Type = "SYNTAX",                                           00440024   13    55
+           1   297        Then Do                                                                     00450024   13    56
+       1   2   298           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   13    57
+       1   2   299           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   13    58
+           2   300           End                                                                      00480014   13    59
+           2   301                                                                                    00490014   13    60
+           1   302        When $Condition.$Type = "NOVALUE",                                          00500024   13    61
+           1   303        Then Do                                                                     00510024   13    62
+       1   2   304           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   13    63
+           2   305           End                                                                      00530014   13    64
+           2   306                                                                                    00540014   13    65
+1===> Source Listing                              AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+           1   307        Otherwise Do                                                                00550024   13    66
+       1   2   308           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   13    67
+       1   2   309                                                                                    00570014   13    68
+       1   2   310           If symbol("RC") = "VAR",                                                 00580014   13    69
+       1   2   311           Then Do                                                                  00590024   13    70
+   1   2   2   312              Say $ModN left("Return Code",pad,pc) RC                               00600024   13    71
+   1   1   2   313              End                                                                   00610016   13    72
+           2   314           End                                                                      00620014   13    73
+               315        End /* select */                                                            00630014   13    74
+               316                                                                                    00640007   13    75
+               317     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   13    76
+               318     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   13    77
+               319     Return 16                                                                      00670014   13    78
+               320                                                                                    00680014   13    79
+               321   /* End of  AO$ERROR                                                */            00690011   13    80
+               322                                                                                    00060001        163
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:    9
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ AOM$ENV                        EXT RTN   130(c)
+ ARG                            BUILT-IN   77(f)  79(f)  80(f)
+ CONDITION                      BUILT-IN  256(f) 257(f) 258(f)
+ COPIES                         BUILT-IN   48(f)
+ DATE                           BUILT-IN  249(f)
+ ERRORTEXT                      BUILT-IN  299(f)
+ GLBVGET                        EXT RTN    99(c) 126(c)
+ HANDLEEXCEPTION                LABEL      10(S)  14(S)  18(S)  22(S) 208(S) 247(d)
+ INFO                           EXT RTN   178(c)
+ LEFT                           BUILT-IN   37(f)  45(f)  46(f)  53(f)  73(f) 274(f) 275(f) 276(f) 277(f) 278(f) 279(f)
+                                          280(f) 281(f) 287(f) 288(f) 293(f) 298(f) 299(f) 304(f) 308(f) 312(f)
+ LOGONSESSION                   LABEL     194(f) 198(f) 214(d)
+ OVERLAY                        BUILT-IN   52(f)
+ POS                            BUILT-IN   51(f) 268(f)
+ SETENVIRONMENT                 LABEL      89(c)  94(c) 170(c) 185(d)
+ SHARVGET                       EXT RTN    42(f)  43(f) 108(f) 127(f) 191(f) 218(f)
+ SHARVPUT                       EXT RTN   112(f) 232(f)
+ SOURCELINE                     BUILT-IN   50(f) 260(f) 267(f)
+ SPACE                          BUILT-IN   80(f) 142(f)
+ STRIP                          BUILT-IN   37(f)  73(f) 260(f)
+ SUBWORD                        BUILT-IN   52(f) 269(f)
+ SYMBOL                         BUILT-IN   44(f) 310(f)
+ SYSVGET                        EXT RTN    98(c)
+ TIME                           BUILT-IN  249(f)
+ TRACE                          BUILT-IN   59(f) 250(f) 317(f)
+ TRANSLATE                      BUILT-IN   45(f)  46(f) 249(f)
+ VALUE                          BUILT-IN   45(f) 111(f) 129(f) 226(f) 229(f)
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    78    141    255   
+ ' '                            LIT STR    52     52   
+ '  '                           LIT STR   249   
+ '.'                            LIT STR   127    141    218    264   
+ '.Status'                      LIT STR   108    111    112    191    226    232   
+ '.Status changed from'         LIT STR   113    233   
+ '.Status,'                     LIT STR   229   
+ .STATUS                        CONST SYM 230   
+ '.TraceOpt'                    LIT STR    43     44     45   
+ '.Type'                        LIT STR   129   
+ '++ '                          LIT STR   252   
+ '++ AOM$ENV:'                  LIT STR   203    237   
+ '++ AOM$ENV: Error during SHAR LIT STR   120   
+ VGET, RC ='                    
+ ')'                            LIT STR   107    221    222    223    225   
+ ')                        Else LIT STR   229   
+  old = value('                 
+ '-'                            LIT STR    48   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:   10
+ Item                           Attribute Line References
+  
+ '---- Start of'                LIT STR    57   
+ '/'                            LIT STR   225   
+ '/*%Copyright'                 LIT STR    51    268   
+ ','                            LIT STR   299   
+ ':'                            LIT STR   252   
+ ': Required Setup in RSV missi LIT STR   203    237   
+ ng'                            
+ 'õ'                            LIT STR    37     73   
+ ''')'                          LIT STR   224   
+ 'c'                            LIT STR   256   
+ 'd'                            LIT STR   257   
+ 'does not support activity'    LIT STR   178   
+ 'is undefined'                 LIT STR   117   
+ 'name'                         LIT STR   230   
+ 's'                            LIT STR   258   
+ 't'                            LIT STR   260   
+ 'to'                           LIT STR   233   
+ 'to LOGOFF'                    LIT STR   114   
+ 'ACTION(''EX AOM$ENV'')'       LIT STR   152    157   
+ 'AFADDR'                       LIT STR   196    199    228   
+ 'AFHOST'                       LIT STR    40   
+ 'AOJNAME'                      LIT STR   126   
+ 'AOM.Exec.'                    LIT STR    43     44     45   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    42   
+ 'AOM.ENV.'                     LIT STR   108    111    112    127    129    191    218    226    229    232   
+ 'AOM$ENV: AOM.ENV.'            LIT STR   113    233   
+ 'AOM$ENV: Environment'         LIT STR   117   
+ 'AOP0505'                      LIT STR   106   
+ 'AOSYSID'                      LIT STR    98   
+ 'AOTASK'                       LIT STR    98   
+ 'AOTEXT'                       LIT STR    99   
+ 'AOTRAP ASID(&AOTASKAS) SYSID( LIT STR   151   
+ &AOSYSID)'                     
+ 'AOTTYPE'                      LIT STR    99   
+ 'APPLID('                      LIT STR   221   
+ 'Check method'                 LIT STR   276   
+ 'CMD'                          LIT STR   139   
+ 'Description'                  LIT STR   308   
+ 'DATA('''                      LIT STR   224   
+ 'Error text'                   LIT STR   298   
+ 'Exception condition detected. LIT STR   276   
+ '                              
+ 'Exception state'              LIT STR   278   
+ 'Exception type'               LIT STR   277   
+ 'Exec'                         LIT STR   178   
+ 'ENABLE'                       LIT STR   153    158   
+ 'ERROR'                        LIT STR   284    318   
+ 'Failed cmd'                   LIT STR   287   
+ 'FAILED'                       LIT STR   230   
+ 'FAILURE'                      LIT STR   285   
+ 'FUNCTION'                     LIT STR    88    318   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:   11
+ Item                           Attribute Line References
+  
+ 'Halt reqst'                   LIT STR   293   
+ 'HALT'                         LIT STR   291   
+ 'Invocation Mode'              LIT STR   275   
+ 'INTERVAL('                    LIT STR   223   
+ 'JOBNAME(&AOTASK)'             LIT STR   150   
+ 'L'                            LIT STR   249   
+ 'LOGOFF'                       LIT STR   111   
+ 'LOGON'                        LIT STR   167    193    226   
+ 'LOGON '                       LIT STR   220   
+ 'NAME('                        LIT STR   107    222   
+ 'NOVALUE'                      LIT STR   302   
+ 'O'                            LIT STR    47    250   
+ 'Off'                          LIT STR    41   
+ 'OC1019'                       LIT STR   125   
+ 'OMCICS'                       LIT STR   129   
+ 'Return Code'                  LIT STR   288    312   
+ 'RC'                           LIT STR   310   
+ 'REXX error'                   LIT STR   299   
+ 'S'                            LIT STR   249   
+ 'Source'                       LIT STR   281   
+ 'Source line #'                LIT STR   280   
+ 'START'                        LIT STR   145   
+ 'STOP'                         LIT STR   173   
+ 'SUBROUTINE'                   LIT STR    93   
+ 'SYNTAX'                       LIT STR   296   
+ 'SYSTEM'                       LIT STR    42     43    108    112    127    191    218    232   
+ 'Time of Error'                LIT STR   279   
+ 'TOD'                          LIT STR   140   
+ 'TRAP ADD(AOM$ENVAOP0505)'     LIT STR   148   
+ 'TRAP ADD(AOM$ENVOC1019)'      LIT STR   155   
+ 'TRAP DEL(AOM$ENV*)'           LIT STR   146    174   
+ 'USERID('                      LIT STR   225   
+ 'Variable'                     LIT STR   304   
+ 'Version'                      LIT STR    51    268    274   
+ 'VAR'                          LIT STR    44    310   
+ 'WTO'                          LIT STR   101   
+ 'WTO(''?.AOP0505 *'')'         LIT STR   149   
+ 'WTO(''?.OC1019 *'')'          LIT STR   156   
+ 0                              NUMBER     51    110    128    192    197    199    219    226    229    268   
+ 1                              NUMBER     45     46     49     77     79   
+ '1234.56.78'                   LIT STR   249   
+ '12345678'                     LIT STR   249   
+ 16                             NUMBER     52    263    319   
+ 2                              NUMBER     52    102   
+ 3                              NUMBER    269    269   
+ 4                              NUMBER     52    266   
+ 5                              NUMBER     49    266   
+ 67                             NUMBER     48     53   
+ 8                              NUMBER     37     73    116   
+ 'FF'X                          HEX STR   261   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:   12
+ Item                           Attribute Line References
+  
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  254(d) 257    287    293    298    304    308   
+ $LINE                          SIMP VAR   50(s)  51     52    267(s) 268    269   
+ $LOCATION                      SIMPV+++  254(d) 259    280   
+ $MODE                          SIMP VAR  251(s) 275    318   
+ $MODN                          SIMP VAR  251(s) 252(s) 252    274    275    276    277    278    279    280    281   
+                                          287    288    293    298    299    304    308    312   
+ $SOURCE                        SIMPV+++  254(d) 260    281   
+ $STATE                         SIMPV+++  258    278   
+ $TIME                          SIMP VAR  249(s) 279   
+ $TR                            SIMP VAR   45(s)  46(s)  47     59   
+ $TRACEOPT                      SIMPV+++  250    317    317   
+ $TYPE                          SIMPV+++  254(d) 256    277    284    285    291    296    302   
+ $VERSION                       SIMP VAR   48(s)  52(s)  52     53(s)  53     57    269(s) 274   
+ ACTIVITY                       SIMP VAR  142(s) 145    167    173    178   
+ AOJNAME                        SIMPV+++  127    129    130   
+ AOTEXT                         SIMPV+++  102    107   
+ AOTTYPE                        SIMPV+++  101    139    140   
+ APPLID                         SIMPV+++  221   
+ ARG                            SIMP VAR   78(s)  80(s)  80     83(s)  86   
+ ARG1                           SIMP VAR   86(s)  89     94    142   
+ ARG2                           SIMP VAR   86(s) 141    141(s) 142   
+ ARG3                           SIMP VAR   86(s) 169   
+ ASIDNAME                       SIMPV+++   33     69   
+ CMD                            SIMPV+++   32     68   
+ DD                             SIMPV+++   32     68   
+ DSN                            SIMPV+++   32     68   
+ ENV                            SIMPV+++   31     67    193    220    221    223    224    225    225    230    234   
+ EXEC                           SIMPV+++   31     34     41     43     44     45     46     57     67     70    178   
+ FF                             SIMP VAR  261(s)
+ GLOBALEXEC                     SIMPV+++   41     46   
+ HOSTCMD                        SIMPV+++   32     40     68   
+ I                              SIMP VAR   49(s)  50     79(s)  80    266(s) 267   
+ INTERVAL                       SIMPV+++  223   
+ LOGON                          SIMPV+++  229   
+ MODE                           SIMPV+++   31     67     88     93   
+ MSGID                          SIMP VAR  102(s) 106    125   
+ NAME                           SIMP VAR  107(s) 108    111    112    113    117    169(s) 170    187(s) 191    193   
+                                          194    196    198    199    203    216(s) 218    220    221    222    223   
+                                          224    225    225    226    228    229    232    233    234    237   
+ OLD                            SIMP VAR  111(s) 114    226(s) 229(s) 233   
+ PAD                            SIMP VAR  263(s) 274    275    276    277    278    279    280    281    287    288   
+                                          293    298    299    304    308    312   
+ PASSWORD                       SIMPV+++  225   
+ PC                             SIMP VAR  264(s) 274    275    276    277    278    279    280    281    287    288   
+                                          293    298    299    304    308    312   
+ RC                             SIMP VAR   42(s)  43(s)  59(s)  90    108(s) 110    112(s) 116    120    127(s) 128   
+                                          191(s) 192    194(s) 197    198(s) 199    226    229    232(s) 288    299   
+                                          299    312   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:   13
+ Item                           Attribute Line References
+  
+ RESOURCE                       SIMPV+++   34     37     70     73   
+ SIGL                           SIMP VAR  259    260   
+ STATUS                         SIMPV+++  193    234   
+ TOKEN                          SIMPV+++   33     69   
+ TRACEOPT                       SIMPV+++   41     46   
+ TRAPID                         SIMPV+++   37     73   
+ TYPE                           SIMPV+++  220   
+ USERDATA                       SIMPV+++  224   
+ USERID                         SIMPV+++  225   
+ V                              SIMP VAR  218(s) 219    240   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      255(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  257(s) 287    293    298    304    308   
+   $CONDITION.$LOCATION         COMP VAR  259(s) 280   
+   $CONDITION.$SOURCE           COMP VAR  260(s) 281   
+   $CONDITION.$STATE            COMP VAR  258(s) 278   
+   $CONDITION.$TYPE             COMP VAR  256(s) 277    284    285    291    296    302   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  250(s) 317(s) 317   
+ AOM.                           STEM     
+   AOM.ENV.                     COMP VAR  230   
+   AOM.ENV.NAME.APPLID          COMP VAR  221   
+   AOM.ENV.NAME.INTERVAL        COMP VAR  223   
+   AOM.ENV.NAME.PASSWORD        COMP VAR  225   
+   AOM.ENV.NAME.STATUS          COMP VAR  193    234   
+   AOM.ENV.NAME.TYPE            COMP VAR  220   
+   AOM.ENV.NAME.USERDATA        COMP VAR  224   
+   AOM.ENV.NAME.USERID          COMP VAR  225   
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   41(s)  46   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   33(s)  69(s)
+   SRC.CMD                      COMP VAR   32(s)  68(s)
+   SRC.DD                       COMP VAR   32(s)  68(s)
+   SRC.DSN                      COMP VAR   32(s)  68(s)
+   SRC.ENV                      COMP VAR   31(s)  67(s)
+   SRC.EXEC                     COMP VAR   31(s)  34     43     44     45     57     67(s)  70    178   
+   SRC.HOSTCMD                  COMP VAR   32(s)  40     68(s)
+   SRC.MODE                     COMP VAR   31(s)  67(s)  88     93   
+   SRC.RESOURCE                 COMP VAR   34(s)  37     70(s)  73   
+   SRC.TOKEN                    COMP VAR   33(s)  69(s)
+   SRC.TRAPID                   COMP VAR   37(s)  73(s)
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   146            "TRAP DEL(AOM$ENV*)"                                                    00021501         70
+   1   2   2   148            "TRAP ADD(AOM$ENVAOP0505)",                                             00021902         72
+   1   2   2   149             "WTO('?.AOP0505 *')",                                                  00022103         73
+   1   2   2   150             "JOBNAME(&AOTASK)",                                                    00022423         74
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:   14
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   151             "AOTRAP ASID(&AOTASKAS) SYSID(&AOSYSID)",                              00023320         75
+   1   2   2   152             "ACTION('EX AOM$ENV')",                                                00023404         76
+   1   2   2   153             "ENABLE"                                                               00023503         77
+   1   2   2   155            "TRAP ADD(AOM$ENVOC1019)",                                              00023712         79
+   1   2   2   156             "WTO('?.OC1019 *')",                                                   00023812         80
+   1   2   2   157             "ACTION('EX AOM$ENV')",                                                00024412         81
+   1   2   2   158             "ENABLE"                                                               00024512         82
+   1   2   2   174            "TRAP DEL(AOM$ENV*)"                                                    00026112         98
+   1   1       196         "AFADDR" name                                                              00046813        120
+   2   2       199            If RC = 0 Then "AFADDR" name                                            00047119        123
+   1   1       220         "LOGON " AOM.ENV.name.Type,                                                00049025        141
+   1   1       221               "APPLID("AOM.ENV.name.Applid")",                                     00049125        142
+   1   1       222               "NAME("name")",                                                      00049209        143
+   1   1       223               "INTERVAL("AOM.ENV.name.Interval")",                                 00049325        144
+   1   1       224               "DATA('"AOM.ENV.name.UserData"')",                                   00049425        145
+   1   1       225               "USERID("AOM.ENV.name.Userid"/"AOM.ENV.name.Password")"              00049525        146
+   2   2       228            "AFADDR" name                                                           00049811        149
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        42      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        43      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+   1   1        89      Call SetEnvironment(arg1)                                                     00005719         13
+                             !
+   1   1        94      Call SetEnvironment(arg1)                                                     00006219         18
+                             !
+                98   Call SYSVGET 'AOSYSID', 'AOTASK'                                                 00006919         22
+                          !
+                99   Call GLBVGET 'AOTTYPE', 'AOTEXT'                                                 00007019         23
+                          !
+   1   2   2   108            RC = SHARVGET("SYSTEM","AOM.ENV."name".Status")                         00013225         32
+                                   !
+   1   3   4   111                  old = value("AOM.ENV."name".Status","LOGOFF")                     00013725         35
+                                          !
+   1   3   4   112                 RC = SHARVPUT("SYSTEM","AOM.ENV."name".Status")                    00013825         36
+                                        !
+   1   2   2   126            Call GLBVGET 'AOJNAME'                                                  00017419         50
+                                   !
+   1   2   2   127            RC = SHARVGET("SYSTEM","AOM.ENV."aojname".")                            00017525         51
+                                   !
+   3   4   2   130                  Call AOM$ENV(aojname)                                             00017819         54
+                                         !
+   1   2   2   146            "TRAP DEL(AOM$ENV*)"                                                    00021501         70
+                              !
+   1   2   2   148            "TRAP ADD(AOM$ENVAOP0505)",                                             00021902         72
+                              !
+   1   2   2   155            "TRAP ADD(AOM$ENVOC1019)",                                              00023712         79
+                              !
+   1   2   2   170            Call SetEnvironment(name)                                               00025719         94
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:   15
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                   !
+   1   2   2   174            "TRAP DEL(AOM$ENV*)"                                                    00026112         98
+                              !
+   1   1   2   178            Call INFO "Exec" Src.Exec "does not support activity" activity          00026519        102
+                                   !
+               185   SetEnvironment:                                                                  00044501        109
+                     !
+               191      RC = SHARVGET("SYSTEM","AOM.ENV."name".Status")                               00045525        115
+                             !
+   2   2       194            RC = LogonSession(name)                                                 00046419        118
+                                   !
+   1   1       196         "AFADDR" name                                                              00046813        120
+                           !
+   2   2       198            RC = LogonSession(name)                                                 00047019        122
+                                   !
+   2   2       199            If RC = 0 Then "AFADDR" name                                            00047119        123
+                                             !
+               214   LogonSession:                                                                    00048409        135
+                     !
+               218      v = SHARVGET("SYSTEM","AOM.ENV."name".")                                      00048825        139
+                            !
+   1   1       220         "LOGON " AOM.ENV.name.Type,                                                00049025        141
+                           !
+   1   1       226         If RC = 0 Then old = value("AOM.ENV."name".Status","LOGON")                00049625        147
+                                                !
+   2   2       228            "AFADDR" name                                                           00049811        149
+                              !
+   2   2       229            If RC = 0 Then old = value("AOM.ENV."name".Status,"LOGON")              00049925        150
+                                                   !
+   1   1       232         RC = SHARVPUT("SYSTEM","AOM.ENV."name".Status")                            00050225        153
+                                !
+               247   HandleException:                                                                 00060007   13     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(AOM$ENV)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:56:37       Date: 2008-03-11                    Page:   16
+                                                                                                                         
+  
+ REXX Lines  322
+  
+ Size of compiled program in bytes  28776
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+      13  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  10:56:38

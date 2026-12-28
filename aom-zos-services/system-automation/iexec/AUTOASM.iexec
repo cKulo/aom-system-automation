@@ -1,0 +1,529 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.27  2008.09.22   08:51:31.959076 */
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+Parse Upper Var Arg arg1 arg2 .
+
+If arg2 = '.' Then arg2 = ''
+activity = space(arg1 arg2)
+
+Call GLBVGET 'AOSID', 'AOTTYPE', 'AOTEXT'
+
+If AOTTYPE = 'WTO' Then Do
+   Parse Var AOTEXT msgid .
+   Select
+      When msgid = 'IEA602I' Then Call IRA200E
+      When msgid = 'IRA200E' Then Call IRA200E
+      When msgid = 'IRA201E' Then Call IRA201E
+      When msgid = 'IRA202I' Then Call IRA202I
+      When msgid = 'IRA203I' Then Call IRA203I
+      When msgid = 'IRA204E' Then Call IRA204E
+      Otherwise
+      End
+   End
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   Select
+      When activity = 'START' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+
+/*
+   IEA602I Address SPACE CREATE FAILED.  A STORAGE SHORTAGE EXISTS
+*/
+         "TRAP ADD("Src.TrapId"IEA602I)",
+          "WTO('IEA602I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IRA200E AUXILIARY STORAGE SHORTAGE
+*/
+         "TRAP ADD("Src.TrapId"IRA200E)",
+          "WTO('IRA200E *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IRA201E CRITICAL AUXILIARY STORAGE SHORTAGE
+*/
+         "TRAP ADD("Src.TrapId"IRA201E)",
+          "WTO('IRA201E *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IRA202I AUXILIARY STORAGE SHORTAGE RELIEVED
+*/
+         "TRAP ADD("Src.TrapId"IRA202I)",
+          "WTO('IRA202I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IRA203I nn% AUXILIARY STORAGE ALLOCATED TO uuu
+*/
+         "TRAP ADD("Src.TrapId"IRA203I)",
+          "WTO('IRA203I *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+/*
+   IRA204E nn% AUXILIARY STORAGE ALLOCATED TO uuu
+*/
+         "TRAP ADD("Src.TrapId"IRA204E)",
+          "WTO('IRA204E *')",
+          "ACTION('EX "Src.Exec"')",
+          "LOG",
+          "ENABLE"
+
+         End
+
+      When activity = 'PAGEADD' Then Do
+         Call IRA200E
+         End
+
+      When activity = 'STOP' Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+
+      Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+Exit
+
+
+IRA200E:
+/*
+   IRA200E AUXILIARY STORAGE SHORTAGE
+
+   Explanation:  The system detected a shortage of available slots in
+   the auxiliary storage paging space.  This message is issued When
+   70% of all available slots in the system are in use.
+*/
+   Call GLBVGET 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID'
+   Call PageDataSets
+   SYSNAME = mvsvar('SYMDEF','SYSNAME')
+   Call ListcPage 'PAGE.**.VPAGE*.**' SYSNAME
+   If RESULT = '' Then ,
+   Call ListcPage 'PAGE.**.VWORK*.**' SYSNAME
+/* If RESULT = '' Then ,
+   Call ListcPage 'PAGE.**.VBTCH*.**' SYSNAME
+   If RESULT = '' Then ,
+   Call ListcPage 'PAGE.**.VONLT*.**' SYSNAME
+   If RESULT = '' Then ,
+   Call ListcPage 'PAGE.**.VONLP*.**' SYSNAME
+   If RESULT = '' Then ,
+   Call ListcPage 'PAGE.**.VDB2T*.**' SYSNAME
+   If RESULT = '' Then ,
+   Call ListcPage 'PAGE.**.VDB2P*.**' SYSNAME */
+   If RESULT = '' Then ,
+   Call ListcPage 'PAGE.**' SYSNAME
+   DsName = RESULT
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP
+   Queue 'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Queue AOTEXT
+   mlwto = GLBVGET('AOTXT#')
+   If mlwto = 1 Then Do i = 2 to AOTXT#
+      ret = GLBVGET('AOTXT'i)
+      Queue value('AOTXT'i)
+      End
+   Queue ' '
+   Call LISTPAGE
+
+   If DsName = '' Then Do
+      /* Issue Alarm */
+      Call aom$smtp '',,
+                    'eMail(ONCALL-MVS) SMS(ONCALL-MVS)',,
+                    'eMail(KUL)',,
+                    '',,
+                    'Auxiliary Storage Shortage on' AOSID',',
+                    'no Dataset available for PAGEADD',,
+                    'QUEUE'
+      End
+
+   Else Do
+      Queue ' '
+      RC = REDIRECT("line.", "*")
+      "OPER 'PAGEADD PAGE="DsName"' RESP TIMEOUT(60)"
+      Do i = 1 to line.0
+         Queue line.i
+         End
+
+      Call aom$smtp '',,
+                    'eMail(KUL,ONCALL-MVS)',,
+                    '',,
+                    '',,
+                    AOTEXT,,
+                    'QUEUE'
+      End
+
+   Address MVS "DELSTACK"
+   Return
+
+
+IRA201E:
+/*
+   IRA201E CRITICAL AUXILIARY STORAGE SHORTAGE
+
+   Explanation:  The system detected a critical shortage of available
+   slots in the auxiliary storage paging space.  This message is
+   issued When 85% of all available slots in the system are in use.
+
+*/
+   Call IRA200E
+   Return
+
+
+IRA202I:
+/*
+   IRA202I AUXILIARY STORAGE SHORTAGE RELIEVED
+
+   Explanation:  There is no longer a shortage of auxiliary storage
+   slots in the auxiliary storage paging space.
+
+*/
+   Return
+
+
+IRA203I:
+/*
+   IRA203I nn% AUXILIARY STORAGE ALLOCATED TO uuu
+
+   Explanation:  The system detected a shortage of auxiliary slots in
+   the auxiliary storage paging space.
+   In the message text:
+     uuu     The swappable Address space With the most rapidly
+             increasing auxiliary storage requirements
+     nn      The percentage of auxiliary storage allocated to uuu
+
+*/
+   Return
+
+
+IRA204E:
+/*
+   IRA204E nn% AUXILIARY STORAGE ALLOCATED TO uuu
+
+   Explanation:  The system detected a shortage of auxiliary slots in
+   the auxiliary storage paging space.
+   In the message text:
+   uuu       The swappable user With the most rapidly increasing
+             auxiliary storage requirements, or one of the top five
+             users who own the most aux slots.
+   nn        The percentage of auxiliary storage allocated to uuu.
+
+*/
+   Return
+
+
+
+
+ListcPage: Procedure Expose Page.
+
+   Parse Arg Key KeyNeedle
+
+   ReasonArea = substr(' ',1,4)     /*   CLEAR MODULE/Return/REASON  */
+   CSIFILTK = substr(Key,1,44)      /*   MOVE FILTER KEY INTO LIST   */
+   CSICATNM = substr(' ',1,44)      /*   CLEAR CATALOG NAME          */
+   CSIRESNM = substr(' ',1,44)      /*   CLEAR RESUME NAME           */
+   CSIDTYPS = substr('C',1,16)      /*   CLEAR ENTRY TYPES           */
+   CSICLDI  = substr(' ',1,1)       /*   INDICATE DATA AND INDEX     */
+   CSIRESUM = substr(' ',1,1)       /*   CLEAR RESUME FLAG           */
+   CSIS1CAT = substr('Y',1,1)       /*   INDICATE SEARCH > 1 CATALOGS*/
+   CSIRESRV = substr(' ',1,1)       /*   CLEAR RESERVE CHARACTER     */
+
+   CSINUMEN = '0000'X               /*   INIT NUMBER OF FIELDS       */
+
+   CSIOPTS  = CSICLDI !! CSIRESUM !! CSIS1CAT !! CSIRESRV
+   CsiFields = CSIFILTK !! CSICATNM !! CSIRESNM !! CSIDTYPS !! CSIOPTS
+   CsiFields = CsiFields !! CSINUMEN
+
+   lWorkArea = 64*1024
+   WorkArea = right(d2c(lWorkArea),4,'00'X) !! copies('00'X,lWorkArea-4)
+
+   CSIRESUM = 'Y'
+
+   Do While CSIRESUM = 'Y'
+      Address LINKPGM 'IGGCSI00  ReasonArea  CsiFields  WorkArea'
+
+      CSIRESUM = substr(CsiFields,150,1)
+      UsedLength = c2d(substr(WorkArea,9,4))
+      WorkArea = substr(WorkArea,1,UsedLength)
+      Pos1=15                            /* starting position */
+
+      Do While Pos1 < UsedLength
+         CSICTYPE = substr(WorkArea,Pos1+1,1)
+         CSIETYPE = substr(WorkArea,Pos1+1,1)
+         Select
+            When CSICTYPE = '0' Then Do
+               CatName = substr(WorkArea,Pos1+2,44)
+               Pos1 = Pos1 + 50
+               End
+            When CSIETYPE = 'C' Then Do
+               DsName = substr(WorkArea,Pos1+2,44)
+               Pos1 = Pos1 + 46 + c2d(substr(WorkArea,Pos1+46,2))
+               If pos(KeyNeedle,Dsname) > 0 Then Do
+                  If PosStem(DsName,'Page.') = 0 Then Return DsName
+                  End
+               End
+            Otherwise Do
+               Pos1 = Pos1 + 46 + c2d(substr(WorkArea,Pos1+46,2))
+               End
+            End
+         End
+      End
+   Return ""
+
+
+PageDataSets: Procedure Expose Page.
+
+   CVT      = c2d(storage(10,4))
+   ASMVT    = c2d(storage(d2x(CVT + 704),4))
+   ASMPART  = c2d(storage(d2x(ASMVT + 8),4))
+   PARTSIZE = c2d(storage(d2x(ASMPART+4),4))  /* Tot number of entries*/
+   PARTDSNL = c2d(storage(d2x(ASMPART+24),4)) /* Point to 1st pg dsn  */
+   PARTENTS = ASMPART+80                      /* Point to 1st parte   */
+   iPage = 0
+
+   Do i = 1 to PARTSIZE
+      If i > 1 Then Do
+         PARTENTS = PARTENTS + 96
+         PARTDSNL = PARTDSNL + 44
+         End
+      CHKINUSE = storage(d2x(PARTENTS+9),1)    /* in use flag */
+      If bitand(CHKINUSE,'80'x) = '80'x Then Iterate /* not in use */
+      PGDSN    = storage(d2x(PARTDSNL),44)     /* page data set name */
+      CHKTYPE  = storage(d2x(PARTENTS+8),1)    /* type flag */
+      iPage = iPage + 1
+      Page.iPage = PGDSN
+      End
+   Page.0 = iPage
+   Return
+
+
+PosStem:
+
+   Parse Arg Needle, Stem
+   Do iPosStem = 1 to value(Stem"0")
+      If translate(value(Stem""iPosStem)) = translate(Needle) Then Do
+         Return iPosStem
+         End
+      End
+   Return 0
+
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

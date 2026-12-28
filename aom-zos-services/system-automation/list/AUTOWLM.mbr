@@ -1,0 +1,1222 @@
+1===> Compilation Summary                         AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    1
+                                                                                                                         
+  
+ Compilation successful
+ 
+ Compiler Options
+ 
+      NOALTERNATE
+        CEXEC     (AOM.LIB.CEXEC.N(AUTOWLM))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+      NOCOMPILE   (S)
+        CONDENSE
+      NODDNAMES
+      NODLINK
+      NODUMP
+        FLAG      (I)
+      NOFORMAT
+        IEXEC     (AOM.LIB.IEXEC.N(AUTOWLM))                 RECFM=FB,LRECL=80,BLKSIZE=27920
+        LIBLEVEL  (*)
+        LINECOUNT (55)
+        MARGINS   (1 *)
+        OBJECT    (AOM.LIB.OBJ.N(AUTOWLM))                   RECFM=FB,LRECL=80,BLKSIZE=27920
+        OPTIMIZE
+        PRINT     (AOM.LIB.LIST.N(AUTOWLM))                  RECFM=VBA,LRECL=125,BLKSIZE=27998
+      NOSAA
+        SLINE
+        SOURCE
+        SYSIN     (AOM.LIB.EXEC(AUTOWLM))                    RECFM=FB,LRECL=80,BLKSIZE=27920
+        TERMINAL  ()                                         RECFM=VBA,LRECL=80,BLKSIZE=800
+      NOTESTHALT
+        TRACE
+        XREF
+      Minimum Library Level required: 4 
+       
+      Sequence numbers in source detected 
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    2
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                 1   /* Rexx */                                                                       00001000          1
+                 2   /*%Copyright Copyright (c) 1998.  Christian Kulovits  */                         00002000          2
+                 3   /*%Copyright All Rights Reserved.  */                                            00003000          3
+                 4   /*%Copyright Version 01.24  2007.12.13   14:53:08.466049 */                      00003123          4
+                 5   /*                                                                               00004000          5
+                 6                                                                                    00004100          6
+                 7      EXEC used to manage WLM Resources                                             00004200          7
+                 8                                                                                    00004300          8
+                 9                                                                                    00004600          9
+                10      Description:                                                                  00004700         10
+                11                                                                                    00004800         11
+                12   */                                                                               00004900         12
+                13   /*%INCLUDE AO$EXC */                                                             00005000         13
+                14   /*         AO$EXC - Set up exception handling. */                                00010002    1     1
+                15   /*%INCLUDE AO$EXCE */                                                            00020004    1     2
+                16   /*         AO$EXCE - Set up exception handling. */                               00010002    2     1
+                17     Signal On Error   name HandleException                                         00020004    2     2
+                18   /* End of  AO$EXCE                                                 */            00030002    2     3
+                19   /*%INCLUDE AO$EXCH */                                                            00030004    1     3
+                20   /*         AO$EXCH - Set up exception handling. */                               00010001    3     1
+                21     Signal On Halt    name HandleException                                         00020003    3     2
+                22   /* End of  AO$EXCH                                                 */            00030001    3     3
+                23   /*%INCLUDE AO$EXCN */                                                            00040004    1     4
+                24   /*         AO$EXCN - Set up exception handling. */                               00010001    4     1
+                25     Signal On Novalue name HandleException                                         00020003    4     2
+                26   /* End of  AO$EXCN                                                 */            00030001    4     3
+                27   /*%INCLUDE AO$EXCS */                                                            00050004    1     5
+                28   /*         AO$EXCS - Set up exception handling. */                               00010000    5     1
+                29     Signal On Syntax  name HandleException                                         00020002    5     2
+                30   /* End of  AO$EXCS                                                  */           00030000    5     3
+                31   /* End of  AO$EXC                                                  */            00060003    1     6
+                32   /*%INCLUDE AO$TRACE */                                                           00006000         14
+                33   /*         AO$TRACE - Set Trace Option from REXX Shared Variable                 00010006    6     1
+                34                         "Exec."execname".TraceOpt"                     */          00020000    6     2
+                35                                                                                    00030000    6     3
+                36   /*%INCLUDE AO$PARSE */                                                           00040000    6     4
+                37   /*         AO$PARSE - Perform standard parse source instruction      */          00010001    7     1
+                38   parse source Src.Env Src.Mode Src.Exec,                                          00020000    7     2
+                39                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000    7     3
+                40                Src.Asidname Src.Token                                              00040000    7     4
+                41   Src.Resource = Src.Exec                                                          00050002    7     5
+                42   /*%INCLUDE AO$TRPID */                                                           00051008    7     6
+                43   /*         AO$TRPID - Assign unique Trapid                           */          00010000    8     1
+                44   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001    8     2
+                45   /* End of  AO$TRPID                                                  */          00070000    8     3
+                46   /* End of  AO$PARSE                                                  */          00070000    7     7
+                47   If Src.Hostcmd = "AFHOST" Then Do                                                00041006    6     5
+   1   1        48      AOM.Exec.GlobalExec.TraceOpt = 'Off'                                          00042008    6     6
+   1   1        49      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+   1   1        50      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+   1   1        51      If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",                            00070008    6     9
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    3
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1        52      Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))           00080012    6    10
+   1   1        53      Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))                    00130012    6    11
+   1   1        54      If $TR >< 'O' Then Do                                                         00170112    6    12
+   2   2        55         $Version = copies('-',67)                                                  00170217    6    13
+   2   2        56         Do i = 1 To 5                                                              00170312    6    14
+   2   3        57            $Line = sourceline(i)                                                   00170512    6    15
+   2   3        58            If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                     00170612    6    16
+   3   4        59               $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)           00170715    6    17
+   3   4        60               $Version = left($Version, 67)                                        00170817    6    18
+   3   4        61               Leave                                                                00170915    6    19
+   3   3        62               End                                                                  00171015    6    20
+   2   2        63            End                                                                     00171115    6    21
+   2   2        64         Say '---- Start of' Src.Exec $Version                                      00171215    6    22
+   2   1        65         End                                                                        00171315    6    23
+   1   1        66      RC = trace($TR)                                                               00171415    6    24
+   1            67      End                                                                           00172006    6    25
+                68   /* End of  AO$TRACE                                                */            00180006    6    26
+                69   /*%INCLUDE AO$ARG */                                                             00007000         15
+                70   /*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */            00010007    9     1
+                71                                                                                    00020005    9     2
+                72   /*%INCLUDE AO$PARSE */                                                           00030005    9     3
+                73   /*         AO$PARSE - Perform standard parse source instruction      */          00010001   10     1
+                74   parse source Src.Env Src.Mode Src.Exec,                                          00020000   10     2
+                75                Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,                                 00030000   10     3
+                76                Src.Asidname Src.Token                                              00040000   10     4
+                77   Src.Resource = Src.Exec                                                          00050002   10     5
+                78   /*%INCLUDE AO$TRPID */                                                           00051008   10     6
+                79   /*         AO$TRPID - Assign unique Trapid                           */          00010000   11     1
+                80   Src.TrapId = left(strip(Src.Resource),8,'õ')                                     00060001   11     2
+                81   /* End of  AO$TRPID                                                  */          00070000   11     3
+                82   /* End of  AO$PARSE                                                  */          00070000   10     7
+                83                                                                                    00040005    9     4
+                84   If arg() > 1 Then Do                                                             00050009    9     5
+   1   1        85      arg = ''                                                                      00060009    9     6
+   1   1        86      Do i = 1 to arg()                                                             00070009    9     7
+   1   2        87         arg = space(arg arg(i))                                                    00080009    9     8
+   1   1        88         End                                                                        00090009    9     9
+   1            89      End                                                                           00100009    9    10
+                90   Else Parse Arg arg                                                               00110009    9    11
+                91   /* End of  AO$ARG                                                  */            00120007    9    12
+                92                                                                                    00008000         16
+                93   Parse Upper Var Arg arg1 arg2 .                                                  00009011         17
+                94                                                                                    00009100         18
+                95   If arg2 = '.' Then arg2 = ''                                                     00009211         19
+                96   activity = space(arg1 arg2)                                                      00009311         20
+                97                                                                                    00009400         21
+                98   Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOREPID', 'AOJNAME'                           00009522         22
+                99   Call SYSVGET 'AOSYSID'                                                           00009611         23
+               100                                                                                    00009711         24
+               101   If AOTTYPE = 'WTO' Then Do                                                       00009818         25
+   1   1       102      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid mid2 .                    00009922         26
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    4
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1       103                            Else Parse Var AOTEXT msgid mid2 .                      00010022         27
+   1   1       104      If match(AOJNAME,'CADS*') Then msgid = mid2                                   00010223         28
+   1   1       105      Select                                                                        00011011         29
+   1   1   1   106         When msgid = 'DSN9022I' Then Call DB2StartCompleted                        00012011         30
+   1   1   1   107         When msgid = 'DSNY002I' Then Call DB2Stopping                              00013011         31
+   1   1   1   108         When msgid = 'IWM039I'  Then Call ChangedWLMResourceState                  00014011         32
+   1   1   1   109         When msgid = 'IWM001I'  Then Call ActivateWLMPolicy                        00015011         33
+   1   1   1   110         When msgid = 'ARC0008I' Then Call DFSMShsmStarted                          00016020         34
+   1   1   1   111         When msgid = 'ARC0016I' Then Call DFSMShsmStopping                         00017020         35
+   1   1   1   112         When msgid = 'DC013005' Then Call CADSStarting AOJNAME                     00018023         36
+   1   1   1   113         When msgid = 'DC980011' Then Call CADSStopping AOJNAME                     00019023         37
+   1   1   1   114         Otherwise                                                                  00020411         38
+   1   1       115         End                                                                        00020511         39
+   1           116      End                                                                           00020611         40
+               117                                                                                    00020700         41
+               118   If AOTTYPE = 'CMD',                                                              00020818         42
+               119    ! AOTTYPE = 'TOD' Then Do                                                       00020918         43
+   1   1       120      Select                                                                        00021011         44
+   1   1   1   121         When activity = 'INIT' Then Do                                             00022011         45
+   1   2   2   122            CPCNAME = MVSVAR('SYMDEF','CPCNAME')                                    00022111         46
+   1   2   2   123            SYSNAME = MVSVAR('SYMDEF','SYSNAME')                                    00022311         47
+   1   2   2   124                                                                                    00022411         48
+   1   2   2   125            Call SetWLMResourceState CPCNAME 'ON'                                   00022511         49
+   1   2   2   126            Call SetWLMResourceState SYSNAME 'ON'                                   00022611         50
+   1   2   2   127            Call SetWLMResourceState 'BATCH' 'ON'                                   00022711         51
+   1   2   2   128            Call SetWLMResourceState 'DFHSM',                                       00023020         52
+   1   2   2   129               word('OFF ON', active('DFHSM')+1)                                    00023120         53
+   1   2   2   130            Call SetWLMResourceState 'CADS',                                        00023222         54
+   1   2   2   131               word('OFF ON', active('CADS')+1)                                     00023322         55
+   1   2   2   132            Call SetWLMResourceState 'CADSI1',                                      00023423         56
+   1   2   2   133               word('OFF ON', active('CADSI1')+1)                                   00023523         57
+   1   2   2   134            Call SetWLMResourceState 'CADSI2',                                      00023623         58
+   1   2   2   135               word('OFF ON', active('CADSI2')+1)                                   00023723         59
+   1   2   2   136            Call SetWLMResourceState 'DSNA',                                        00023823         60
+   1   2   2   137               word('OFF ON', active('DSNAMSTR')+1)                                 00023923         61
+   1   2   2   138            Call SetWLMResourceState 'DSNB',                                        00024023         62
+   1   2   2   139               word('OFF ON', active('DSNBMSTR')+1)                                 00024123         63
+   1   2   2   140            Call SetWLMResourceState 'DSNC',                                        00024223         64
+   1   2   2   141               word('OFF ON', active('DSNCMSTR')+1)                                 00024323         65
+   1   2   2   142            Call SetWLMResourceState 'DSND',                                        00024423         66
+   1   2   2   143               word('OFF ON', active('DSNDMSTR')+1)                                 00024523         67
+   1   2   2   144            Call SetWLMResourceState 'DB1T',                                        00024623         68
+   1   2   2   145               word('OFF ON', active('DB1TMSTR')+1)                                 00024723         69
+   1   2   2   146            Call SetWLMResourceState 'DB2T',                                        00024823         70
+   1   2   2   147               word('OFF ON', active('DB2TMSTR')+1)                                 00024923         71
+   1   2   2   148            Call SetWLMResourceState 'DSNT',                                        00025023         72
+   1   2   2   149               word('OFF ON', max(active('DB1TMSTR'),active('DB2TMSTR'))+1)         00025123         73
+   1   2   2   150            Call SetWLMResourceState 'R3P1',                                        00025223         74
+   1   2   2   151               word('OFF ON', active('R3P1MSTR')+1)                                 00025323         75
+   1   2   2   152            Call SetWLMResourceState 'R3T1',                                        00025423         76
+   1   2   2   153               word('OFF ON', active('R3T1MSTR')+1)                                 00025523         77
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    5
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   154            Call SetWLMResourceState 'R3X1',                                        00025623         78
+   1   2   2   155               word('OFF ON', active('R3X1MSTR')+1)                                 00025723         79
+   1   2   2   156            Call SetWLMResourceState 'R3Y1',                                        00025823         80
+   1   2   2   157               word('OFF ON', active('R3Y1MSTR')+1)                                 00025923         81
+   1   2   2   158                                                                                    00026023         82
+   1   2   2   159            Select                                                                  00026123         83
+   1   2   3   160               When AOSYSID = "SY1" Then Do                                         00026223         84
+   1   3   4   161                  Call SetWLMResourceState 'PRODUCTION' 'ON'                        00026323         85
+   1   3   4   162                  Call SetWLMResourceState 'DEVELOPMENT' 'ON'                       00026423         86
+   1   2   4   163                  End                                                               00026523         87
+   1   2   3   164               When AOSYSID = "SY2" Then Do                                         00026623         88
+   1   3   4   165                  Call SetWLMResourceState 'P1' 'ON'                                00026723         89
+   1   3   4   166                  Call SetWLMResourceState 'P2' 'ON'                                00026823         90
+   1   3   4   167                  Call SetWLMResourceState 'P3' 'ON'                                00026923         91
+   1   3   4   168                  Call SetWLMResourceState 'P4' 'ON'                                00027023         92
+   1   3   4   169                  Call SetWLMResourceState 'P5' 'ON'                                00027123         93
+   1   3   4   170                  Call SetWLMResourceState 'P8' 'ON'                                00027223         94
+   1   3   4   171                  Call SetWLMResourceState 'P9' 'ON'                                00027323         95
+   1   3   4   172                  Call SetWLMResourceState 'P10' 'ON'                               00027423         96
+   1   3   4   173                  Call SetWLMResourceState 'P11' 'ON'                               00027523         97
+   1   3   4   174                  Call SetWLMResourceState 'PRODUCTION' 'ON'                        00027623         98
+   1   3   4   175                  Call SetWLMResourceState 'DEVELOPMENT' 'ON'                       00027723         99
+   1   2   4   176                  End                                                               00027823        100
+   1   2   3   177               When AOSYSID = "SY3" Then Do                                         00027923        101
+   1   3   4   178                  Call SetWLMResourceState 'TEST' 'ON'                              00028023        102
+   1   2   4   179                  End                                                               00028123        103
+   1   2   3   180               When AOSYSID = "SY4" Then Do                                         00028223        104
+   1   2   4   181                  End                                                               00028323        105
+   1   2   3   182               When AOSYSID = "SY5" Then Do                                         00028423        106
+   1   2   4   183                  End                                                               00028523        107
+   1   2   3   184               Otherwise                                                            00028623        108
+   1   2   2   185               End                                                                  00028723        109
+   1   2   2   186                                                                                    00028823        110
+   1   1   2   187            End                                                                     00028923        111
+   1   1   2   188                                                                                    00029023        112
+   1   1   1   189         When activity = 'START' Then Do                                            00029123        113
+   1   2   2   190            "TRAP DEL("Src.TrapId"*)"                                               00029223        114
+   1   2   2   191                                                                                    00029323        115
+   1   2   2   192   /*                                                                               00029423        116
+   1   2   2   193       DSN9022I -DSNB DSNYASCP 'START DB2' NORMAL COMPLETION                        00029523        117
+   1   2   2   194   */                                                                               00029623        118
+   1   2   2   195            "TRAP ADD("Src.TrapId"DSN9022I)",                                       00029723        119
+   1   2   2   196             "WTO('DSN9022I * ''START DB2'' *')",                                   00029823        120
+   1   2   2   197             "ACTION('EX "Src.Exec"')",                                             00029923        121
+   1   2   2   198             "LOG",                                                                 00030023        122
+   1   2   2   199             "ENABLE"                                                               00030123        123
+   1   2   2   200                                                                                    00031000        124
+   1   2   2   201   /*                                                                               00031100        125
+   1   2   2   202       DSNY002I -DSNC SUBSYSTEM STOPPING                                            00031200        126
+   1   2   2   203   */                                                                               00031300        127
+   1   2   2   204            "TRAP ADD("Src.TrapId"DSNY002I)",                                       00031416        128
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    6
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   205             "WTO('DSNY002I *')",                                                   00031500        129
+   1   2   2   206             "ACTION('EX "Src.Exec"')",                                             00031600        130
+   1   2   2   207             "LOG",                                                                 00031700        131
+   1   2   2   208             "ENABLE"                                                               00031800        132
+   1   2   2   209                                                                                    00031906        133
+   1   2   2   210   /*                                                                               00032006        134
+   1   2   2   211       IWM001I WORKLOAD MANAGEMENT POLICY STANDARD NOW IN EFFECT                    00032107        135
+   1   2   2   212   */                                                                               00032206        136
+   1   2   2   213            "TRAP ADD("Src.TrapId"IWM001I)",                                        00032316        137
+   1   2   2   214             "WTO('IWM001I *')",                                                    00032407        138
+   1   2   2   215             "ACTION('EX "Src.Exec"')",                                             00032506        139
+   1   2   2   216             "LOG",                                                                 00032606        140
+   1   2   2   217             "ENABLE"                                                               00032706        141
+   1   2   2   218                                                                                    00032806        142
+   1   2   2   219   /*                                                                               00032907        143
+   1   2   2   220       IWM039I RESOURCE DSNA_MAINT IS NOW IN THE OFF STATE                          00033007        144
+   1   2   2   221   */                                                                               00033107        145
+   1   2   2   222            "TRAP ADD("Src.TrapId"IWM039I)",                                        00033216        146
+   1   2   2   223             "WTO('IWM039I *')",                                                    00033307        147
+   1   2   2   224             "ACTION('EX "Src.Exec"')",                                             00033407        148
+   1   2   2   225             "LOG",                                                                 00033507        149
+   1   2   2   226             "ENABLE"                                                               00033607        150
+   1   2   2   227                                                                                    00033707        151
+   1   2   2   228   /*                                                                               00033820        152
+   1   2   2   229       ARC0008I DFSMSHSM INITIALIZATION SUCCESSFUL                                  00033920        153
+   1   2   2   230   */                                                                               00034320        154
+   1   2   2   231            "TRAP ADD("Src.TrapId"ARC0008I)",                                       00034421        155
+   1   2   2   232             "WTO('ARC0008I *')",                                                   00034521        156
+   1   2   2   233             "ACTION('EX "Src.Exec"')",                                             00034620        157
+   1   2   2   234             "LOG",                                                                 00034720        158
+   1   2   2   235             "ENABLE"                                                               00034820        159
+   1   2   2   236                                                                                    00034920        160
+   1   2   2   237   /*                                                                               00035020        161
+   1   2   2   238       ARC0016I DFSMSHSM SHUTDOWN HAS BEEN REQUESTED                                00035220        162
+   1   2   2   239   */                                                                               00035420        163
+   1   2   2   240            "TRAP ADD("Src.TrapId"ARC0016I)",                                       00035521        164
+   1   2   2   241             "WTO('ARC0016I *')",                                                   00035621        165
+   1   2   2   242             "ACTION('EX "Src.Exec"')",                                             00035720        166
+   1   2   2   243             "LOG",                                                                 00035820        167
+   1   2   2   244             "ENABLE"                                                               00035920        168
+   1   2   2   245                                                                                    00036020        169
+   1   2   2   246   /*                                                                               00037022        170
+   1   2   2   247       DS51 DC013005 V1 to IDMS-CV/DC INITIALIZATION COMPLETE                       00037122        171
+   1   2   2   248   */                                                                               00037222        172
+   1   2   2   249            "TRAP ADD("Src.TrapId"DC013005)",                                       00037322        173
+   1   2   2   250             "WTO('* DC013005 *')",                                                 00037422        174
+   1   2   2   251             "JOBNAME(CADS*) JOBTYPE(STC)",                                         00037523        175
+   1   2   2   252             "ACTION('EX "Src.Exec"')",                                             00037622        176
+   1   2   2   253             "LOG",                                                                 00037722        177
+   1   2   2   254             "ENABLE"                                                               00037822        178
+   1   2   2   255                                                                                    00037922        179
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    7
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   256   /*                                                                               00038022        180
+   1   2   2   257       DS51 DC980011 V1 STOPCADS - CA-DISPATCH SHUTDOWN TASK INITIATED              00038122        181
+   1   2   2   258   */                                                                               00038222        182
+   1   2   2   259            "TRAP ADD("Src.TrapId"DC980011)",                                       00038322        183
+   1   2   2   260             "WTO('* DC980011 *')",                                                 00038422        184
+   1   2   2   261             "JOBNAME(CADS*) JOBTYPE(STC)",                                         00038523        185
+   1   2   2   262             "ACTION('EX "Src.Exec"')",                                             00038622        186
+   1   2   2   263             "LOG",                                                                 00038722        187
+   1   2   2   264             "ENABLE"                                                               00038822        188
+   1   2   2   265                                                                                    00038922        189
+   1   2   2   266            Call GetWLMResources                                                    00039022        190
+   1   2   2   267                                                                                    00039122        191
+   1   1   2   268            End                                                                     00039222        192
+   1   1   2   269                                                                                    00039322        193
+   1   1   1   270         When activity = 'STOP' Then Do                                             00039422        194
+   1   2   2   271            "TRAP DEL("Src.TrapId"*)"                                               00039522        195
+   1   1   2   272            End                                                                     00039622        196
+   1   1   2   273                                                                                    00039722        197
+   1   1   1   274         Otherwise                                                                  00039822        198
+   1   1       275         End                                                                        00039922        199
+   1           276      End                                                                           00040022        200
+               277                                                                                    00040122        201
+               278   Return                                                                           00040222        202
+               279                                                                                    00040322        203
+               280                                                                                    00040422        204
+               281   ActivateWLMPolicy: Procedure Expose AOSYSID                                      00040522        205
+               282                                                                                    00040622        206
+               283      Call GetWLMResources                                                          00040722        207
+               284      Return                                                                        00040822        208
+               285                                                                                    00040922        209
+               286                                                                                    00041022        210
+               287   GetWLMResources: Procedure Expose AOSYSID                                        00041122        211
+               288                                                                                    00041222        212
+               289      RC = SHARVDEL("SYSTEM","AOM.WLM.")                                            00041322        213
+               290                                                                                    00041422        214
+               291      RC = REDIRECT("line.", "*")                                                   00041522        215
+               292      "OPER 'D WLM,RESOURCE=*,SYSTEM="AOSYSID"' RESP"                               00041622        216
+               293   /*                                                                               00041722        217
+               294      D WLM,RESOURCE=*,SYSTEM=SY1                                                   00041822        218
+               295      IWM038I  10.05.17  WLM DISPLAY 803                                            00041922        219
+               296        RESOURCE:     DSNA                                                          00042022        220
+               297         DESCRIPTION: DB2 Subsystem                                                 00042122        221
+               298         SYSTEM   STATE                                                             00042222        222
+               299         SY1      RESET                                                             00042322        223
+               300                                                                                    00042422        224
+               301        RESOURCE:     DSNA_MAINT                                                    00042522        225
+               302         DESCRIPTION: DB2 in Maintenance Mode                                       00042622        226
+               303         SYSTEM   STATE                                                             00042722        227
+               304         SY1      RESET                                                             00042822        228
+               305   */                                                                               00042922        229
+               306      i = 0                                                                         00043022        230
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    8
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               307      Do l = 3 to line.0 by 5                                                       00043122        231
+       1       308         d = l+1                                                                    00043222        232
+       1       309         s = l+3                                                                    00043322        233
+       1       310         Parse Var line.l 'RESOURCE:     ' resname .                                00043422        234
+       1       311         Parse Var line.d  'DESCRIPTION: ' resdesc                                  00043522        235
+       1       312         Parse Var line.s resys restate                                             00043622        236
+       1       313         i = i+1                                                                    00043722        237
+       1       314         AOM.WLM.Resource.resname.Index = i                                         00043822        238
+       1       315         AOM.WLM.Resource.i.Name = resname                                          00043922        239
+       1       316         AOM.WLM.Resource.i.Description = resdesc                                   00044022        240
+       1       317         AOM.WLM.Resource.i.resys.State = restate                                   00044122        241
+               318         End                                                                        00044222        242
+               319      AOM.WLM.Resource.0 = i                                                        00044322        243
+               320      RC = SHARVPUT("SYSTEM","AOM.WLM.")                                            00044422        244
+               321                                                                                    00044522        245
+               322      Return                                                                        00044622        246
+               323                                                                                    00044722        247
+               324                                                                                    00044822        248
+               325   ChangedWLMResourceState: Procedure Expose AOSYSID AOTEXT                         00044922        249
+               326                                                                                    00045022        250
+               327   /*                                                                               00045122        251
+               328      IWM039I RESOURCE ...... IS NOW IN THE OFF STATE                               00045222        252
+               329   */                                                                               00045322        253
+               330      Parse Var AOTEXT . 'RESOURCE ' resname ' IS NOW IN THE ' restate .            00045422        254
+               331                                                                                    00045522        255
+               332      RC = SHARVGET("SYSTEM","AOM.WLM.")                                            00045622        256
+               333                                                                                    00045722        257
+               334      i = AOM.WLM.Resource.resname.Index                                            00045822        258
+               335      AOM.WLM.Resource.i.AOSYSID.State = restate                                    00045922        259
+               336                                                                                    00046022        260
+               337      RC = SHARVPUT("SYSTEM", "AOM.WLM.Resource."i"."AOSYSID".State")               00046122        261
+               338                                                                                    00046222        262
+               339      Return                                                                        00046322        263
+               340                                                                                    00046422        264
+               341                                                                                    00046522        265
+               342   SetWLMResourceState: Procedure                                                   00046622        266
+               343                                                                                    00046722        267
+               344                                                                                    00046822        268
+               345      Parse Upper Arg ResourceName ResourceState                                    00046922        269
+               346                                                                                    00047022        270
+               347      "OPER 'F WLM.WLM,RESOURCE="ResourceName","ResourceState"'"                    00047122        271
+               348                                                                                    00047222        272
+               349      Return                                                                        00047322        273
+               350                                                                                    00047422        274
+               351                                                                                    00047522        275
+               352   DB2StartCompleted: Procedure                                                     00047622        276
+               353                                                                                    00047722        277
+               354   /*                                                                               00047822        278
+               355        DSN9022I -DSNB DSNYASCP 'START DB2' NORMAL COMPLETION                       00047922        279
+               356   */                                                                               00048022        280
+               357                                                                                    00048122        281
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:    9
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               358      Call GLBVGET 'AOTEXT'                                                         00048222        282
+               359      Parse Var AOTEXT . '-' SSID .                                                 00048322        283
+               360                                                                                    00048422        284
+               361      Call SetWLMResourceState SSID 'ON'                                            00048522        285
+               362      Return                                                                        00048622        286
+               363                                                                                    00048722        287
+               364                                                                                    00048822        288
+               365   DB2Stopping: Procedure                                                           00048922        289
+               366                                                                                    00049022        290
+               367   /*                                                                               00049122        291
+               368       DSNY002I -DSNC SUBSYSTEM STOPPING                                            00049222        292
+               369   */                                                                               00049322        293
+               370                                                                                    00049422        294
+               371      Call GLBVGET 'AOTEXT'                                                         00049522        295
+               372      Parse Var AOTEXT . '-' SSID .                                                 00049622        296
+               373                                                                                    00049722        297
+               374      Call SetWLMResourceState SSID 'OFF'                                           00049822        298
+               375      Return                                                                        00049922        299
+               376                                                                                    00050022        300
+               377                                                                                    00050122        301
+               378   DFSMShsmStarted: Procedure                                                       00050222        302
+               379                                                                                    00051020        303
+               380      Call SetWLMResourceState 'DFHSM' 'ON'                                         00051820        304
+               381      Return                                                                        00051920        305
+               382                                                                                    00052020        306
+               383                                                                                    00052120        307
+               384   DFSMShsmStopping: Procedure                                                      00052220        308
+               385                                                                                    00052320        309
+               386      Call SetWLMResourceState 'DFHSM' 'OFF'                                        00052420        310
+               387      Return                                                                        00052520        311
+               388                                                                                    00052620        312
+               389                                                                                    00052720        313
+               390   CADSStarting: Procedure                                                          00052822        314
+               391                                                                                    00052922        315
+               392      Call SetWLMResourceState arg(1) 'ON'                                          00053023        316
+               393      Return                                                                        00053122        317
+               394                                                                                    00053222        318
+               395                                                                                    00053322        319
+               396   CADSStopping: Procedure                                                          00053422        320
+               397                                                                                    00053522        321
+               398      Call SetWLMResourceState arg(1) 'OFF'                                         00053623        322
+               399      Return                                                                        00053722        323
+               400                                                                                    00053822        324
+               401                                                                                    00053922        325
+               402   /*%INCLUDE AO$ERROR */                                                           00054022        326
+               403   /*         AO$ERROR - Exception handling routine. */                             00010008   12     1
+               404   /*                                                                               00020007   12     2
+               405      This is the default Error Routine for all user writen EXECS                   00030007   12     3
+               406   */                                                                               00040007   12     4
+               407   /* ------------------------------------------------------------------ */         00050007   12     5
+               408   HandleException:                                                                 00060007   12     6
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   10
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               409                                                                                    00070014   12     7
+               410     $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')              00071026   12     8
+               411     $Current.$TraceOpt = trace('O')                                                00080024   12     9
+               412     Parse source . $Mode $ModN .                                                   00090024   12    10
+               413     $ModN = "++ "$ModN":"                                                          00100024   12    11
+               414                                                                                    00110007   12    12
+               415     Drop $Type $Description $Location $Source                                      00120025   12    13
+               416     $Condition.           = ""                                                     00130024   12    14
+               417     $Condition.$Type      = condition("c")                                         00140024   12    15
+               418     $Condition.$Description = condition("d")                                       00150024   12    16
+               419     $Condition.$State     = condition("s")                                         00160024   12    17
+               420     $Condition.$Location  = SIGL                                                   00170024   12    18
+               421     $Condition.$Source    = strip(sourceline(SIGL),"t")                            00180024   12    19
+               422     FF = 'ff'x                                                                     00190016   12    20
+               423                                                                                    00200007   12    21
+               424     pad = 16   /* Pad size */                                                      00210007   12    22
+               425     pc  = "."  /* Pad character */                                                 00220007   12    23
+               426                                                                                    00230007   12    24
+               427     Do i = 4 To 5                                                                  00230226   12    25
+       1       428        $Line = sourceline(i)                                                       00230326   12    26
+       1       429        If pos('/*%Copyright' 'Version', $Line) > 0 Then Do                         00230426   12    27
+   1   2       430           $Version = subword($Line,3,3)                                            00230526   12    28
+   1   2       431           Leave                                                                    00230726   12    29
+   1   1       432           End                                                                      00230826   12    30
+               433        End                                                                         00230926   12    31
+               434                                                                                    00231026   12    32
+               435     Say $ModN left("Version",pad,pc) $Version                                      00231426   12    33
+               436     Say $ModN left("Invocation Mode",pad,pc) $Mode                                 00240024   12    34
+               437     Say $ModN left("Check method",pad,pc) "Exception condition detected."          00250024   12    35
+               438     Say $ModN left("Exception type",pad,pc) $Condition.$Type                       00260024   12    36
+               439     Say $ModN left("Exception state",pad,pc) $Condition.$State                     00270024   12    37
+               440     Say $ModN left("Time of Error",pad,pc) $Time                                   00271028   12    38
+               441     Say $ModN left("Source line #",pad,pc) $Condition.$Location                    00280024   12    39
+               442     Say $ModN left("Source",pad,pc) $Condition.$Source                             00290024   12    40
+               443                                                                                    00300016   12    41
+               444     Select                                                                         00310007   12    42
+           1   445        When $Condition.$Type = "ERROR",                                            00320024   12    43
+           1   446           ! $Condition.$Type = "FAILURE",                                          00330024   12    44
+           1   447        Then Do                                                                     00340024   12    45
+       1   2   448           Say $ModN left("Failed cmd",pad,pc) $Condition.$Description              00350024   12    46
+       1   2   449           Say $ModN left("Return Code",pad,pc) RC                                  00360024   12    47
+           2   450           End                                                                      00370014   12    48
+           2   451                                                                                    00380014   12    49
+           1   452        When $Condition.$Type = "HALT",                                             00390024   12    50
+           1   453        Then Do                                                                     00400024   12    51
+       1   2   454           Say $ModN left("Halt reqst",pad,pc) $Condition.$Description              00410024   12    52
+           2   455           End                                                                      00420014   12    53
+           2   456                                                                                    00430014   12    54
+           1   457        When $Condition.$Type = "SYNTAX",                                           00440024   12    55
+           1   458        Then Do                                                                     00450024   12    56
+       1   2   459           Say $ModN left("Error text",pad,pc) $Condition.$Description              00460024   12    57
+1===> Source Listing                              AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   11
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+       1   2   460           Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)              00470024   12    58
+           2   461           End                                                                      00480014   12    59
+           2   462                                                                                    00490014   12    60
+           1   463        When $Condition.$Type = "NOVALUE",                                          00500024   12    61
+           1   464        Then Do                                                                     00510024   12    62
+       1   2   465           Say $ModN left("Variable",pad,pc) $Condition.$Description                00520024   12    63
+           2   466           End                                                                      00530014   12    64
+           2   467                                                                                    00540014   12    65
+           1   468        Otherwise Do                                                                00550024   12    66
+       1   2   469           Say $ModN left("Description",pad,pc) $Condition.$Description             00560024   12    67
+       1   2   470                                                                                    00570014   12    68
+       1   2   471           If symbol("RC") = "VAR",                                                 00580014   12    69
+       1   2   472           Then Do                                                                  00590024   12    70
+   1   2   2   473              Say $ModN left("Return Code",pad,pc) RC                               00600024   12    71
+   1   1   2   474              End                                                                   00610016   12    72
+           2   475           End                                                                      00620014   12    73
+               476        End /* select */                                                            00630014   12    74
+               477                                                                                    00640007   12    75
+               478     $Current.$TraceOpt = trace($Current.$TraceOpt)                                 00650024   12    76
+               479     If $Mode = "FUNCTION" Then Return "ERROR"                                      00660024   12    77
+               480     Return 16                                                                      00670014   12    78
+               481                                                                                    00680014   12    79
+               482   /* End of  AO$ERROR                                                */            00690011   12    80
+               483                                                                                    00055022        327
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   12
+ Item                           Attribute Line References
+  
+  
+ ----- Labels, Built-in Functions, External Routines -----
+  
+ ACTIVATEWLMPOLICY              LABEL     109(c) 281(d)
+ ACTIVE                         EXT RTN   129(f) 131(f) 133(f) 135(f) 137(f) 139(f) 141(f) 143(f) 145(f) 147(f) 149(f)
+                                          149(f) 151(f) 153(f) 155(f) 157(f)
+ ARG                            BUILT-IN   84(f)  86(f)  87(f) 392(f) 398(f)
+ CADSSTARTING                   LABEL     112(c) 390(d)
+ CADSSTOPPING                   LABEL     113(c) 396(d)
+ CHANGEDWLMRESOURCESTATE        LABEL     108(c) 325(d)
+ CONDITION                      BUILT-IN  417(f) 418(f) 419(f)
+ COPIES                         BUILT-IN   55(f)
+ DATE                           BUILT-IN  410(f)
+ DB2STARTCOMPLETED              LABEL     106(c) 352(d)
+ DB2STOPPING                    LABEL     107(c) 365(d)
+ DFSMSHSMSTARTED                LABEL     110(c) 378(d)
+ DFSMSHSMSTOPPING               LABEL     111(c) 384(d)
+ ERRORTEXT                      BUILT-IN  460(f)
+ GETWLMRESOURCES                LABEL     266(c) 283(c) 287(d)
+ GLBVGET                        EXT RTN    98(c) 102(f) 358(c) 371(c)
+ HANDLEEXCEPTION                LABEL      17(S)  21(S)  25(S)  29(S) 408(d)
+ LEFT                           BUILT-IN   44(f)  52(f)  53(f)  60(f)  80(f) 435(f) 436(f) 437(f) 438(f) 439(f) 440(f)
+                                          441(f) 442(f) 448(f) 449(f) 454(f) 459(f) 460(f) 465(f) 469(f) 473(f)
+ MATCH                          EXT RTN   104(f)
+ MAX                            BUILT-IN  149(f)
+ MVSVAR                         SYSTM RTN 122(f) 123(f)
+ OVERLAY                        BUILT-IN   59(f)
+ POS                            BUILT-IN   58(f) 429(f)
+ REDIRECT                       EXT RTN   291(f)
+ SETWLMRESOURCESTATE            LABEL     125(c) 126(c) 127(c) 128(c) 130(c) 132(c) 134(c) 136(c) 138(c) 140(c) 142(c)
+                                          144(c) 146(c) 148(c) 150(c) 152(c) 154(c) 156(c) 161(c) 162(c) 165(c) 166(c)
+                                          167(c) 168(c) 169(c) 170(c) 171(c) 172(c) 173(c) 174(c) 175(c) 178(c) 342(d)
+                                          361(c) 374(c) 380(c) 386(c) 392(c) 398(c)
+ SHARVDEL                       EXT RTN   289(f)
+ SHARVGET                       EXT RTN    49(f)  50(f) 332(f)
+ SHARVPUT                       EXT RTN   320(f) 337(f)
+ SOURCELINE                     BUILT-IN   57(f) 421(f) 428(f)
+ SPACE                          BUILT-IN   87(f)  96(f)
+ STRIP                          BUILT-IN   44(f)  80(f) 421(f)
+ SUBWORD                        BUILT-IN   59(f) 430(f)
+ SYMBOL                         BUILT-IN   51(f) 471(f)
+ SYSVGET                        EXT RTN    99(c)
+ TIME                           BUILT-IN  410(f)
+ TRACE                          BUILT-IN   66(f) 411(f) 478(f)
+ TRANSLATE                      BUILT-IN   52(f)  53(f) 410(f)
+ VALUE                          BUILT-IN   52(f)
+ WORD                           BUILT-IN  129(f) 131(f) 133(f) 135(f) 137(f) 139(f) 141(f) 143(f) 145(f) 147(f) 149(f)
+                                          151(f) 153(f) 155(f) 157(f)
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   13
+ Item                           Attribute Line References
+  
+  
+ ----- Constants -----
+  
+ ''                             LIT STR    85     95    416   
+ ' '                            LIT STR    59     59   
+ '  '                           LIT STR   410   
+ ' IS NOW IN THE '              LIT STR   330   
+ '.'                            LIT STR    95    337    425   
+ '.State'                       LIT STR   337   
+ '.TraceOpt'                    LIT STR    50     51     52   
+ '++ '                          LIT STR   413   
+ '*'                            LIT STR   291   
+ '*)'                           LIT STR   190    271   
+ '-'                            LIT STR    55    359    372   
+ '---- Start of'                LIT STR    64   
+ '/*%Copyright'                 LIT STR    58    429   
+ ','                            LIT STR   347    460   
+ ':'                            LIT STR   413   
+ 'õ'                            LIT STR    44     80   
+ ''''                           LIT STR   347   
+ ''' RESP'                      LIT STR   292   
+ ''')'                          LIT STR   197    206    215    224    233    242    252    262   
+ 'c'                            LIT STR   417   
+ 'd'                            LIT STR   418   
+ 'line.'                        LIT STR   291   
+ 's'                            LIT STR   419   
+ 't'                            LIT STR   421   
+ 'ACTION(''EX '                 LIT STR   197    206    215    224    233    242    252    262   
+ 'AFHOST'                       LIT STR    47   
+ 'AOJNAME'                      LIT STR    98   
+ 'AOM.Exec.'                    LIT STR    50     51     52   
+ 'AOM.Exec.GlobalExec.TraceOpt' LIT STR    49   
+ 'AOM.WLM.'                     LIT STR   289    320    332   
+ 'AOM.WLM.Resource.'            LIT STR   337   
+ 'AOREPID'                      LIT STR    98    102   
+ 'AOSYSID'                      LIT STR    99   
+ 'AOTEXT'                       LIT STR    98    358    371   
+ 'AOTTYPE'                      LIT STR    98   
+ 'ARC0008I'                     LIT STR   110   
+ 'ARC0008I)'                    LIT STR   231   
+ 'ARC0016I'                     LIT STR   111   
+ 'ARC0016I)'                    LIT STR   240   
+ 'BATCH'                        LIT STR   127   
+ 'Check method'                 LIT STR   437   
+ 'CADS'                         LIT STR   130    131   
+ 'CADS*'                        LIT STR   104   
+ 'CADSI1'                       LIT STR   132    133   
+ 'CADSI2'                       LIT STR   134    135   
+ 'CMD'                          LIT STR   118   
+ 'CPCNAME'                      LIT STR   122   
+ 'Description'                  LIT STR   469   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   14
+ Item                           Attribute Line References
+  
+ 'DB1T'                         LIT STR   144   
+ 'DB1TMSTR'                     LIT STR   145    149   
+ 'DB2T'                         LIT STR   146   
+ 'DB2TMSTR'                     LIT STR   147    149   
+ 'DC013005'                     LIT STR   112   
+ 'DC013005)'                    LIT STR   249   
+ 'DC980011'                     LIT STR   113   
+ 'DC980011)'                    LIT STR   259   
+ 'DESCRIPTION: '                LIT STR   311   
+ 'DEVELOPMENT'                  LIT STR   162    175   
+ 'DFHSM'                        LIT STR   128    129    380    386   
+ 'DSNA'                         LIT STR   136   
+ 'DSNAMSTR'                     LIT STR   137   
+ 'DSNB'                         LIT STR   138   
+ 'DSNBMSTR'                     LIT STR   139   
+ 'DSNC'                         LIT STR   140   
+ 'DSNCMSTR'                     LIT STR   141   
+ 'DSND'                         LIT STR   142   
+ 'DSNDMSTR'                     LIT STR   143   
+ 'DSNT'                         LIT STR   148   
+ 'DSNY002I'                     LIT STR   107   
+ 'DSNY002I)'                    LIT STR   204   
+ 'DSN9022I'                     LIT STR   106   
+ 'DSN9022I)'                    LIT STR   195   
+ 'Error text'                   LIT STR   459   
+ 'Exception condition detected. LIT STR   437   
+ '                              
+ 'Exception state'              LIT STR   439   
+ 'Exception type'               LIT STR   438   
+ 'ENABLE'                       LIT STR   199    208    217    226    235    244    254    264   
+ 'ERROR'                        LIT STR   445    479   
+ 'Failed cmd'                   LIT STR   448   
+ 'FAILURE'                      LIT STR   446   
+ 'FUNCTION'                     LIT STR   479   
+ 'Halt reqst'                   LIT STR   454   
+ 'HALT'                         LIT STR   452   
+ 'Invocation Mode'              LIT STR   436   
+ 'INIT'                         LIT STR   121   
+ 'IWM001I'                      LIT STR   109   
+ 'IWM001I)'                     LIT STR   213   
+ 'IWM039I'                      LIT STR   108   
+ 'IWM039I)'                     LIT STR   222   
+ 'JOBNAME(CADS*) JOBTYPE(STC)'  LIT STR   251    261   
+ 'L'                            LIT STR   410   
+ 'LOG'                          LIT STR   198    207    216    225    234    243    253    263   
+ 'NOVALUE'                      LIT STR   463   
+ 'O'                            LIT STR    54    411   
+ 'Off'                          LIT STR    48   
+ 'OFF'                          LIT STR   374    386    398   
+ 'OFF ON'                       LIT STR   129    131    133    135    137    139    141    143    145    147    149   
+                                          151    153    155    157   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   15
+ Item                           Attribute Line References
+  
+ 'ON'                           LIT STR   125    126    127    161    162    165    166    167    168    169    170   
+                                          171    172    173    174    175    178    361    380    392   
+ 'OPER ''D WLM,RESOURCE=*,SYSTE LIT STR   292   
+ M='                            
+ 'OPER ''F WLM.WLM,RESOURCE='   LIT STR   347   
+ 'PRODUCTION'                   LIT STR   161    174   
+ 'P1'                           LIT STR   165   
+ 'P10'                          LIT STR   172   
+ 'P11'                          LIT STR   173   
+ 'P2'                           LIT STR   166   
+ 'P3'                           LIT STR   167   
+ 'P4'                           LIT STR   168   
+ 'P5'                           LIT STR   169   
+ 'P8'                           LIT STR   170   
+ 'P9'                           LIT STR   171   
+ 'Return Code'                  LIT STR   449    473   
+ 'RC'                           LIT STR   471   
+ 'RESOURCE '                    LIT STR   330   
+ 'RESOURCE:     '               LIT STR   310   
+ 'REXX error'                   LIT STR   460   
+ 'R3P1'                         LIT STR   150   
+ 'R3P1MSTR'                     LIT STR   151   
+ 'R3T1'                         LIT STR   152   
+ 'R3T1MSTR'                     LIT STR   153   
+ 'R3X1'                         LIT STR   154   
+ 'R3X1MSTR'                     LIT STR   155   
+ 'R3Y1'                         LIT STR   156   
+ 'R3Y1MSTR'                     LIT STR   157   
+ 'S'                            LIT STR   410   
+ 'Source'                       LIT STR   442   
+ 'Source line #'                LIT STR   441   
+ 'START'                        LIT STR   189   
+ 'STOP'                         LIT STR   270   
+ 'SYMDEF'                       LIT STR   122    123   
+ 'SYNTAX'                       LIT STR   457   
+ 'SYSNAME'                      LIT STR   123   
+ 'SYSTEM'                       LIT STR    49     50    289    320    332    337   
+ 'SY1'                          LIT STR   160   
+ 'SY2'                          LIT STR   164   
+ 'SY3'                          LIT STR   177   
+ 'SY4'                          LIT STR   180   
+ 'SY5'                          LIT STR   182   
+ 'Time of Error'                LIT STR   440   
+ 'TEST'                         LIT STR   178   
+ 'TOD'                          LIT STR   119   
+ 'TRAP ADD('                    LIT STR   195    204    213    222    231    240    249    259   
+ 'TRAP DEL('                    LIT STR   190    271   
+ 'Variable'                     LIT STR   465   
+ 'Version'                      LIT STR    58    429    435   
+ 'VAR'                          LIT STR    51    471   
+ 'WTO'                          LIT STR   101   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   16
+ Item                           Attribute Line References
+  
+ 'WTO(''* DC013005 *'')'        LIT STR   250   
+ 'WTO(''* DC980011 *'')'        LIT STR   260   
+ 'WTO(''ARC0008I *'')'          LIT STR   232   
+ 'WTO(''ARC0016I *'')'          LIT STR   241   
+ 'WTO(''DSNY002I *'')'          LIT STR   205   
+ 'WTO(''DSN9022I * ''''START DB LIT STR   196   
+ 2'''' *'')'                    
+ 'WTO(''IWM001I *'')'           LIT STR   214   
+ 'WTO(''IWM039I *'')'           LIT STR   223   
+ 0                              NUMBER     58    306    307    319    429   
+ 1                              NUMBER     52     53     56     84     86    129    131    133    135    137    139   
+                                          141    143    145    147    149    151    153    155    157    308    313   
+                                          392    398   
+ '1234.56.78'                   LIT STR   410   
+ '12345678'                     LIT STR   410   
+ 16                             NUMBER     59    424    480   
+ 2                              NUMBER     59   
+ 3                              NUMBER    307    309    430    430   
+ 4                              NUMBER     59    427   
+ 5                              NUMBER     56    307    427   
+ 67                             NUMBER     55     60   
+ 8                              NUMBER     44     80   
+ 'FF'X                          HEX STR   422   
+  
+ ----- Simple Variables -----
+  
+ $DESCRIPTION                   SIMPV+++  415(d) 418    448    454    459    465    469   
+ $LINE                          SIMP VAR   57(s)  58     59    428(s) 429    430   
+ $LOCATION                      SIMPV+++  415(d) 420    441   
+ $MODE                          SIMP VAR  412(s) 436    479   
+ $MODN                          SIMP VAR  412(s) 413(s) 413    435    436    437    438    439    440    441    442   
+                                          448    449    454    459    460    465    469    473   
+ $SOURCE                        SIMPV+++  415(d) 421    442   
+ $STATE                         SIMPV+++  419    439   
+ $TIME                          SIMP VAR  410(s) 440   
+ $TR                            SIMP VAR   52(s)  53(s)  54     66   
+ $TRACEOPT                      SIMPV+++  411    478    478   
+ $TYPE                          SIMPV+++  415(d) 417    438    445    446    452    457    463   
+ $VERSION                       SIMP VAR   55(s)  59(s)  59     60(s)  60     64    430(s) 435   
+ ACTIVITY                       SIMP VAR   96(s) 121    189    270   
+ AOJNAME                        SIMPV+++  104    112    113   
+ AOSYSID                        SIMPV+++  160    164    177    180    182    281(e) 287(e) 292    325(e) 335    337   
+ AOTEXT                         SIMPV+++  102    103    325(e) 330    359    372   
+ AOTTYPE                        SIMPV+++  101    118    119   
+ ARG                            SIMP VAR   85(s)  87(s)  87     90(s)  93   
+ ARG1                           SIMP VAR   93(s)  96   
+ ARG2                           SIMP VAR   93(s)  95     95(s)  96   
+ ASIDNAME                       SIMPV+++   40     76   
+ CMD                            SIMPV+++   39     75   
+ CPCNAME                        SIMP VAR  122(s) 125   
+ D                              SIMP VAR  308(s) 311   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   17
+ Item                           Attribute Line References
+  
+ DD                             SIMPV+++   39     75   
+ DESCRIPTION                    SIMPV+++  316   
+ DSN                            SIMPV+++   39     75   
+ ENV                            SIMPV+++   38     74   
+ EXEC                           SIMPV+++   38     41     48     50     51     52     53     64     74     77    197   
+                                          206    215    224    233    242    252    262   
+ FF                             SIMP VAR  422(s)
+ GLOBALEXEC                     SIMPV+++   48     53   
+ HOSTCMD                        SIMPV+++   39     47     75   
+ I                              SIMP VAR   56(s)  57     86(s)  87    306(s) 313(s) 313    314    315    316    317   
+                                          319    334(s) 335    337    427(s) 428   
+ INDEX                          SIMPV+++  314    334   
+ L                              SIMP VAR  307(s) 308    309    310   
+ MID2                           SIMP VAR  102(s) 103(s) 104   
+ MODE                           SIMPV+++   38     74   
+ MSGID                          SIMP VAR  102(s) 103(s) 104(s) 106    107    108    109    110    111    112    113   
+ NAME                           SIMPV+++  315   
+ PAD                            SIMP VAR  424(s) 435    436    437    438    439    440    441    442    448    449   
+                                          454    459    460    465    469    473   
+ PC                             SIMP VAR  425(s) 435    436    437    438    439    440    441    442    448    449   
+                                          454    459    460    465    469    473   
+ RC                             SIMP VAR   49(s)  50(s)  66(s) 289(s) 291(s) 320(s) 332(s) 337(s) 449    460    460   
+                                          473   
+ RESDESC                        SIMP VAR  311(s) 316   
+ RESNAME                        SIMP VAR  310(s) 314    315    330(s) 334   
+ RESOURCE                       SIMPV+++   41     44     77     80    314    315    316    317    319    334    335   
+ RESOURCENAME                   SIMP VAR  345(s) 347   
+ RESOURCESTATE                  SIMP VAR  345(s) 347   
+ RESTATE                        SIMP VAR  312(s) 317    330(s) 335   
+ RESYS                          SIMP VAR  312(s) 317   
+ S                              SIMP VAR  309(s) 312   
+ SIGL                           SIMP VAR  420    421   
+ SSID                           SIMP VAR  359(s) 361    372(s) 374   
+ STATE                          SIMPV+++  317    335   
+ SYSNAME                        SIMP VAR  123(s) 126   
+ TOKEN                          SIMPV+++   40     76   
+ TRACEOPT                       SIMPV+++   48     53   
+ TRAPID                         SIMPV+++   44     80    190    195    204    213    222    231    240    249    259   
+                                          271   
+ WLM                            SIMPV+++  314    315    316    317    319    334    335   
+  
+ ----- Stems and Compound Variables -----
+  
+ $CONDITION.                    STEM      416(s)
+   $CONDITION.$DESCRIPTION      COMP VAR  418(s) 448    454    459    465    469   
+   $CONDITION.$LOCATION         COMP VAR  420(s) 441   
+   $CONDITION.$SOURCE           COMP VAR  421(s) 442   
+   $CONDITION.$STATE            COMP VAR  419(s) 439   
+   $CONDITION.$TYPE             COMP VAR  417(s) 438    445    446    452    457    463   
+ $CURRENT.                      STEM     
+   $CURRENT.$TRACEOPT           COMP VAR  411(s) 478(s) 478   
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   18
+ Item                           Attribute Line References
+  
+ AOM.                           STEM     
+   AOM.EXEC.GLOBALEXEC.TRACEOPT COMP VAR   48(s)  53   
+   AOM.WLM.RESOURCE.I.AOSYSID.S COMP VAR  335(s)
+     TATE                       
+   AOM.WLM.RESOURCE.I.DESCRIPTI COMP VAR  316(s)
+     ON                         
+   AOM.WLM.RESOURCE.I.NAME      COMP VAR  315(s)
+   AOM.WLM.RESOURCE.I.RESYS.STA COMP VAR  317(s)
+     TE                         
+   AOM.WLM.RESOURCE.RESNAME.IND COMP VAR  314(s) 334   
+     EX                         
+   AOM.WLM.RESOURCE.0           COMP VAR  319(s)
+ LINE.                          STEM     
+   LINE.D                       COMP VAR  311   
+   LINE.L                       COMP VAR  310   
+   LINE.S                       COMP VAR  312   
+   LINE.0                       COMP VAR  307   
+ SRC.                           STEM     
+   SRC.ASIDNAME                 COMP VAR   40(s)  76(s)
+   SRC.CMD                      COMP VAR   39(s)  75(s)
+   SRC.DD                       COMP VAR   39(s)  75(s)
+   SRC.DSN                      COMP VAR   39(s)  75(s)
+   SRC.ENV                      COMP VAR   38(s)  74(s)
+   SRC.EXEC                     COMP VAR   38(s)  41     50     51     52     64     74(s)  77    197    206    215   
+                                          224    233    242    252    262   
+   SRC.HOSTCMD                  COMP VAR   39(s)  47     75(s)
+   SRC.MODE                     COMP VAR   38(s)  74(s)
+   SRC.RESOURCE                 COMP VAR   41(s)  44     77(s)  80   
+   SRC.TOKEN                    COMP VAR   40(s)  76(s)
+   SRC.TRAPID                   COMP VAR   44(s)  80(s) 190    195    204    213    222    231    240    249    259   
+                                          271   
+  
+ ----- Commands -----
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   190            "TRAP DEL("Src.TrapId"*)"                                               00029223        114
+   1   2   2   195            "TRAP ADD("Src.TrapId"DSN9022I)",                                       00029723        119
+   1   2   2   196             "WTO('DSN9022I * ''START DB2'' *')",                                   00029823        120
+   1   2   2   197             "ACTION('EX "Src.Exec"')",                                             00029923        121
+   1   2   2   198             "LOG",                                                                 00030023        122
+   1   2   2   199             "ENABLE"                                                               00030123        123
+   1   2   2   204            "TRAP ADD("Src.TrapId"DSNY002I)",                                       00031416        128
+   1   2   2   205             "WTO('DSNY002I *')",                                                   00031500        129
+   1   2   2   206             "ACTION('EX "Src.Exec"')",                                             00031600        130
+   1   2   2   207             "LOG",                                                                 00031700        131
+   1   2   2   208             "ENABLE"                                                               00031800        132
+   1   2   2   213            "TRAP ADD("Src.TrapId"IWM001I)",                                        00032316        137
+   1   2   2   214             "WTO('IWM001I *')",                                                    00032407        138
+   1   2   2   215             "ACTION('EX "Src.Exec"')",                                             00032506        139
+   1   2   2   216             "LOG",                                                                 00032606        140
+   1   2   2   217             "ENABLE"                                                               00032706        141
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   19
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   2   2   222            "TRAP ADD("Src.TrapId"IWM039I)",                                        00033216        146
+   1   2   2   223             "WTO('IWM039I *')",                                                    00033307        147
+   1   2   2   224             "ACTION('EX "Src.Exec"')",                                             00033407        148
+   1   2   2   225             "LOG",                                                                 00033507        149
+   1   2   2   226             "ENABLE"                                                               00033607        150
+   1   2   2   231            "TRAP ADD("Src.TrapId"ARC0008I)",                                       00034421        155
+   1   2   2   232             "WTO('ARC0008I *')",                                                   00034521        156
+   1   2   2   233             "ACTION('EX "Src.Exec"')",                                             00034620        157
+   1   2   2   234             "LOG",                                                                 00034720        158
+   1   2   2   235             "ENABLE"                                                               00034820        159
+   1   2   2   240            "TRAP ADD("Src.TrapId"ARC0016I)",                                       00035521        164
+   1   2   2   241             "WTO('ARC0016I *')",                                                   00035621        165
+   1   2   2   242             "ACTION('EX "Src.Exec"')",                                             00035720        166
+   1   2   2   243             "LOG",                                                                 00035820        167
+   1   2   2   244             "ENABLE"                                                               00035920        168
+   1   2   2   249            "TRAP ADD("Src.TrapId"DC013005)",                                       00037322        173
+   1   2   2   250             "WTO('* DC013005 *')",                                                 00037422        174
+   1   2   2   251             "JOBNAME(CADS*) JOBTYPE(STC)",                                         00037523        175
+   1   2   2   252             "ACTION('EX "Src.Exec"')",                                             00037622        176
+   1   2   2   253             "LOG",                                                                 00037722        177
+   1   2   2   254             "ENABLE"                                                               00037822        178
+   1   2   2   259            "TRAP ADD("Src.TrapId"DC980011)",                                       00038322        183
+   1   2   2   260             "WTO('* DC980011 *')",                                                 00038422        184
+   1   2   2   261             "JOBNAME(CADS*) JOBTYPE(STC)",                                         00038523        185
+   1   2   2   262             "ACTION('EX "Src.Exec"')",                                             00038622        186
+   1   2   2   263             "LOG",                                                                 00038722        187
+   1   2   2   264             "ENABLE"                                                               00038822        188
+   1   2   2   271            "TRAP DEL("Src.TrapId"*)"                                               00039522        195
+               292      "OPER 'D WLM,RESOURCE=*,SYSTEM="AOSYSID"' RESP"                               00041622        216
+               347      "OPER 'F WLM.WLM,RESOURCE="ResourceName","ResourceState"'"                    00047122        271
+  
+ ----- Optimizing Stoppers -----
+  
+   1   1        49      RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")                        00043008    6     7
+                             !
+   1   1        50      RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")                        00050008    6     8
+                             !
+                98   Call GLBVGET 'AOTTYPE', 'AOTEXT', 'AOREPID', 'AOJNAME'                           00009522         22
+                          !
+                99   Call SYSVGET 'AOSYSID'                                                           00009611         23
+                          !
+   1   1       102      If GLBVGET('AOREPID') Then Parse Var AOTEXT . msgid mid2 .                    00009922         26
+                           !
+   1   1       104      If match(AOJNAME,'CADS*') Then msgid = mid2                                   00010223         28
+                           !
+   1   1   1   106         When msgid = 'DSN9022I' Then Call DB2StartCompleted                        00012011         30
+                                                             !
+   1   1   1   107         When msgid = 'DSNY002I' Then Call DB2Stopping                              00013011         31
+                                                             !
+   1   1   1   108         When msgid = 'IWM039I'  Then Call ChangedWLMResourceState                  00014011         32
+                                                             !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   20
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+   1   1   1   109         When msgid = 'IWM001I'  Then Call ActivateWLMPolicy                        00015011         33
+                                                             !
+   1   1   1   110         When msgid = 'ARC0008I' Then Call DFSMShsmStarted                          00016020         34
+                                                             !
+   1   1   1   111         When msgid = 'ARC0016I' Then Call DFSMShsmStopping                         00017020         35
+                                                             !
+   1   1   1   112         When msgid = 'DC013005' Then Call CADSStarting AOJNAME                     00018023         36
+                                                             !
+   1   1   1   113         When msgid = 'DC980011' Then Call CADSStopping AOJNAME                     00019023         37
+                                                             !
+   1   2   2   122            CPCNAME = MVSVAR('SYMDEF','CPCNAME')                                    00022111         46
+                                        !
+   1   2   2   123            SYSNAME = MVSVAR('SYMDEF','SYSNAME')                                    00022311         47
+                                        !
+   1   2   2   125            Call SetWLMResourceState CPCNAME 'ON'                                   00022511         49
+                                   !
+   1   2   2   126            Call SetWLMResourceState SYSNAME 'ON'                                   00022611         50
+                                   !
+   1   2   2   127            Call SetWLMResourceState 'BATCH' 'ON'                                   00022711         51
+                                   !
+   1   2   2   128            Call SetWLMResourceState 'DFHSM',                                       00023020         52
+                                   !
+   1   2   2   129               word('OFF ON', active('DFHSM')+1)                                    00023120         53
+                                                !
+   1   2   2   130            Call SetWLMResourceState 'CADS',                                        00023222         54
+                                   !
+   1   2   2   131               word('OFF ON', active('CADS')+1)                                     00023322         55
+                                                !
+   1   2   2   132            Call SetWLMResourceState 'CADSI1',                                      00023423         56
+                                   !
+   1   2   2   133               word('OFF ON', active('CADSI1')+1)                                   00023523         57
+                                                !
+   1   2   2   134            Call SetWLMResourceState 'CADSI2',                                      00023623         58
+                                   !
+   1   2   2   135               word('OFF ON', active('CADSI2')+1)                                   00023723         59
+                                                !
+   1   2   2   136            Call SetWLMResourceState 'DSNA',                                        00023823         60
+                                   !
+   1   2   2   137               word('OFF ON', active('DSNAMSTR')+1)                                 00023923         61
+                                                !
+   1   2   2   138            Call SetWLMResourceState 'DSNB',                                        00024023         62
+                                   !
+   1   2   2   139               word('OFF ON', active('DSNBMSTR')+1)                                 00024123         63
+                                                !
+   1   2   2   140            Call SetWLMResourceState 'DSNC',                                        00024223         64
+                                   !
+   1   2   2   141               word('OFF ON', active('DSNCMSTR')+1)                                 00024323         65
+                                                !
+   1   2   2   142            Call SetWLMResourceState 'DSND',                                        00024423         66
+                                   !
+   1   2   2   143               word('OFF ON', active('DSNDMSTR')+1)                                 00024523         67
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   21
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                                !
+   1   2   2   144            Call SetWLMResourceState 'DB1T',                                        00024623         68
+                                   !
+   1   2   2   145               word('OFF ON', active('DB1TMSTR')+1)                                 00024723         69
+                                                !
+   1   2   2   146            Call SetWLMResourceState 'DB2T',                                        00024823         70
+                                   !
+   1   2   2   147               word('OFF ON', active('DB2TMSTR')+1)                                 00024923         71
+                                                !
+   1   2   2   148            Call SetWLMResourceState 'DSNT',                                        00025023         72
+                                   !
+   1   2   2   149               word('OFF ON', max(active('DB1TMSTR'),active('DB2TMSTR'))+1)         00025123         73
+                                                    !
+                                                                       !
+   1   2   2   150            Call SetWLMResourceState 'R3P1',                                        00025223         74
+                                   !
+   1   2   2   151               word('OFF ON', active('R3P1MSTR')+1)                                 00025323         75
+                                                !
+   1   2   2   152            Call SetWLMResourceState 'R3T1',                                        00025423         76
+                                   !
+   1   2   2   153               word('OFF ON', active('R3T1MSTR')+1)                                 00025523         77
+                                                !
+   1   2   2   154            Call SetWLMResourceState 'R3X1',                                        00025623         78
+                                   !
+   1   2   2   155               word('OFF ON', active('R3X1MSTR')+1)                                 00025723         79
+                                                !
+   1   2   2   156            Call SetWLMResourceState 'R3Y1',                                        00025823         80
+                                   !
+   1   2   2   157               word('OFF ON', active('R3Y1MSTR')+1)                                 00025923         81
+                                                !
+   1   3   4   161                  Call SetWLMResourceState 'PRODUCTION' 'ON'                        00026323         85
+                                         !
+   1   3   4   162                  Call SetWLMResourceState 'DEVELOPMENT' 'ON'                       00026423         86
+                                         !
+   1   3   4   165                  Call SetWLMResourceState 'P1' 'ON'                                00026723         89
+                                         !
+   1   3   4   166                  Call SetWLMResourceState 'P2' 'ON'                                00026823         90
+                                         !
+   1   3   4   167                  Call SetWLMResourceState 'P3' 'ON'                                00026923         91
+                                         !
+   1   3   4   168                  Call SetWLMResourceState 'P4' 'ON'                                00027023         92
+                                         !
+   1   3   4   169                  Call SetWLMResourceState 'P5' 'ON'                                00027123         93
+                                         !
+   1   3   4   170                  Call SetWLMResourceState 'P8' 'ON'                                00027223         94
+                                         !
+   1   3   4   171                  Call SetWLMResourceState 'P9' 'ON'                                00027323         95
+                                         !
+   1   3   4   172                  Call SetWLMResourceState 'P10' 'ON'                               00027423         96
+                                         !
+   1   3   4   173                  Call SetWLMResourceState 'P11' 'ON'                               00027523         97
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   22
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+                                         !
+   1   3   4   174                  Call SetWLMResourceState 'PRODUCTION' 'ON'                        00027623         98
+                                         !
+   1   3   4   175                  Call SetWLMResourceState 'DEVELOPMENT' 'ON'                       00027723         99
+                                         !
+   1   3   4   178                  Call SetWLMResourceState 'TEST' 'ON'                              00028023        102
+                                         !
+   1   2   2   190            "TRAP DEL("Src.TrapId"*)"                                               00029223        114
+                              !
+   1   2   2   195            "TRAP ADD("Src.TrapId"DSN9022I)",                                       00029723        119
+                              !
+   1   2   2   204            "TRAP ADD("Src.TrapId"DSNY002I)",                                       00031416        128
+                              !
+   1   2   2   213            "TRAP ADD("Src.TrapId"IWM001I)",                                        00032316        137
+                              !
+   1   2   2   222            "TRAP ADD("Src.TrapId"IWM039I)",                                        00033216        146
+                              !
+   1   2   2   231            "TRAP ADD("Src.TrapId"ARC0008I)",                                       00034421        155
+                              !
+   1   2   2   240            "TRAP ADD("Src.TrapId"ARC0016I)",                                       00035521        164
+                              !
+   1   2   2   249            "TRAP ADD("Src.TrapId"DC013005)",                                       00037322        173
+                              !
+   1   2   2   259            "TRAP ADD("Src.TrapId"DC980011)",                                       00038322        183
+                              !
+   1   2   2   266            Call GetWLMResources                                                    00039022        190
+                                   !
+   1   2   2   271            "TRAP DEL("Src.TrapId"*)"                                               00039522        195
+                              !
+               281   ActivateWLMPolicy: Procedure Expose AOSYSID                                      00040522        205
+                     !
+               283      Call GetWLMResources                                                          00040722        207
+                             !
+               287   GetWLMResources: Procedure Expose AOSYSID                                        00041122        211
+                     !
+               289      RC = SHARVDEL("SYSTEM","AOM.WLM.")                                            00041322        213
+                             !
+               291      RC = REDIRECT("line.", "*")                                                   00041522        215
+                             !
+               292      "OPER 'D WLM,RESOURCE=*,SYSTEM="AOSYSID"' RESP"                               00041622        216
+                        !
+               320      RC = SHARVPUT("SYSTEM","AOM.WLM.")                                            00044422        244
+                             !
+               325   ChangedWLMResourceState: Procedure Expose AOSYSID AOTEXT                         00044922        249
+                     !
+               332      RC = SHARVGET("SYSTEM","AOM.WLM.")                                            00045622        256
+                             !
+               337      RC = SHARVPUT("SYSTEM", "AOM.WLM.Resource."i"."AOSYSID".State")               00046122        261
+                             !
+               342   SetWLMResourceState: Procedure                                                   00046622        266
+                     !
+1===> Cross Reference Listing                     AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   23
+  If  Do Sel  Line C ----+----1----+----2----+----3----+----4----+----5----+----6----+----7----+----8 Sequence Incl  Recd
+  
+               347      "OPER 'F WLM.WLM,RESOURCE="ResourceName","ResourceState"'"                    00047122        271
+                        !
+               352   DB2StartCompleted: Procedure                                                     00047622        276
+                     !
+               358      Call GLBVGET 'AOTEXT'                                                         00048222        282
+                             !
+               361      Call SetWLMResourceState SSID 'ON'                                            00048522        285
+                             !
+               365   DB2Stopping: Procedure                                                           00048922        289
+                     !
+               371      Call GLBVGET 'AOTEXT'                                                         00049522        295
+                             !
+               374      Call SetWLMResourceState SSID 'OFF'                                           00049822        298
+                             !
+               378   DFSMShsmStarted: Procedure                                                       00050222        302
+                     !
+               380      Call SetWLMResourceState 'DFHSM' 'ON'                                         00051820        304
+                             !
+               384   DFSMShsmStopping: Procedure                                                      00052220        308
+                     !
+               386      Call SetWLMResourceState 'DFHSM' 'OFF'                                        00052420        310
+                             !
+               390   CADSStarting: Procedure                                                          00052822        314
+                     !
+               392      Call SetWLMResourceState arg(1) 'ON'                                          00053023        316
+                             !
+               396   CADSStopping: Procedure                                                          00053422        320
+                     !
+               398      Call SetWLMResourceState arg(1) 'OFF'                                         00053623        322
+                             !
+               408   HandleException:                                                                 00060007   12     6
+                     !
+1===> Compilation Statistics                      AOM.LIB.EXEC(AUTOWLM)
+ IBM Compiler for REXX on zSeries 4.0  LVL PK04822    Time: 10:59:39       Date: 2008-03-11                    Page:   24
+                                                                                                                         
+  
+ REXX Lines  483
+  
+ Size of compiled program in bytes  41680
+  
+ Total messages   Informational   Warning   Error   Severe   Terminating
+              0               0         0       0        0             0
+  
+ Included files
+       1  AOM.LIB.EXEC(AO$EXC)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+       2  AOM.LIB.EXEC(AO$EXCE)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       3  AOM.LIB.EXEC(AO$EXCH)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       4  AOM.LIB.EXEC(AO$EXCN)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       5  AOM.LIB.EXEC(AO$EXCS)                              RECFM=FB,LRECL=80,BLKSIZE=27920
+       6  AOM.LIB.EXEC(AO$TRACE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       7  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       8  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+       9  AOM.LIB.EXEC(AO$ARG)                               RECFM=FB,LRECL=80,BLKSIZE=27920
+      10  AOM.LIB.EXEC(AO$PARSE)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      11  AOM.LIB.EXEC(AO$TRPID)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+      12  AOM.LIB.EXEC(AO$ERROR)                             RECFM=FB,LRECL=80,BLKSIZE=27920
+  
+ Finishing time of compilation:  10:59:41

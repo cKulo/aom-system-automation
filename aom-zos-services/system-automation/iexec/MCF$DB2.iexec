@@ -1,0 +1,378 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*
+
+   Build Traps for group DB2
+
+*/
+
+GrpName   = "DB2"
+GrpStart  = "00:00:00"
+GrpStop   = "24:00:00"
+GrpSystem = "*"
+
+/*-INCLUDE AO$MCFB */
+/*         AO$MCFB  - MCF member header                              */
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+RC = SHARVGET("SYSTEM","MCF.Groups")
+If symbol("MCF.Groups") = "VAR" Then Do
+   End
+Else Do
+   "WTO 'MCF is not initialized, execution of message list",
+        Src.Exec "canceled.'"
+   End
+
+MbrName = Src.Exec
+
+RC = SHARVGET("SYSTEM","MCF.Group."GrpName".")
+RC = SHARVGET("SYSTEM","MCF.Member."MbrName".")
+If symbol("MCF.Member."MbrName".Group") = "VAR" Then Do
+   grp = MCF.Member.MbrName.Group
+   If symbol("MCF.Group."grp".Member") = "VAR" Then Do
+      If MCF.Group.grp.Member = MbrName Then Do
+         End
+      Else Do
+         "WTO 'Group Name" grp "already assigned to Member",
+               MCF.Group.grp.Member"'"
+         Return
+         End
+      End
+   End
+
+If symbol("MCF.Group."GrpName".Status") = "VAR" Then Do
+   If MCF.Group.GrpName.Status > 1 Then Do
+      "TRAP DELETE("Src.Exec"*)"
+      MCF.Group.GrpName.Status = 1
+      RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".Status")
+      End
+   End
+Else Do
+   MCF.Member.MbrName.Group = GrpName
+   MCF.Group.GrpName.Member = MbrName
+   MCF.Group.GrpName.Start  = GrpStart
+   MCF.Group.GrpName.Stop   = GrpStop
+   MCF.Group.GrpName.System = GrpSystem
+   MCF.Group.GrpName.Status = 0
+   MCF.Groups = MCF.Groups GrpName
+   RC = SHARVPUT("SYSTEM","MCF.Member."MbrName".")
+   RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".")
+   RC = SHARVPUT("SYSTEM","MCF.Groups")
+   Return
+   End
+
+id = 0
+Call SYSVGET 'AOSYSID'
+/* End of  AO$MCFB                                                   */
+
+Globals = "JOBTYPE(STC)"
+
+/*
+   DSNI031I -DSNB DSNILKES - LOCK ESCALATION HAS
+   OCCURRED FOR
+     RESOURCE NAME = RASPEN.CPNINFO
+     LOCK STATE =  S
+     PLAN NAME : PACKAGE NAME = NNPLPROD : N1U81
+     STATEMENT NUMBER = 001438
+     CORRELATION-ID = N1LU501
+     CONNECTION-ID = BATCH
+     LUW-ID = ATAUA001.DSNB.B4D6EF2126BB
+     THREAD-INFO = CA7      :  *                 :  *               :  *
+*/
+"TRAP ADD("TrapId()")",
+"WTO('DSNI031I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+
+/* DSNL027I -DSNA SERVER DISTRIBUTED AGENT WITH
+              LUWID=GA01C810.L208.020115100738=59978
+              THREAD-INFO=Z03151B:V0091101:Z03151B:abt.exe
+              RECEIVED ABEND=04E
+              FOR REASON=00D3003B */
+"TRAP ADD("TrapId()")",
+"WTO('DSNL027I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNL028I -DSNA GA01C810.L208.020115100738=59978
+              ACCESSING DATA FOR
+                LOCATION 10.1.200.16
+                IPADDR 10.1.200.16 */
+"TRAP ADD("TrapId()")",
+"WTO('DSNL028I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNL030I -DSNA DSNLTSEC DDF PROCESSING FAILURE FOR
+            LUWID=GA01C0F9.G478.B7056F429E3B
+            AUTHID=b55583a, REASON=00F30085 */
+"TRAP ADD("TrapId()")",
+"WTO('DSNL030I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNL511I -DSNB DSNLIENO TCP/IP CONVERSATION FAILED
+              TO LOCATION 10.1.195.154
+              IPADDR=10.1.195.154 PORT=1187
+              SOCKET=READ RETURN CODE=1121 REASON CODE=00000000 */
+"TRAP ADD("TrapId()")",
+"WTO('DSNL511I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNJ001I -DSNB DSNJW307 CURRENT COPY 1 ACTIVE LOG
+   DATA SET IS DSNAME=DB2P.LOGCOPY1.DS02,
+   STARTRBA=0214E110C000,ENDRBA=0214F2A4BFFF */
+"TRAP ADD("TrapId()")",
+"WTO('DSNJ001I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNJ002I -DSNA FULL ACTIVE LOG DATA SET
+            DSNAME=DB2.LOGCOPY1.DS01, STARTRBA=00CBA6B12000,
+            ENDRBA=00CBAF2C5FFF */
+"TRAP ADD("TrapId()")",
+"WTO('DSNJ002I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNJ003I -DSNA DSNJOFF3 FULL ARCHIVE LOG VOLUME
+   DSNAME=DB2.ARCHLOG1.A0006309, STARTRBA=00CBA6B12000,
+   ENDRBA=00CBAF2C5FFF, STARTTIME=B7046B6E9BF8, ENDTIME=B7056F442E8A,
+   UNIT=SYSDA, COPY1VOL=DB2LA2, VOLSPAN=00, CATLG=YES */
+"TRAP ADD("TrapId()")",
+"WTO('DSNJ003I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNR035I -R3Y1 DSNRPBCW WARNING - UNCOMMITTED UR 033
+   AFTER 1 CHECKPOINTS -
+             CORRELATION NAME = 010008100031
+             CONNECTION ID  = RRSAF
+             LUWID = ATAUA001.R3Y1.B7059A23954D = 16020
+             PLAN NAME = FOMEP46D
+             AUTHID = R3Y1ICLI
+             END USER ID = 18931C00000000BB
+             TRANSACTION NAME = s0042592
+             WORKSTATION NAME = 1 00000 0000002196 */
+"TRAP ADD("TrapId()")",
+"WTO('DSNR035I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNT375I -DSNB PLAN=N1CIPROD WITH
+           CORRELATION-ID=GT01N112
+           CONNECTION-ID=CICSP3
+           LUW-ID=ATAUA001.DSNB.B70A551F02A9=103990
+           THREAD-INFO=Z02061G:*:*:*
+           IS DEADLOCKED WITH PLAN=N1CIPROD WITH
+           CORRELATION-ID=GT00N112
+           CONNECTION-ID=CICSP3
+           LUW-ID=ATAUA001.DSNB.B70A551F6C3F=103991
+           THREAD-INFO=Z00171V:*:*:*
+           ON MEMBER DSNB */
+"TRAP ADD("TrapId()")",
+"WTO('DSNT375I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNT376I -DSNB PLAN=K0CIPROD WITH
+           CORRELATION-ID=GT00K024
+           CONNECTION-ID=CICSP2
+           LUW-ID=ATAUA001.DSNB.B708FDCF7C01=39632
+           THREAD-INFO=Z09551B:*:*:*
+           IS TIMED OUT. ONE HOLDER OF THE RESOURCE IS PLAN=K0CIPROD
+   WITH
+           CORRELATION-ID=GT00L406
+           CONNECTION-ID=CICSP2
+           LUW-ID=ATAUA001.DSNB.B708B9968F56=23138
+           THREAD-INFO=PCICS2:*:*:*
+           ON MEMBER DSNB */
+"TRAP ADD("TrapId()")",
+"WTO('DSNT376I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSNT501I -DSNB DSNILMCL RESOURCE UNAVAILABLE
+              CORRELATION-ID=GT00K024
+              CONNECTION-ID=CICSP2
+              LUW-ID=*
+              REASON 00C9008E
+              TYPE 00000302
+              NAME FISLEGA .DAILYOPS.X'000052' */
+
+"TRAP ADD("TrapId()")",
+"WTO('DSNT501I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* DSN3201I -DSNA ABNORMAL EOT IN PROGRESS FOR
+   USER=B43653A CONNECTION-ID=BATCH CORRELATION-ID=N1I44268
+   JOBNAME=N1I44268 TCB=009BC928 */
+
+"TRAP ADD("TrapId()")",
+"WTO('DSN3201I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+
+
+/* ASN1044I The Apply program will become inactive for 2 minutes and
+   59 second */
+
+"TRAP ADD("TrapId()")",
+"WTO('ASN1044I *')",
+   Globals,
+  "SUP NOHCOPY ENA NORETAIN NOLOG"
+
+/*-INCLUDE AO$MCFE */
+/*         AO$MCFE  - MCF member trailer                             */
+grp = value("MCF.Member."Src.Exec".Group")
+MCF.Group.grp.Status = 4
+RC = SHARVPUT("SYSTEM","MCF.Group."grp".Status")
+Return
+
+/* Returns an unique TRAP Identifier */
+TrapId:
+Return Src.Exec''right(value('id',id+1),8,'0')
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+
+/* End of  AO$MCFE                                                   */

@@ -1,0 +1,408 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.32  2008.03.11   09:10:41.820542 */
+/*
+
+   RXASCB:
+
+   Retrieves information about ASCBs in the system.
+   Specify discrete or generic AsidName (DSNMSTR, DSN*),
+   or ? for current ASID.
+
+   Input:
+     arg1: AsidName or Jobname.Identifier
+     arg2: AsidType (optional)
+     arg3: StckOption (optional)
+
+   Output:
+     For each ASCB which matching criteria the Fields
+         Name, Stepname, Procstep, Type, ASID, Addr(ASCB),
+         InitName, InitStep, InitPstp,
+         Comp, Jobname, JobId, Userid
+     are returned.
+
+     WARNING:   For AsidType ATx, BPX, and JOB the fields Stepname
+                and Procstep cannot be provided (LSQA) and are left
+                blank.
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+Parse Source . Mode . . . . HostEnv .
+Select
+   When Mode = 'COMMAND' & HostEnv /= 'AFHOST' Then
+      Parse Upper Arg AsidName AsidType StackOption
+   When Mode = 'COMMAND' ! Mode = 'SUBROUTINE' Then Do
+      AsidName = translate(arg(1))
+      AsidType = translate(arg(2))
+      StackOption = translate(arg(3))
+      End
+   Otherwise
+   Parse Upper Arg AsidName, AsidType, StackOption
+   End
+
+Parse Var AsidName JobName '.' Identifier
+If pos('.',AsidName) = 0 Then If Identifier = '' Then Identifier = '*'
+AsidName = JobName
+
+
+Select
+   When AsidType = '*' Then Nop
+   When AsidType = 'STC' Then Nop
+   When AsidType = 'TSU' Then Nop
+   When AsidType = 'JOB' Then Nop
+   When AsidType = 'BPX' Then Nop
+   Otherwise
+   AsidType = '*'
+   End
+
+Select
+   When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'
+   When StackOption = 'FIFO' Then Nop
+   When StackOption = 'LIFO' Then Nop
+   When StackOption = 'NONE' Then Nop
+   When StackOption = 'FUNCTION' Then Nop
+   Otherwise
+   StackOption = 'NONE'
+   End
+
+NL = '15'x
+FuncResp = NL
+
+Numeric digits 10                         /* allow for fullword addr */
+CVT      = c2d(storage(10,4))
+
+If StackOption = 'NONE' Then ,
+   Say 'Name     Stepname Procstep Type ASID Addr(ASCB)',
+       'InitName InitStep InitPstp Comp Jobname  JobId    Userid'
+
+AsidName = left(AsidName,8)
+Identifier = left(Identifier,8)
+
+If AsidName = '?' Then Do
+   lAsidName = 0
+   lAsidType = 0
+   lIdentifier = 0
+   TCBWORDS = c2d(storage(d2x(CVT),4))          /* ADDR TCB WORDS     */
+   ASCB     = c2d(storage(d2x(TCBWORDS+12),4))  /* CURRENT ASCB     */
+   Call BuildLine ASCB
+   End
+Else Do
+   If pos('*',AsidName) > 0 Then Do
+      parse var AsidName AsidName '*' .
+      lAsidName = length(AsidName)
+      End
+   Else lAsidName = 8
+
+   If pos('*',Identifier) > 0 Then Do
+      parse var Identifier Identifier '*' .
+      lIdentifier = length(Identifier)
+      End
+   Else lIdentifier = 8
+
+   If AsidType = '*' Then lAsidType = 0
+                     Else lAsidType = length(AsidType)
+
+   ASVT     = c2d(storage(d2x(CVT+556),4))     /* ADDR ASVT          */
+   ASVTMAXU = c2d(storage(d2x(ASVT+516),4))    /* ADDR ASCBCNT       */
+   Do i = 1 to ASVTMAXU
+      ASVTENTY = storage(d2x(ASVT+524+i*4),4)  /* ADDR ASCB FROM ASVT*/
+      If bitand(ASVTENTY,'80'x) = '80'x Then Iterate /* not in use   */
+      ASCB = c2d(ASVTENTY)                     /* ADDR ASCB FROM ASVT*/
+      If storage(d2x(ASCB),4) /= 'ASCB'        /* IS IT ALLOCATED?   */
+         Then Iterate                          /* NO, Leave FOR NEXT */
+      Call BuildLine ASCB
+      End
+   End
+
+If Mode = "FUNCTION" Then Return FuncResp
+Return 0
+
+BuildLine:
+   Parse arg ASCB
+   CSCB  = c2d(storage(d2x(ASCB+x2d(38)),4))   /* LOAD CSCB Address  */
+   If CSCB /= 0 Then Do
+      CHKEY = storage(d2x(CSCB+8),8)           /* GET PROC NAME      */
+      CHCLS = storage(d2x(CSCB+16),8)          /* GET STEP NAME      */
+      CHPROCSN = storage(d2x(CSCB+32),8)       /* GET STEP NAME      */
+      CHPROCSN = translate(CHPROCSN,' ','00'x)
+      CHSTEP = storage(d2x(CSCB+64),8)         /* GET STEP NAME      */
+      End
+   Else Do
+      CHKEY = left('',8)
+      CHCLS = left('',8)
+      CHPROCSN = left('',8)
+      CHSTEP = left('',8)
+      End
+
+   JOBNAME  = left('?',8)
+   STEPNAME = left('?',8)
+   PROCSTEP = left('?',8)
+   INITNAME = left('?',8)
+   INITSTEP = left('?',8)
+   INITPSTP = left('?',8)
+
+   ASCBJBNI = c2d(storage(d2x(ASCB+172),4))
+   ASCBJBNS = c2d(storage(d2x(ASCB+176),4))
+
+/* ASCBFLG3 = c2x(storage(d2x(ASCB+53),1))*/
+
+   Select
+      When ASCBJBNI /= 0 Then Do               /* JOB                */
+         JOBNAME = storage(d2x(ASCBJBNI),8)
+         STEPNAME = left('',8)
+         PROCSTEP = left('',8)
+         INITNAME = CHCLS
+         INITSTEP = CHKEY
+         INITPSTP = CHPROCSN
+         Select
+            When INITNAME = 'ASCHINT' then TYPE = 'ATX'
+            When INITNAME = 'BPXAS'   then TYPE = 'BPX'
+            When INITNAME = 'INIT'    then TYPE = 'JOB'
+            Otherwise
+            TYPE = left('?',3)
+            End
+         End
+
+      When ASCBJBNS /= 0 Then Do               /* START, MOUNT, LOGON */
+         JOBNAME = storage(d2x(ASCBJBNS),8)
+         TSB = c2d(storage(d2x(ASCB+60),4))    /* LOAD TSB Address */
+         If TSB /= 0 Then Do
+            TYPE = 'TSU'
+            STEPNAME = CHCLS
+            End
+         Else Do
+            TYPE = 'STC'
+            STEPNAME = CHKEY
+            End
+         PROCSTEP = CHPROCSN
+         INITNAME = left('',8)
+         INITSTEP = left('',8)
+         INITPSTP = left('',8)
+         End
+
+      When ASCBJBNI = 0,
+         & ASCBJBNS = 0 Then Do               /* *LOGON*            */
+         TYPE = 'TSU'
+         JOBNAME  = left('*LOGON*',8)
+         STEPNAME = left('',8)
+         PROCSTEP = left('',8)
+         INITNAME = left('',8)
+         INITSTEP = left('',8)
+         INITPSTP = left('',8)
+         End
+      Otherwise
+      End
+
+   If lAsidName > 0 Then Do
+      If AsidName /= substr(JOBNAME,1,lAsidName) Then Return
+      End
+
+   If lIdentifier > 0 Then Do
+      If Identifier /= substr(STEPNAME,1,lIdentifier) Then Return
+      End
+
+   If lAsidType > 0 Then If pos(TYPE,AsidType) = 0 Then Return
+
+   ASID  = storage(d2x(ASCB+x2d(24)),2)        /* LOAD ASID IN HEX   */
+   ASID  = c2x(ASID)                           /* CONVERT TO CHAR.   */
+   ASXB  = c2d(storage(d2x(ASCB+108),4))       /* LOAD ASXB Address  */
+   ACEE  = c2d(storage(d2x(ASXB+200),4))       /* LOAD ACEE ADDR */
+
+   ASSB = c2d(storage(d2x(ASCB+336),4))
+   JSABCOMP = ''
+   JSABJBNM = ''
+   JSABJBID = ''
+   JSABUSID = ''
+   JSAB = c2d(storage(d2x(ASSB+168),4))
+   If JSAB /= 0 Then Do
+      JSABFLG1  = c2d(storage(d2x(JSAB+13),1))
+      Do While JSABFLG1 > 127
+         JSABID   = storage(d2x(JSAB),4)
+         If JSABID = 'JSAB' Then Do
+            JSAB  = c2d(storage(d2x(JSAB+4),4))
+            If JSAB = 0 Then Leave
+            JSABFLG1  = c2d(storage(d2x(JSAB+13),1))
+            End
+         End
+      If JSAB /= 0 Then Do
+         JSABCOMP  = storage(d2x(jsab+16),4)
+         JSABJBNM  = storage(d2x(jsab+28),8)
+         JSABJBID  = storage(d2x(jsab+20),8)
+         JSABUSID  = storage(d2x(jsab+44),8)
+         End
+      End
+
+   LINE  = '>'JOBNAME'>'STEPNAME'>'PROCSTEP'>'TYPE !! ,
+           '>'ASID'>'d2x(ASCB,8) !! ,
+           '>'INITNAME'>'INITSTEP'>'INITPSTP !! ,
+           '>'JSABCOMP'>'JSABJBNM'>'JSABJBID'>'JSABUSID'>'
+
+   Select
+      When StackOption = 'FIFO' Then Do
+         Queue Line
+         End
+      When StackOption = 'LIFO' Then Do
+         Push Line
+         End
+      When StackOption = 'FUNCTION' Then Do
+         FuncResp = FuncResp !! Line !! NL
+         End
+      When StackOption = 'NONE' Then Do
+         LINE  = JOBNAME,
+                 STEPNAME,
+                 PROCSTEP,
+                 TYPE !! ' ',
+                 ASID,
+                 d2x(ASCB,8) !! '  ',
+                 INITNAME,
+                 INITSTEP,
+                 INITPSTP,
+                 JSABCOMP,
+                 JSABJBNM,
+                 JSABJBID,
+                 JSABUSID
+         Say Line
+         End
+      Otherwise
+      End
+   Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

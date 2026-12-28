@@ -1,0 +1,233 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+
+/*
+Name      - IPLINFO
+
+Sample    - EXEC IPLINFO
+
+Function  - Get the current IPL date/time and compare
+            them with the previous IPL date/time to see
+            if this start up is a new IPL or a restart
+            of AF/OPERATOR.
+*/
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+/*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+
+parse upper var arg arg1 arg2 .
+
+if arg2 = '.' then arg2 = ''
+activity = space(arg1 arg2)
+
+AOM.IPL.Info = ''
+rc = SHARVGET("SYSTEM","AOM.IPL.")
+/*
+   AOM.IPL.Info "1999024 14:48:37"
+   AOM.IPL.Date "1999024"
+   AOM.IPL.Time "14:48:37"
+*/
+CVT      = C2d(Storage(10,4))                /* point to CVT         */
+SMCA     = Storage(D2x(CVT + 196),4)         /* point to SMCA        */
+SMCA     = Bitand(SMCA,'7FFFFFFF'x)          /* zero high order bit  */
+SMCA     = C2d(SMCA)                         /* convert to decimal   */
+ipltime  = C2d(Storage(D2x(SMCA + 336),4))   /* IPL Time - binary    */
+ipldate  = C2x(Storage(D2x(SMCA + 340),4))   /* IPL Date - 0CYYDDDF  */
+ipldate  = Left(ipldate,7) + 1900000         /* CCYYDDD              */
+ipltime  = ipltime / 100                     /* remove hundreths     */
+HH       = ipltime % 3600                    /* IPL hour             */
+MM       = (ipltime - (3600 * HH)) % 60      /* IPL minute           */
+SS       = (ipltime - (3600 * HH)  - (60 * MM)) % 1  /* IPL seconds  */
+HH       = Right(HH,2,'0')                   /* ensure 2 digit HH    */
+MM       = Right(MM,2,'0')                   /* ensure 2 digit MM    */
+SS       = Right(SS,2,'0')                   /* ensure 2 digit SS    */
+ipltime  = HH':'MM':'SS                      /* time in HH:MM format */
+
+iplinfo.current = ipldate ipltime
+
+if AOM.IPL.Info <> iplinfo.current then do
+   JESCT    = C2d(Storage(D2x(CVT + 296),4))  /* point to JESCT       */
+   RESUCB   = C2d(Storage(D2x(JESCT + 4),4))  /* point to SYSRES UCB  */
+   IPLVOL   = Storage(D2x(RESUCB + 28),6)     /* point to IPL volume  */
+   CVTSYSAD = C2d(Storage(D2x(CVT + 48),4))   /* point to UCB address */
+   IPLADDR  = Storage(D2x(CVTSYSAD + 4),2)    /* point to IPL UCB     */
+   IPLADDR  = C2x(IPLADDR)                    /* convert to EBCDIC    */
+   ECVT     = C2d(Storage(D2x(CVT + 140),4))  /* point to CVTECVT     */
+   ECVTSPLX = Storage(D2x(ECVT+8),8)          /* point to SYSPLEX name*/
+   ECVTLOAD = Storage(D2x(ECVT+160),8)        /* point to LOAD PARM   */
+   IPLPARM  = Strip(ECVTLOAD,'T')             /* del trailing blanks  */
+
+   AOM.IPL.Info = iplinfo.current
+   AOM.IPL.Date = ipldate
+   AOM.IPL.Time = ipltime
+   AOM.IPL.Volume = iplvol
+   AOM.IPL.Address = ipladdr
+   AOM.IPL.Parm = iplparm
+   AOM.IPL.Sysplex = ecvtsplx
+
+   rc = SHARVPUT("SYSTEM","AOM.IPL.","CKPT")
+   rcode = 4
+   end
+else rcode = 0
+
+return rcode
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

@@ -1,0 +1,382 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.03  2004.08.12   12:08:01.552033 */
+/*
+
+   Build Traps for group HSM.
+
+*/
+
+GrpName   = "HSM"
+GrpStart  = "00:00:00"
+GrpStop   = "24:00:00"
+GrpSystem = "*"
+
+/*-INCLUDE AO$MCFB */
+/*         AO$MCFB  - MCF member header                              */
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+RC = SHARVGET("SYSTEM","MCF.Groups")
+If symbol("MCF.Groups") = "VAR" Then Do
+   End
+Else Do
+   "WTO 'MCF is not initialized, execution of message list",
+        Src.Exec "canceled.'"
+   End
+
+MbrName = Src.Exec
+
+RC = SHARVGET("SYSTEM","MCF.Group."GrpName".")
+RC = SHARVGET("SYSTEM","MCF.Member."MbrName".")
+If symbol("MCF.Member."MbrName".Group") = "VAR" Then Do
+   grp = MCF.Member.MbrName.Group
+   If symbol("MCF.Group."grp".Member") = "VAR" Then Do
+      If MCF.Group.grp.Member = MbrName Then Do
+         End
+      Else Do
+         "WTO 'Group Name" grp "already assigned to Member",
+               MCF.Group.grp.Member"'"
+         Return
+         End
+      End
+   End
+
+If symbol("MCF.Group."GrpName".Status") = "VAR" Then Do
+   If MCF.Group.GrpName.Status > 1 Then Do
+      "TRAP DELETE("Src.Exec"*)"
+      MCF.Group.GrpName.Status = 1
+      RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".Status")
+      End
+   End
+Else Do
+   MCF.Member.MbrName.Group = GrpName
+   MCF.Group.GrpName.Member = MbrName
+   MCF.Group.GrpName.Start  = GrpStart
+   MCF.Group.GrpName.Stop   = GrpStop
+   MCF.Group.GrpName.System = GrpSystem
+   MCF.Group.GrpName.Status = 0
+   MCF.Groups = MCF.Groups GrpName
+   RC = SHARVPUT("SYSTEM","MCF.Member."MbrName".")
+   RC = SHARVPUT("SYSTEM","MCF.Group."GrpName".")
+   RC = SHARVPUT("SYSTEM","MCF.Groups")
+   Return
+   End
+
+id = 0
+Call SYSVGET 'AOSYSID'
+/* End of  AO$MCFB                                                   */
+
+Globals = "JOBNAME(DFHSM)"
+
+/* ARC0038I RESOURCE MANAGER SUCCESSFULLY ADDED. */
+/* ARC0038I (CONT.) RETURN CODE=00               */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0038I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0100I SETSYS COMMAND COMPLETED */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0100I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0103I INVALID SETSYS PARAMETER NOTRACE */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0103I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0120I MIGRATION VOLUME HMIG01 ADDED, RC=0000,   */
+/* ARC0120I (CONT.) REAS=0000                         */
+/* ARC0120I PRIMARY VOLUME OS390X ADDED, RC=0000,     */
+/* ARC0120I (CONT.) REAS=0000                         */
+/* ARC0120I PRIMARY VOLUME OS0491 NOT ADDED, RC=0082, */
+/* ARC0120I (CONT.) REAS=0004                         */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0120I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0180I USER Z99915B AUTHORIZATION IS CHANGED */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0180I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0200I TRAP IN MODULE modname,
+   CODE= errcode, {LOG ALWAYS ADDED |
+   NODUMP ONCE ADDED | FATAL ONCE
+   ADDED | DEBUG ALWAYS ADDED |
+   SNAP {ALWAYS | ONCE | NEVER}
+   ADDED | ABEND {ALWAYS | ONCE |
+   NEVER} ADDED | REMOVED} */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0200I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0208I TRAP FOR ERROR CODE errcode,
+   MODULE modname, {NODUMP ONCE |
+   FATAL ONCE | DEBUG ALWAYS | nnnn
+   MAXLIMIT | SNAP {ALWAYS | ONCE |
+   NEVER} | ABEND {ALWAYS | ONCE |
+   NEVER}} DONE */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0208I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0229I VOLUME POOL DEFINED FOR SYSMVS */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0229I *')",
+   Globals,
+  "SUP ENA NORETAIN NOLOG"
+
+
+/* ARC0353I TAPE VOLUME 341399 SUCCESSFULLY REMOVED
+   ARC0353I (CONT.) FROM DFSMSHSM'S RACF TAPE VOLUME SET
+   ARC0353I TAPE VOLUME 306088 SUCCESSFULLY ADDED TO
+   ARC0353I (CONT.) DFSMSHSM'S RACF TAPE VOLUME SET */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0353I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0365I BACKUP VOLUME 308199 NOW AVAILABLE FOR */
+/* ARC0365I (CONT.) RECYCLE                        */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0365I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+
+/* ARC0421I BACKUP VOLUME 306956 IS NOW MARKED FULL
+   ARC0421I MIGRATION VOLUME 330750 IS NOW MARKED FULL */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0421I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+
+/* ARC0519I DADSM PARTREL FUNCTION RELEASED 0 TRACKS ON
+   ARC0519I (CONT.) VOLUME WORK06 */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0519I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0522I SPACE MANAGEMENT STARTING ON VOLUME
+   ARC0522I (CONT.) WORK03(SMS) AT 22:00:23 ON */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0522I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0523I SPACE MANAGEMENT ENDED ON VOLUME BTCH60, 0
+   ARC0523I (CONT.) DATA SET(S) MIGRATED/DELETED, 0 */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0523I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0580I INTERVAL MIGRATION STARTING   AT 22:00:23
+   ARC0580I (CONT.) ON 2001/12/04 */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0580I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0581I INTERVAL MIGRATION ENDED SUCCESSFULLY AT
+   ARC0581I (CONT.) 22:00:40 ON 2001/12/04 */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0581I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+
+/* ARC0720I AUTOMATIC BACKUP RESTARTING */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0720I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0721I AUTOMATIC BACKUP ENDING */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0721I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0722I BACKUP STARTING ON VOLUME TEST02(SMS) AT   */
+/* ARC0722I (CONT.) 21:10:33 ON 2001/12/04 SYSTEM IPO1 */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0722I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0723I BACKUP ENDING ON VOLUME LIBR00 AT 21:10:37,*/
+/* ARC0723I (CONT.) 0 DATA SETS BACKED UP              */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0723I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0728I VTOC FOR VOLUME SYS019 COPIED TO DATA SET  */
+/* ARC0728I (CONT.) HSMBCKA.VTOC.T301421.VSYS019.D01338*/
+/* ARC0728I (CONT.) ON VOLUME HMIG03                   */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0728I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+
+/* ARC0832I RECYCLE STARTING ON VOLUME 308062 AT
+   ARC0832I (CONT.) 12:18:35 ON 2002/01/16 SYSTEM IPO1 */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0832I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/* ARC0833I RECYCLE ENDED ON VOLUME 308003, 000001
+   ARC0833I (CONT.) DATA SETS MOVED, TIME 12:18:35,
+   ARC0833I (CONT.) RC=0000, REAS=00000000 */
+"TRAP ADD("TrapId()")",
+"WTO('ARC0833I *')",
+  "SUP ENA NORETAIN NOLOG"
+
+/*-INCLUDE AO$MCFE */
+/*         AO$MCFE  - MCF member trailer                             */
+grp = value("MCF.Member."Src.Exec".Group")
+MCF.Group.grp.Status = 4
+RC = SHARVPUT("SYSTEM","MCF.Group."grp".Status")
+Return
+
+/* Returns an unique TRAP Identifier */
+TrapId:
+Return Src.Exec''right(value('id',id+1),8,'0')
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+
+/* End of  AO$MCFE                                                   */

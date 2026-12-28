@@ -1,0 +1,417 @@
+/* Rexx */
+/*%Copyright Copyright (c) 1998.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.8  2008.09.16   14:16:26.550622 */
+/*
+
+   Define and process TRAP that is triggered by OMEGAMON for
+   CICS exception messages.
+
+   Exception:  XTOD  CICS clock not updated
+
+   Activities: ADD
+               ENABLE
+               DISABLE
+               DELETE
+               SHOW
+
+
+  DB2 exception names:
+    DBON  CICS not attached to DB2
+    DBUP  CICS attached to DB2 at shutdown
+    DB21  Requested threads for tran > nn
+    DB22  Thread requests for tran > nn%
+    DB2A  Aborts for tran > nn%
+    DB2M  Active threads for tran > nn
+    DB2T  Threads in use for tran > nn%
+    DB2W  Waits for tran > nn%
+
+
+  DL/I exception names:
+    DBMN  DL/I DB monitor active
+    DLCL  DBCTL inactive
+    DLDB  DMBs unavailable > nn
+    DLPB  PSBs unavailable > nn
+    DLTH  DL/I threads utilization > nn%
+    DMBP  DMB pool utilization > nn%
+    ENQP  Enqueue pool utilization > nn%
+
+  I/O-related exception names:
+    DNRS  DASD not responding
+    DRDY  DASD dropped ready
+    IOHI  I/O rate exceeds nn per second
+    TNRS  Tape not responding
+    TPDR  Tape dropped ready
+    VTMA  VTAM ACB not open
+    JCJS  Journals waiting for WTORs
+
+  Task control exception names:
+    AMXP  Active max tasks > nn%
+    AMXT  At or over active max tasks
+    CMXP  Class max tasks > nn%
+    CMXT  System at CMXT for class n
+    MAXP  Total max tasks > nn%
+    MAXT  At or over max tasks
+    RMTH  Remote links in use exceed nn% or
+          Remote Scheduler pending for system
+    RMTT  Total link waits > nn
+    TRLO  Transaction rate < nn
+
+  Terminal control exception names:
+    RMTH  Remote links in use exceed nn% or Remote Scheduler
+          pending for system
+    RMTT  Total link waits > nn
+    VTMA  VTAM ACB not open
+
+  OMEGAMON exception names:
+    DPRO CICS dispatch priority exceeds OMEGAMON
+    DXAB Bottleneck analysis task abend
+    EXPD OMEGAMON product expiration date
+    GRSP Transaction, program, terminal, or LU response exceeds
+         n.n secs
+    INAB Interval recording collector abend
+
+  MVS (CPU, virtual, and real storage) exception names:
+    CPHI  CPU rate > nn%
+    CPLO  CPU rate < nn%
+    LSQA  Contiguous LSQA < nnnnK
+    OSCH  Contiguous OSCOR > nnnnk
+    OSCL  Contiguous OSCOR < nnnnK
+    PAGE  Page-in rate > nn per second
+    WSHI  Working set size > nnnK
+    WSLO  Working set size < nnnK
+
+  CICS storage control exception names:
+    DSAV  DSA pages available < nn
+    DSHI  DSA used percentage > nn
+    DSIZ  Total DSA size < nn pages
+    DSLO  DSA used percentage < nn
+    DSTO  DSA available storage < nnK
+    ESAV  EDSA pages available < nn
+    ESHI  EDSA used percentage > nn
+    ESIZ  Total EDSA size < nn pages
+    ESLO  EDSA used percentage < nn
+    ESOS  EDSA short-on-storage
+    ESTO  EDSA available storage < nnK
+    PCRT  Program compressions > nn
+    SVSY  Storage violations > nnn
+    SVTK  Storage viols/task > nnn
+    SVTR  Storage viols/term > nnn
+    XSOS  DSA short-on-storage
+
+  Transient Data exception names:
+    TDBU  TD buffers in use > nn%
+    TDBW  TD current buffer waits > nn
+    TDCI  TD CIs in use > nn%
+    TDHI  TD queue exceeds trigger
+    TDQU  TD queue length > nn
+    TDSH  TD strings in use > nn%
+    TDST  TD total string waits > nn
+
+  Temporary Storage exception names:
+    TSBU TS buffers in use > nn%
+    TSBW TS current buffer waits > nn
+    TSSH TS strings in use > nn%
+    TSST TS total string waits > nn
+    TSWC TS total conflicts > nn
+    TSWW TS task wait/queue > nn
+    TSMT TS Main total storage  > nn
+    TSQS TS Queue storage amnt/queue> nn
+
+  VSAM exception names:
+    SRHn LSR pool n strings in use > nn%
+    SRLn LSR pool n lookaside ratio < nn%
+    SRTn LSR pool n string waits > nn
+    STIO String waits per I/O > nn%
+    STRU Strings in use > nn%
+    STRW Total string waits > nn
+
+  Exceptions for current VSAM cycle:
+    VCAS Data CA splits > nn
+    VCIS Data CI splits > nn
+    VINX Index CA/CI splits, new extents
+    VMEX New data extents > nn
+
+  CICS exceptions:
+    DUMP  CICS is taking a system dump
+    NDMP  Number of transaction dumps exceeds nnn
+    SDMP  Number of system dumps exceeds nnn
+    XRFA  XRF system is not active
+    XTOD  CICS clock not updated
+
+*/
+
+/*-INCLUDE AO$EXC */
+/*         AO$EXC - Set up exception handling. */
+/*-INCLUDE AO$EXCE */
+/*         AO$EXCE - Set up exception handling. */
+  Signal On Error   name HandleException
+/* End of  AO$EXCE                                                 */
+/*-INCLUDE AO$EXCH */
+/*         AO$EXCH - Set up exception handling. */
+  Signal On Halt    name HandleException
+/* End of  AO$EXCH                                                 */
+/*-INCLUDE AO$EXCN */
+/*         AO$EXCN - Set up exception handling. */
+  Signal On Novalue name HandleException
+/* End of  AO$EXCN                                                 */
+/*-INCLUDE AO$EXCS */
+/*         AO$EXCS - Set up exception handling. */
+  Signal On Syntax  name HandleException
+/* End of  AO$EXCS                                                  */
+/* End of  AO$EXC                                                  */
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+Call SYSVGET 'AOSYSID', 'AOSUBSYS'
+Call GLBVGET 'AOTTYPE', 'AOTEXT'
+
+If AOTTYPE = 'CMD',
+ ! AOTTYPE = 'TOD' Then Do
+   /*-INCLUDE AO$ARG */
+/*         AO$ARG - Set arguments from REXXarg(AF) to REXXarg(TSO) */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+
+If arg() > 1 Then Do
+   arg = ''
+   Do i = 1 to arg()
+      arg = space(arg arg(i))
+      End
+   End
+Else Parse Arg arg
+/* End of  AO$ARG                                                  */
+   Parse Upper Var Arg arg1 arg2 .
+
+   If arg2 = '.' Then arg2 = ''
+   activity = space(arg1 arg2)
+
+   Select
+      When abbrev('ADD',activity) Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         "TRAP ADD("Src.TrapId")",
+              "XOC('*')",
+              "ACTION('EX "Src.Exec"')",
+              "ENABLE NOLOG"
+         End
+      When abbrev('DISABLE',activity,2) Then Do
+         "TRAP DISABLE("Src.TrapId"*)"
+         End
+      When abbrev('DELETE',activity,2) Then Do
+         "TRAP DEL("Src.TrapId"*)"
+         End
+      When abbrev('ENABLE',activity) Then Do
+         "TRAP ENABLE("Src.TrapId"*)"
+         End
+      When abbrev('SHOW',activity) Then Do
+         aoendcc = 20
+         RC = GLBVPUT 'AOENDCC'
+         "SHOW TRAPS("Src.TrapId"*)"
+         End
+      Otherwise
+/*-INCLUDE AO$EVENT */
+      Select
+         When activity = 'START SUCCESS' Then Nop
+         When activity = 'START FAILURE' Then Nop
+         When activity = 'STOP SUCCESS'  Then Nop
+         When activity = 'STOP FAILURE'  Then Nop
+         When activity = 'EVENT START'   Then Nop
+         When activity = 'EVENT STOP'    Then Nop
+         Otherwise
+         Src.BadEvent = activity
+         activity = 'BAD'
+         Queue " EXEC" Src.Exec "does not support activity",
+                Src.BadEvent
+         RC = SHARVGET("SYSTEM","AOM.WTO.")
+         "WTO ' EXEC" Src.Exec "does not support activity",
+               Src.BadEvent"'",
+              "MSGID("AOM.Wto.MsgPrefix"0000)",
+              "ROUT("AOM.Wto.Rout")",
+              "DESC("AOM.Wto.Desc")"
+         End /* Select */
+
+      End /* previous Select */
+
+   RC = SHARVGET("SYSTEM","AOM.WTO.")
+   msgid = AOM.Wto.MsgPrefix
+
+   Select
+      When activity = 'START SUCCESS' Then msgid = msgid'403I'
+      When activity = 'START FAILURE' Then msgid = msgid'403E'
+      When activity = 'STOP SUCCESS'  Then msgid = msgid'404I'
+      When activity = 'STOP FAILURE'  Then msgid = msgid'404E'
+      When activity = 'EVENT START'   Then msgid = msgid'403I'
+      When activity = 'EVENT STOP'    Then msgid = msgid'404I'
+      When activity = 'BAD'           Then msgid = ''
+      Otherwise
+      msgid = ''
+      End
+
+   If msgid >< '' Then Do
+      msgtext = 'RCFEVENT' Src.Resource activity
+      Say msgid"  "msgtext
+      "WTO ' "msgtext"'",
+           "MSGID("msgid")",
+           "ROUT("AOM.Wto.Rout")",
+           "DESC("AOM.Wto.Desc")"
+      End
+
+    Do  /* Placebo */
+      End
+   End
+
+If AOTTYPE = 'XOC' Then Do
+   Call GLBVGET 'AOCOUNT', 'AOCPULIM', 'AOGDATE4', 'AOMATENT',,
+                'AOMATNUM', 'AOSID', 'AOTEXT', 'AOTIME',,
+                'AOWTONO', 'AOXANSID'
+/* "AFADDR "AOXANSID
+   Call INFO "XTOD on CICS system "AOXANSID" Task=???? Number=????"
+   */
+   Queue "AOCOUNT:  " AOCOUNT
+/* Queue "AOCPULIM: " AOCPULIM*/
+   Queue "AOGDATE4: " AOGDATE4
+/* Queue "AOMATENT: " AOMATENT*/
+   Queue "AOMATNUM: " AOMATNUM
+   Queue "AOSID:    " AOSID
+   Queue "AOTEXT:   " AOTEXT
+   Queue "AOTIME:   " AOTIME
+/* Queue "AOWTONO:  " AOWTONO*/
+   Queue "AOXANSID: " AOXANSID
+   Call aom$smtp '',,
+                 'eMail(ONCALL-MVS)',,
+                 'eMail(KUL)',,
+                 '',,
+                 AOXANSID": "space(AOTEXT),,
+                 "QUEUE"
+   Say AOXANSID": "space(AOTEXT)
+   End
+
+Return
+
+/*-INCLUDE AO$ERROR */
+/*         AO$ERROR - Exception handling routine. */
+/*
+   This is the default Error Routine for all user writen EXECS
+*/
+/* ------------------------------------------------------------------ */
+HandleException:
+
+  $Time = translate('1234.56.78',date('S'),'12345678')"  "time('L')
+  $Current.$TraceOpt = trace('O')
+  Parse source . $Mode $ModN .
+  $ModN = "++ "$ModN":"
+
+  Drop $Type $Description $Location $Source
+  $Condition.           = ""
+  $Condition.$Type      = condition("c")
+  $Condition.$Description = condition("d")
+  $Condition.$State     = condition("s")
+  $Condition.$Location  = SIGL
+  $Condition.$Source    = strip(sourceline(SIGL),"t")
+  FF = 'ff'x
+
+  pad = 16   /* Pad size */
+  pc  = "."  /* Pad character */
+
+  Do i = 4 To 5
+     $Line = sourceline(i)
+     If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+        $Version = subword($Line,3,3)
+        Leave
+        End
+     End
+
+  Say $ModN left("Version",pad,pc) $Version
+  Say $ModN left("Invocation Mode",pad,pc) $Mode
+  Say $ModN left("Check method",pad,pc) "Exception condition detected."
+  Say $ModN left("Exception type",pad,pc) $Condition.$Type
+  Say $ModN left("Exception state",pad,pc) $Condition.$State
+  Say $ModN left("Time of Error",pad,pc) $Time
+  Say $ModN left("Source line #",pad,pc) $Condition.$Location
+  Say $ModN left("Source",pad,pc) $Condition.$Source
+
+  Select
+     When $Condition.$Type = "ERROR",
+        ! $Condition.$Type = "FAILURE",
+     Then Do
+        Say $ModN left("Failed cmd",pad,pc) $Condition.$Description
+        Say $ModN left("Return Code",pad,pc) RC
+        End
+
+     When $Condition.$Type = "HALT",
+     Then Do
+        Say $ModN left("Halt reqst",pad,pc) $Condition.$Description
+        End
+
+     When $Condition.$Type = "SYNTAX",
+     Then Do
+        Say $ModN left("Error text",pad,pc) $Condition.$Description
+        Say $ModN left("REXX error",pad,pc) RC !! "," errortext(RC)
+        End
+
+     When $Condition.$Type = "NOVALUE",
+     Then Do
+        Say $ModN left("Variable",pad,pc) $Condition.$Description
+        End
+
+     Otherwise Do
+        Say $ModN left("Description",pad,pc) $Condition.$Description
+
+        If symbol("RC") = "VAR",
+        Then Do
+           Say $ModN left("Return Code",pad,pc) RC
+           End
+        End
+     End /* select */
+
+  $Current.$TraceOpt = trace($Current.$TraceOpt)
+  If $Mode = "FUNCTION" Then Return "ERROR"
+  Return 16
+
+/* End of  AO$ERROR                                                */
+

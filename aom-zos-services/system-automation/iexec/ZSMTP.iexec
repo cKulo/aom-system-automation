@@ -1,0 +1,84 @@
+/* Rexx */
+/*%Copyright Copyright (c) 2000.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.6  2008.09.22   08:53:06.763970 */
+/*
+
+   ZSMTP:
+
+   Issue a eMail
+
+   Input:
+     arg1
+     arg2
+     arg3
+
+   Output:
+
+*/
+
+/*-INCLUDE AO$TRACE */
+/*         AO$TRACE - Set Trace Option from REXX Shared Variable
+                      "Exec."execname".TraceOpt"                     */
+
+/*-INCLUDE AO$PARSE */
+/*         AO$PARSE - Perform standard parse source instruction      */
+parse source Src.Env Src.Mode Src.Exec,
+             Src.Dd Src.Dsn Src.Cmd Src.Hostcmd,
+             Src.Asidname Src.Token
+Src.Resource = Src.Exec
+/*-INCLUDE AO$TRPID */
+/*         AO$TRPID - Assign unique Trapid                           */
+Src.TrapId = left(strip(Src.Resource),8,'õ')
+/* End of  AO$TRPID                                                  */
+/* End of  AO$PARSE                                                  */
+If Src.Hostcmd = "AFHOST" Then Do
+   AOM.Exec.GlobalExec.TraceOpt = 'Off'
+   RC = SHARVGET("SYSTEM","AOM.Exec.GlobalExec.TraceOpt")
+   RC = SHARVGET("SYSTEM","AOM.Exec."Src.Exec".TraceOpt")
+   If symbol("AOM.Exec."Src.Exec".TraceOpt") = "VAR",
+   Then $TR = translate(left(value("AOM.Exec."Src.Exec".TraceOpt"),1))
+   Else $TR = translate(left(AOM.Exec.GlobalExec.TraceOpt,1))
+   If $TR >< 'O' Then Do
+      $Version = copies('-',67)
+      Do i = 1 To 5
+         $Line = sourceline(i)
+         If pos('/*%Copyright' 'Version', $Line) > 0 Then Do
+            $Version = overlay(' 'subword($Line,2,4)' ', $Version, 16)
+            $Version = left($Version, 67)
+            Leave
+            End
+         End
+      Say '---- Start of' Src.Exec $Version
+      End
+   RC = trace($TR)
+   End
+/* End of  AO$TRACE                                                */
+
+   Parse Arg Subject
+
+   Call GLBVGET 'AOTEXT'
+   Call GLBVGET 'AOTRAP', 'AOGDATE4', 'AOTIME', 'AOUSERID', 'AOMATNUM'
+
+   Address MVS "NEWSTACK"
+   Queue 'Trapped by 'AOTRAP 'Match number' AOMATNUM,
+         'at 'AOGDATE4'  'AOTIME' 'AOUSERID
+   Queue ' '
+   Queue AOTEXT
+   mlwto = GLBVGET('AOTXT#')
+   If mlwto = 1 Then Do i = 2 to AOTXT#
+      ret = GLBVGET('AOTXT'i)
+      Queue value('AOTXT'i)
+      End
+   Queue ' '
+
+   if Length(strip(Subject)) = 0 then Subject = AOTEXT
+
+   Call aom$smtp '',,
+                 'eMail(ONCALL-MVS)',,
+                 'eMail(KUL)',,
+                 '',,
+                  Subject,,
+                 'QUEUE'
+   Address MVS "DELSTACK"
+   Return

@@ -1,0 +1,56 @@
+/* Rexx */
+/*%Copyright Copyright (c)  2004.  Christian Kulovits  */
+/*%Copyright All Rights Reserved.  */
+/*%Copyright Version 01.02  2004.08.12   11:42:43.580457 */
+
+Parse Source . Mode .
+If Mode = 'COMMAND' Then Parse Upper Arg /* arg1 arg2 */ StackOption
+                    Else Parse Upper Arg /* arg1, arg2, */ StackOption
+
+Select
+   When Mode = 'FUNCTION' Then StackOption = 'FUNCTION'
+   When StackOption = 'FIFO' Then Nop
+   When StackOption = 'LIFO' Then Nop
+   When StackOption = 'NONE' Then Nop
+   When StackOption = 'FUNCTION' Then Nop
+   Otherwise
+   StackOption = 'NONE'
+   End
+
+Numeric digits 10                         /* allow for fullword addr */
+CVT      = c2d(storage(10,4))
+JESCT    = c2d(storage(d2x(CVT+296),4))     /* A(JESCT) */
+SSCT     = c2d(storage(d2x(JESCT+24),4))    /* A(SSCT) */
+Do While SSCT > 0
+   SSCTSNAM = storage(d2x(SSCT+8),4)           /* Subsystem Name */
+   If SSCTSNAM = 'JES3' Then Do
+      SSCTSSVT = c2d(storage(d2x(SSCT+16),4))
+      SVTSYSTS = c2d(storage(d2x(SSCTSSVT+996),4))
+      SVTPLEXS = c2d(storage(d2x(SSCTSSVT+1000),4))
+      SystemPrefix = strip(storage(d2x(SVTSYSTS+1),8))
+      SysplexPrefix = strip(storage(d2x(SVTPLEXS+1),8))
+      Select
+         When StackOption = 'FIFO' Then Do
+            Queue SystemPrefix
+            Queue SysplexPrefix
+            End
+         When StackOption = 'LIFO' Then Do
+            Push SystemPrefix
+            Push SysplexPrefix
+            End
+         When StackOption = 'FUNCTION' Then Do
+            FuncResp = SystemPrefix SysplexPrefix
+            Return FuncResp
+            End
+         When StackOption = 'NONE' Then Do
+            Say SystemPrefix
+            Say SysplexPrefix
+            End
+         Otherwise
+         End
+      Leave
+      End
+   SSCT = c2d(storage(SSCT+4),4)
+   End
+
+Return 0
