@@ -8,13 +8,13 @@ A comprehensive **z/OS System Automation** framework built on **High Level Assem
 
 | Directory / File | z/OS Dataset Equivalent | Description |
 | :--- | :--- | :--- |
-| **`asm/`** | `AOM.LIB.ASM` | High Level Assembler (`HLASM`) source modules for the custom z/OS Subsystem Interface (`SSI`), console/WTOR utilities, and CICS `EXCI` / `DPL` command bridge (`AOMSSINI`, `AOMSS04`, `AOMSS08`, `AOMWTO`, `AFWTO`, `AOMEXCI`, `AOMCEDA`, `AOMCEMTA`) [cite: 5, 6, 7, 8, 9, 10, 11, 12, 0.1.35]. |
-| **`exec/`** | `AOM.LIB.EXEC` | Uncompiled TSO/E REXX source execs (`AOM$*`, `AUTO*`, `MCF$*`, `POVI*`, `RX*`, `Z*`) implementing the `AO/Batch` interpreter, TCP/IP & HTTP servers, AF/Remote socket bridge, paging services, and RSM resource check exits [cite: 18, 23, 24, 26, 29, 30, 31, 32, 33, 34, 0.1.35]. |
-| **`cexec/`** | `AOM.LIB.CEXEC` | Compiled REXX object library generated via the IBM REXX Compiler (`%§REXXC` / `REXXC.jcl`) for high-speed production execution [cite: 18, 26, 0.1.35]. |
-| **`iexec/`** | `AOM.LIB.IEXEC` | Interactive ISPF/PDF REXX front-end execs driving the `AOI` (`AOM$AOI`) administrative panels [cite: 29, 0.1.35]. |
-| **`cntl/`** | `AOM.LIB.CNTL` | Production and diagnostic z/OS JCL jobs (`AOB`, `AOBCEMT`, `PPCICS*`, `PTCICS4`, `STCICS4`, `REXXC`, `TERSE`, `FTP`, `OPLOGV`) [cite: 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 0.1.35]. |
-| **`data/`** | `AOM.LIB.DATA` | `AO/Batch` (`AOMBTCH`) control card members, `SYSPARM` CICS short-ID mappings, and test scripts [cite: 21, 26, 0.1.35]. |
-| **`list/`** | `AOM.LIB.LIST` | HLASM assembly/link-edit listings and REXX compiler diagnostics [0.1.35]. |
+| *[`asm/`](./asm/)| `AOM.LIB.ASM` | High Level Assembler (`HLASM`) source modules for the custom z/OS Subsystem Interface (`SSI`), console/WTOR utilities, and CICS `EXCI` / `DPL` command bridge (`AOMSSINI`, `AOMSS04`, `AOMSS08`, `AOMWTO`, `AFWTO`, `AOMEXCI`, `AOMCEDA`, `AOMCEMTA`) [cite: 5, 6, 7, 8, 9, 10, 11, 12, 0.1.35]. |
+| **[`exec/`](./exec/)** | `AOM.LIB.EXEC` | Uncompiled TSO/E REXX source execs (`AOM$*`, `AUTO*`, `MCF$*`, `POVI*`, `RX*`, `Z*`) implementing the `AO/Batch` interpreter, TCP/IP & HTTP servers, AF/Remote socket bridge, paging services, and RSM resource check exits [cite: 18, 23, 24, 26, 29, 30, 31, 32, 33, 34, 0.1.35]. |
+| **[`cexec/`](./cexec/)** | `AOM.LIB.CEXEC` | Compiled REXX object library generated via the IBM REXX Compiler (`%§REXXC` / `REXXC.jcl`) for high-speed production execution [cite: 18, 26, 0.1.35]. |
+| **[`iexec/`](./iexec/)** | `AOM.LIB.IEXEC` | Interactive ISPF/PDF REXX front-end execs driving the `AOI` (`AOM$AOI`) administrative panels [cite: 29, 0.1.35]. |
+| **[`cntl/`](./cntl/)** | `AOM.LIB.CNTL` | Production and diagnostic z/OS JCL jobs (`AOB`, `AOBCEMT`, `PPCICS*`, `PTCICS4`, `STCICS4`, `REXXC`, `TERSE`, `FTP`, `OPLOGV`) [cite: 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 0.1.35]. |
+| **[`data/`](./data/)** | `AOM.LIB.DATA` | `AO/Batch` (`AOMBTCH`) control card members, `SYSPARM` CICS short-ID mappings, and test scripts [cite: 21, 26, 0.1.35]. |
+| **[`list/`](./list/)** | `AOM.LIB.LIST` | HLASM assembly/link-edit listings and REXX compiler diagnostics [0.1.35]. |
 | **[`System Automation, Users Guide for System Automation with AF-OPERATOR.pdf`](./System%20Automation,%20Users%20Guide%20for%20System%20Automation%20with%20AF-OPERATOR.pdf)** | Documentation | Complete User's Guide and command reference for System Automation with AF/Operator [0.1.35]. |
 
 ---
@@ -59,12 +59,12 @@ A comprehensive **z/OS System Automation** framework built on **High Level Assem
 
 * **z/OS Subsystem Interface (`SSI`):**
   * **`AOMSSINI`** — Subsystem initialization routine (`IEFSSNxx` / `SETSSI ADD`). Establishes `ESTAE` recovery, builds the global Subsystem Vector Table (`IEFSSVT REQUEST=CREATE`), enables `SETSSI` commands, and activates the subsystem [cite: 5].
-  * **`AOMSS04` & `AOMSS08`** — SSI broadcast exits for **End-of-Task (`EOT`, FC 4)** and **End-of-Memory (`EOM`, FC 8)**, emitting `WTO` status notifications with job/STC name and ASID [cite: 11, 12].
+  * **[`AOMSS04`](./asm/AOMSS04.asm) & [`AOMSS08`](./asm/AOMSS08.asm)** — SSI broadcast exits for **End-of-Task (`EOT`, FC 4)** and **End-of-Memory (`EOM`, FC 8)**, emitting `WTO` status notifications with job/STC name and ASID [cite: 11, 12].
 * **Console & Operator Utilities:**
-  * **`AOMWTO`** — Multi-line `WTO` emitter and TSO/E-enabled Started Task (`IKJTSOEV`, `IKJSCAN`, `IKJPARS`) responding to operator `MODIFY` (`ABEND`, `ECHO`, `STOP`) and `STOP` commands [cite: 6].
-  * **`AFWTO`** — Interactive `WTOR` operator prompt utility supporting `RD` (redisplay) and `GO` (advance) [cite: 7].
+  * **[`AOMWTO`](./asm/AOMWTO.asm)** — Multi-line `WTO` emitter and TSO/E-enabled Started Task (`IKJTSOEV`, `IKJSCAN`, `IKJPARS`) responding to operator `MODIFY` (`ABEND`, `ECHO`, `STOP`) and `STOP` commands [cite: 6].
+  * **[`AFWTO`](./asm/AFWTO.asm)** — Interactive `WTOR` operator prompt utility supporting `RD` (redisplay) and `GO` (advance) [cite: 7].
 * **CICS `EXCI` / `DPL` Command Bridge:**
-  * **`AOMEXCI` / `AOMCEDA` / `AOMCEMTA`** — CICS server programs invoked over `EXCI` (`COMMAREA`). Enforce RACF transaction security (`QUERY SECURITY`), log caller job/step metadata to `CSMT`, and execute **`CEDA`** (`DFHEDAP`), **`CEMT`** (`DFHEMTA`), **`APPL`** system queries, and **`U7SVC`** (CA-7 scheduling commands) [cite: 8, 9, 10].
+  * **[`AOMEXCI`](./asm/AOMEXCI.asm) / [`AOMCEDA`](./asm/AOMCEDA.asm) / [`AOMCEMTA`](./asm/AOMCEMTA.asm)** — CICS server programs invoked over `EXCI` (`COMMAREA`). Enforce RACF transaction security (`QUERY SECURITY`), log caller job/step metadata to `CSMT`, and execute **`CEDA`** (`DFHEDAP`), **`CEMT`** (`DFHEMTA`), **`APPL`** system queries, and **`U7SVC`** (CA-7 scheduling commands) [cite: 8, 9, 10].
 
 ### 2. TSO/E REXX Automation Engine (`exec/` & `cexec/`)
 
