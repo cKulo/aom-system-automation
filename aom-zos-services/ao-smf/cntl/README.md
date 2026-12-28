@@ -44,6 +44,7 @@ This directory contains the **JCL procedures (`PROC`)**, **orchestrator batch jo
 
 | File | Type | Description |
 | :--- | :---: | :--- |
+| **`ASMSMFEX.jcl`** | Build / Link-Edit | Assembles (`ASMA90`) and link-edits (`IEWL`) `SMFU1`, `SMFU2`, and `SMFU3` as reentrant load modules (`RENT,REUS`) with their required addressing modes (`AMODE=ANY` for `SMFU2`; `AMODE=24` for `SMFU1` and `SMFU3`). |
 | **`SMFDUMP.jcl`** | Started Task (`PROC`) | Invoked via `S SMFDUMP,MAN=SYS1.MANx,SID=<sid>`. Dumps active SMF MAN datasets to DASD (`SMF.&SID..SMFDUMP(+1)`) using `IFASMFDP` with `USER2(SMFU2)` and `USER3(SMFU3)`. Includes a conditional `IEFBR14` rollback step (`COND=(4,GE,STEP1)`) to delete the empty `+1` GDG generation if `IFASMFDP` fails. |
 | **`SASMFA1.jcl`** | Production Orchestrator | Three-step automation job: **(1)** runs `%EDSS` (`IKJEFT01`) using `SASMFA2J` as skeleton `JCLIN` and writes output to `SMF.LIB.CNTL(SASMFA2)`; **(2)** updates `UCC7.JCL.LIBRARY` via **CA-Librarian** (`LIBRPROG` `-SEL SASMFA2,MDCO` / `-REP ALL`); **(3)** triggers execution in **CA-7** (`U7SVC` `DEMAND,JOB=SASMFA2`). |
 | **`SASMFA.jcl`** | Direct `INTRDR` Variant | Single-step variant of `SASMFA1` that invokes `%EDSS` with `DATE(AUTO)` and submits the generated daily job directly into the JES internal reader (`//INTRDR DD SYSOUT=(A,INTRDR)`). |

@@ -1,4 +1,4 @@
-# RDL (`AO-RSM-DOC System Automation Resource Definition & Dependency Lister
+# RDL - System Automation Resource Definition & Dependency Lister
 
 **`RDL.rex`** (also known as **`AO-RSM-DOC`**) is a **z/OS REXX / ISPF** documentation and dependency-analysis utility written by **Christian Kulovits** (2000–2009) for **Candle AF/OPERATOR** Resource State Manager (RSM) environments.
 

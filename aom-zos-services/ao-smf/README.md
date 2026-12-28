@@ -1,11 +1,11 @@
+# z/OS SMF Dump & Automated Data Set Selection Suite (`SMFU1`, `SMFU2`, `SMFU3`, `EDSS`)
 
-# z/OS SMF Dump & Automated Data Set Selection Suite (`SMFU2`, `SMFU3`, `EDSS`)
+This suite provides an end-to-end **z/OS System Management Facilities (`SMF`)** dump enrichment, consolidation, and automated dataset selection pipeline built in **High Level Assembler (HLASM)** and **TSO/E REXX**:
 
-This suite provides an end-to-end **z/OS System Management Facilities (`SMF`)** dump enrichment and automated dataset selection pipeline built in **High Level Assembler (HLASM)** and **TSO/E REXX**:
-
-1. **`SMFU2` (`IFASMFDP` `USER2` Exit — HLASM):** Intercepts SMF records during `IFASMFDP` dump processing, expands the standard 18-byte **SMF Record Type 2 (Dump Header)** to **42 bytes (`X'002A'`)** on DASD targets, and tracks the exact earliest (`TIME1`) and latest (`TIME98` / `TIME99`) SMF record timestamps written to the dump dataset.
-2. **`SMFU3` (`IFASMFDP` `USER3` Exit — HLASM):** Runs at `IFASMFDP` close/end-of-dump, opens the DASD `DUMPOUT` dataset in update mode (`OPEN (DCB,UPDAT)`), and rewrites the expanded SMF Type 2 header in-place with the exact data start and end timestamps (`SMFXTME`/`SMFXDTE`, `SMFXETME`/`SMFXEDTE`).
-3. **`EDSS` (Enhanced Data Set Selection — REXX):** Reads the enriched Type 2 headers once via `IDCAMS PRINT COUNT(2) HEX`, caches all GDG generation ranges in a `CONTROL` dataset (`SY2.CONTROL`), bypasses migrated tape generations without triggering DFSMShsm recalls (`LISTDSI NORECALL`), and generates ready-to-submit JCL (`//*DUMPIN` / `//*LOGSMF`) into `INTRDR`.
+1. **`SMFU1` (`IFASMFDP` `USER1` Exit — HLASM):** Runs during multi-generation consolidation runs (`SASMFA2`), inspecting every record read from `DUMPIN` and suppressing (`RC=4`) all existing **SMF Record Type 2 (Dump Header)** and **Type 3 (Dump Trailer)** records from concatenated input datasets so `IFASMFDP` generates a single unified header/trailer pair.
+2. **`SMFU2` (`IFASMFDP` `USER2` Exit — HLASM):** Intercepts SMF records during `IFASMFDP` dump processing, expands the standard 18-byte **SMF Record Type 2 (Dump Header)** to **42 bytes (`X'002A'`)** on DASD targets, and tracks the exact earliest (`TIME1`) and latest (`TIME98` / `TIME99`) SMF record timestamps written to the dump dataset.
+3. **`SMFU3` (`IFASMFDP` `USER3` Exit — HLASM):** Runs at `IFASMFDP` close/end-of-dump, opens the DASD `DUMPOUT` dataset in update mode (`OPEN (DCB,UPDAT)`), and rewrites the expanded SMF Type 2 header in-place with the exact data start and end timestamps (`SMFXTME`/`SMFXDTE`, `SMFXETME`/`SMFXEDTE`).
+4. **`EDSS` (Enhanced Data Set Selection — REXX):** Reads the enriched Type 2 headers once via `IDCAMS PRINT COUNT(2) HEX`, caches all GDG generation ranges in a `CONTROL` dataset (`SY2.CONTROL`), bypasses migrated tape generations without triggering DFSMShsm recalls (`LISTDSI NORECALL`), and generates ready-to-submit JCL (`//*DUMPIN` / `//*LOGSMF`) into `INTRDR`.
 
 ---
 
@@ -13,7 +13,6 @@ This suite provides an end-to-end **z/OS System Management Facilities (`SMF`)** 
 
 ```text
 +-----------------------------------------------------------------------+
-
 |  SYS1.MANx  --->  IFASMFDP (SMFDUMP PROC)                             |
 |                     |-- USER2(SMFU2): Expands Type 2 header (18 -> 42B)|
 |                     |                 Tracks earliest & latest SMF ts  |
@@ -23,16 +22,13 @@ This suite provides an end-to-end **z/OS System Management Facilities (`SMF`)** 
                                     |
                                     v
 +-----------------------------------------------------------------------+
-
 |  SMF.<sid>.SMFDUMP.GnnnnV00 (GDG on DASD / migrated via DFSMShsm)      |
 +-----------------------------------+-----------------------------------+
                                     |
         +---------------------------+---------------------------+
-
         | (New generation: IDCAMS PRINT HEX)                    | (Migrated: SYSREASON=9)
         v                                                       v
 +-----------------------------------------------------------------------+
-
 |  EDSS (REXX)  <--->  SMF.<sid>.CONTROL (Persistent GDG Metadata Cache)|
 |   - Resolves target date range or DATE(AUTO) incremental progression   |
 |   - Sorts matching generations & verifies contiguous timestamps       |
@@ -41,10 +37,23 @@ This suite provides an end-to-end **z/OS System Management Facilities (`SMF`)** 
                                     |
                                     v
 +-----------------------------------------------------------------------+
-
-|  JES Internal Reader (INTRDR)  --->  Downstream SMF / TDS (LDMLOG) Jobs|
+|  JES Internal Reader (INTRDR)  --->  Downstream Consolidation / TDS    |
+|   - IFASMFDP with USER1(SMFU1) strips old Type 2/3 headers & trailers  |
+|   - USER2(SMFU2) & USER3(SMFU3) build unified consolidated header     |
 +-----------------------------------------------------------------------+
 ```
+
+---
+
+## `IFASMFDP` Exit Technical Details (`SMFU1`, `SMFU2`, `SMFU3`)
+
+All three exits adhere to standard z/OS `IFASMFDP` exit linkage conventions (`R1` points to a 3-word parameter list; standard z/OS save area chaining via `SAVE (14,12)` / `RETURN (14,12),T,RC=(15)`):
+
+| Exit | `IFASMFDP` Hook | Parameter List (`0(R1)`) | Register Usage & Key Logic | Return Codes |
+| :--- | :--- | :--- | :--- | :--- |
+| **`SMFU1`** | `USER1` (After `DUMPIN` read, before selection) | **Word 1 (`R2`):** Work area address<br>**Word 2 (`R3`):** Input SMF record (`SMF2 DSECT`)<br>**Word 3 (`R4`):** `DUMPOUT` DCB address | `R10`: Base register (`LR 10,15`)<br>`R3`: Mapped to `SMF2 DSECT` (`USING SMF2,3`)<br>Checks `SMF2RTY` (`+5`) for `X'02'` (Dump Header) and `X'03'` (Dump Trailer). | `RC=0`: Process record normally<br>`RC=4`: Suppress record (do not write to `DUMPOUT`) |
+| **`SMFU2`** | `USER2` (After record selection, before `DUMPOUT` write) | **Word 1 (`R2`):** Work area address<br>**Word 2 (`R3`):** Selected SMF record<br>**Word 3 (`R4`):** `DUMPOUT` DCB address | Inspects `DUMPOUT` UCB device class (`DEVCLASS \= X'80'` for DASD), expands Type 2 header (`X'0012'` -> `X'002A'`), and tracks min/max record timestamps (`TIME1` / `TIME98` / `TIME99`). | `RC=0`: Write record to `DUMPOUT`<br>`RC=4`: Skip record |
+| **`SMFU3`** | `USER3` (At `DUMPOUT` close / end-of-dump) | **Word 1 (`R2`):** Work area address<br>**Word 2 (`R3`):** SMF Type 3 trailer record<br>**Word 3 (`R4`):** `DUMPOUT` DCB address | On DASD targets, opens `DUMPOUT` in update mode (`OPEN (DCB,UPDAT)`), reads the first block via BSAM `READ`, populates `+18`..`+41` of the 42-byte Type 2 header, and rewrites in-place (`WRITE ... UPDAT`). | `RC=0`: Normal completion |
 
 ---
 
@@ -68,17 +77,15 @@ When `DUMPOUT` resides on DASD (`DEVCLASS \= X'80'`), `SMFU2` and `SMFU3` append
 
 ## Repository Contents
 
-* **`SMFU1` (`IFASMFDP` `USER1` Exit — HLASM):** Used during multi-generation consolidation runs (see `SASMFA.mbr`). Suppresses all incoming SMF Type `X'02'` (Dump Header) and Type `X'03'` (Dump Trailer) records (`RC=4`) from concatenated input datasets (`DUMPIN`) so `IFASMFDP` + `SMFU2`/`SMFU3` emit a single unified dump header covering the entire consolidated output range.
-
+* **`SMFU1.asm`** — `IFASMFDP` `USER1` exit (HLASM). Invoked once per input record passed via the 3-word parameter list (`LM 2,4,0(1)`, using word 2 in `R3` to address the SMF record header `SMF2 DSECT`). Inspects `SMF2RTY` (`+5`) and returns `RC=4` (`DONT WRITE TO OUTPUT DATASET`) whenever `X'02'` (Dump Header) or `X'03'` (Dump Trailer) is encountered, passing all other records through with `RC=0`. Used during multi-generation consolidation runs (see `SASMFA2J.jcl` / `SASMFA2P.jcl`) so `IFASMFDP` + `SMFU2`/`SMFU3` emit a single unified dump header covering the entire consolidated output range.
 * **`SMFU2.asm`** — `IFASMFDP` `USER2` exit (expands Type 2 header & captures `TIME1` / `TIME98` / `TIME99`)
 * **`SMFU3.asm`** — `IFASMFDP` `USER3` exit (updates Type 2 header on DASD via BSAM `READ`/`WRITE` `UPDAT`)
-* **`SMFDUMP.jcl`** — `IFASMFDP` procedure & `PARMLIB` control cards enabling `USER2(SMFU2)` and `USER3(SMFU3)`
 * **`EDSS.rex`** — REXX GDG selector, DFSMShsm-aware metadata cache manager, and JCL generator
-* **`XDATE.rex`** — a Y2K-safe extended replacement for the standard REXX `DATE()` built-in function
-* **`SASMFA.jcl`** — Sample batch JCL using `EDSS` and skeleton `JCLIN` to generate daily consolidation jobs
+* **`XDATE.rex`** — A Y2K-safe extended replacement for the standard REXX `DATE()` built-in function
 * **`SY2.CONTROL`** — Real production example of an `EDSS` GDG metadata cache file
 
 ---
+
 ## Production JCL & Scheduler Integration (`jcl/`)
 
 The repository includes the complete production JCL chain connecting z/OS SMF dumping, CA-Librarian JCL management, CA-7 job scheduling, and IBM Tivoli Decision Support (`TDS` / `DRLELDML`) ingestion:
@@ -87,8 +94,8 @@ The repository includes the complete production JCL chain connecting z/OS SMF du
 | :--- | :--- | :--- |
 | **`SMFDUMP.jcl`** | Started Task (`STC`) | Dumps `SYS1.MANx` via `IFASMFDP` (`USER2(SMFU2)`, `USER3(SMFU3)`) into `SMF.&SID..SMFDUMP(+1)` on DASD, rolling back the GDG generation (`IEFBR14`) if `STEP1` fails (`COND=(4,GE,STEP1)`). |
 | **`SASMFA1.jcl`** | Daily Orchestrator | Runs `%EDSS` (`SYSTSIN` member `DAILY`), writes generated JCL to `SMF.LIB.CNTL(SASMFA2)`, updates the production JCL library via **CA-Librarian** (`LIBRPROG` `-REP ALL`), and triggers execution via **CA-7** (`U7SVC` `DEMAND,JOB=SASMFA2`). |
-| **`SASMFA2J.jcl`** | Skeleton Template (`JCLIN`) | Daily consolidation template (`IFASMFDP` with `SMFU1`/`SMFU2`/`SMFU3`, WLM scheduling environment `SCHENV=BATCHPROD`, 3490 tape output `SMF.%SID..SMFDUMP.%DAILY.`). |
-| **`SASMFA2P.jcl`** | Skeleton Template + TDS | Extended skeleton embedding the in-stream `LDMLOG` procedure (`%DRLELDML SYSTEM=DSNA SYSPREFIX=DRLSYS LOGTYPE=SMF`) to load daily SMF data directly into DB2 performance tables. |
+| **`SASMFA2J.jcl`** | Skeleton Template (`JCLIN`) | Daily consolidation template (`IFASMFDP` with `USER1(SMFU1)`, `USER2(SMFU2)`, `USER3(SMFU3)`), WLM scheduling environment `SCHENV=BATCHPROD`, 3490 tape output `SMF.%SID..SMFDUMP.%DAILY.`. |
+| **`SASMFA2P.jcl`** | Skeleton Template + TDS | Extended skeleton (`SMFU1`/`SMFU2`/`SMFU3`) embedding the in-stream `LDMLOG` procedure (`%DRLELDML SYSTEM=DSNA SYSPREFIX=DRLSYS LOGTYPE=SMF`) to load daily SMF data directly into DB2 performance tables. |
 | **`SASMFA2.jcl`** | Generated Sample (2003) | Real `EDSS`-generated production JCL for `IPO1` (`2003293`), showing resolved `%` variables and concatenated `DUMPIN` GDG generations (`G7484V00`, `G7485V00`). |
 | **`SASMFA2M.jcl`** | Generated Sample (1998) | Early 1998 production run (`1998112`) concatenating 9 intraday GDG generations (`G2600V00`–`G2608V00`) with exact sub-second `SMF DATA RANGE` annotations. |
 | **`SASMF.jcl`** | Historical Backfill | Multi-day recovery/backfill job invoking `%EDSS` across a 31-day Julian range (`2000176`–`2000207`) into `INTRDR`. |
