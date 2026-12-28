@@ -53,12 +53,7 @@ Each subdirectory contains its own dedicated documentation and source modules:
 | Module / Directory | Language / Platform | Description |
 | :--- | :--- | :--- |
 | **[`aom-remote-services/`](./aom-remote-services/)** | Object REXX (`ooRexx` / `ooDialog`), Win32 C | Distributed operations platform connecting IBM HMCs (`HWMCA.CLS`, `HWMCCONS.REX`, `AOMrsOM.rex`) and z/OS LPARs (`AOMrsP2P`). Includes automated Sysplex XCF fencing (`AUTOXCF.REX`), process supervision (`AOMrsDispatcher`), daily log rotation (`AOMrsLogger`), a graphical Control Center (`AOMrsCC`), and an ETSI GSM 07.05/07.07 AT/PDU SMS gateway (`GSM.CLS`, `RXCOMM.c`). |
-| **[`ao-batch/`](./ao-batch/)** | HLASM (CICS), REXX, JCL, RACF | Batch automation scripting engine (`AOM$AOB`) and reentrant CICS EXCI server (`AOMEXCI`) supporting conditional `IF/THEN/ELSE/DO` logic, `CEMT`/`CEDA` execution, `WTO`/`WTOR` operator prompts with timeouts, `RSM` resource control, and SMTP/SMS alerting protected by granular RACF `FACILITY` profiles. |
-| **[`autodst/`](./autodst/)** | z/OS System REXX | Automated Daylight Saving Time (`CET ↔ CEST`) transition orchestrator. Computes transition dates, warns operators ahead of time, performs a 3-stage shutdown of time-sensitive subsystems prior to Sysplex Timer offset changes (`IEA271I`), resynchronizes active monitors and CICS regions, and delays autumn restarts until after the repeated `02:00–02:59` hour. |
-| **[`ao-purger/`](./ao-purger/)** | z/OS System REXX | Rule-based JES3 spool maintenance utility (`PURGER`) that discovers `//PURGE*` control decks via TIOT inspection, queries held spool queues via extended MCS consoles (`CONSOLE`/`GETMSG`), and purges or reroutes jobs/STCs by name mask and age (`nnD,nnH`) with full `SIMULATE` support. |
-| **[`ssi-exits/`](./ssi-exits/)** | z/OS HLASM (`RSECT` / `AMODE ANY`) | Reentrant z/OS Subsystem Interface (`SSI`) initialization routine (`AOMSSINI` using `IEFSSVT`/`IEFSSI` and `ESTAE` recovery) plus End-of-Task (`AOMSS04`, Function Code `4`) and End-of-Memory (`AOMSS08`, Function Code `8`) broadcast exits emitting structured console notifications. |
-| **[`smf-edss/`](./smf-edss/)** | z/OS System REXX, JCL | *Enhanced Data Set Selection* (`EDSS`) for `IFASMFDP` dump processing. Matches target date ranges against cached SMF Type 2 header timestamps in a `CONTROL` dataset (`LISTDSI NORECALL`) to generate `//DUMPIN` JCL and submit via `INTRDR` without triggering unnecessary DFSMShsm tape recalls. |
-| **[`rexx-sysutils/`](./rexx-sysutils/)** | z/OS System REXX, TSO CLIST, ISPF | Zero-dependency z/OS kernel control-block inspection utilities (`RXASCB`, `RXIPA`, `RXJES3PFX`), raw 256-byte PDS directory block reader (`RXDIR`), automated system-automation topology/code documenter (`AOMDOC`), ISPF Edit command-trapping macro (`TRAPPER`), and dynamic DD concatenation manager (`CONCAT`). |
+| **[`aom-zos-services/`](./aom-zos-services/)** | HLASM (CICS), REXX, JCL, RACF | This directory contains the host-side **z/OS** components of the **Automated Operation Methods (`AOM`)** suite, built around **IBM/Candle AF/Operator**, **High Level Assembler (`HLASM`)**, **TSO/E REXX**, **CICS `EXCI`**, and **JCL** |
 
 ---
 
@@ -79,45 +74,19 @@ Each subdirectory contains its own dedicated documentation and source modules:
 zos-system-automation/
 ├── README.md                  # Gesamtarchitektur, Systemdiagramm & Übersicht aller Module
 ├── aom-remote-services/       # Object REXX & Win32 C Suite (HMC, Control Center, GSM/SMS, P2P)
-│   ├── README.md
-│   ├── HWMCA.CLS
-│   ├── HWMCCONS.REX
-│   ├── AOMrsOM.rex
-│   ├── AUTOXCF.REX
-│   ├── GSM.CLS
-│   └── RXCOMM.c
-├── ao-batch/                  # Batch Automation & CICS EXCI Server (AOMEXCI, JCL, RACF)
-│   ├── README.md
-│   ├── AOMEXCI.asm
-│   └── racf-setup.txt
-├── autodst/                   # Automatisierte Sommer-/Winterzeitumstellung (CET <-> CEST)
-│   ├── README.md
-│   └── AUTODST.rex
-├── ao-purger/                 # Regelbasiertes JES3 Spool-Management
-│   ├── README.md
-│   └── PURGER.rex
-├── ssi-exits/                 # Reentrante HLASM Subsystem Interface Exits (EOT / EOM)
-│   ├── README.md
-│   ├── AOMSSINI.asm
-│   ├── AOMSS04.asm
-│   └── AOMSS08.asm
-├── smf-edss/                  # Enhanced Data Set Selection für SMF-GDGs (ohne HSM-Recall)
-│   ├── README.md
-│   └── EDSS.rex
-└── rexx-sysutils/             # Zero-Dependency z/OS Control-Block & ISPF Utilities
-    ├── README.md
-    ├── RXASCB.rex
-    ├── RXIPA.rex
-    ├── RXJES3PFX.rex
-    ├── RXDIR.rex
-    ├── AOMDOC.rex
-    ├── TRAPPER.clist
-    └── CONCAT.clist
+├── aom-zos-services/           # Batch Automation & CICS EXCI Server (AOMEXCI, JCL, RACF)
+
+
 ```
 
 ## Suite Components
 
-### 1. z/OS Host Components (`zos/`)
+### 1. Distributed Operations & Alerting (`aom-remote-services/`](./aom-remote-services/))
+* **HMC & LPAR Lifecycle Control:** Object REXX wrapper (`HWMCA.CLS`) around IBM's HWMCA SNMPv2/API toolkit (`HWMCCONS.REX`, `AOMrsOM.rex`) with a custom `IKJPARS`-compatible parser (`PARSE.CLS`) for `ACTIVATE`, `DEACTIVATE`, `LOAD`, `RESET`, `RESTART`, `CMD`, and `PROFILE` operations.
+* **Automated Sysplex XCF Fencing (`AUTOXCF.REX`):** Correlates cross-LPAR `IXC102A` WTOR prompts with `IXC220W` wait-state events on failing sysplex members, triggers a hardware `ResetClear` via HMC, and replies `DOWN` to protect sysplex integrity.
+* **Control Center & Two-Way Action SMS:** `ooDialo[g` GUI console (`AOMrsCC`), process supervisor (`AOMrsDispatcher`), daily log rotator (`AOMrsLogger`), SMTP/SNPP services, and an ETSI GSM 07.05/07.07 AT/PDU SMS gateway (`GSM.CLS` + Win32 `RXCOMM.c`) supporting PIN-authenticated remote commands.
+
+### 2. z/OS Host Components ([`aom-zos-services/`](./aom-zos-services/))
 * **Subsystem Interface Exits (`zos/asm/`):** Reentrant `AMODE ANY / RMODE ANY` HLASM modules implementing dynamic z/OS subsystem initialization (`AOMSSINI` via `IEFSSVT`/`IEFSSI` with `ESTAE` recovery) and system-wide End-of-Task (`AOMSS04`, Function `4`) and End-of-Memory (`AOMSS08`, Function `8`) broadcast handlers.
 * **AO/Batch & CICS EXCI Server (`zos/iexec/`, `zos/asm/`):** Batch automation scripting processor (`AOM$AOB`) with `IF/THEN/ELSE/DO` flow control, `WTOR` timeout prompts, `RSM` resource control, `POVI` 3270 screen automation, and reentrant CICS EXCI server (`AOMEXCI`) supporting `CEMT`, `CEDA`, `APPL`, and `U7SVC` with `CSMT` audit logging.
 * **Automated DST Orchestration (`zos/exec/`):** `AUTODST` automates spring (`CET → CEST`) and autumn (`CEST → CET`) Sysplex Timer offset transitions (`IEA271I`), executing staged subsystem shutdowns prior to clock shifts and delaying autumn restarts until after the repeated `02:00–02:59` hour.
@@ -126,10 +95,6 @@ zos-system-automation/
   * `EDSS` (*Enhanced Data Set Selection*): Selects exact `SMFDUMP` GDG generations using cached SMF Type 2 header timestamps (`LISTDSI NORECALL`) to eliminate unnecessary DFSMShsm tape recalls.
 * **Kernel Control Block & ISPF Utilities (`zos/exec/`, `zos/clist/`):** Zero-dependency `STORAGE()` utilities (`RXASCB`, `RXIPA`, `RXJES3PFX`), raw 256-byte PDS directory reader (`RXDIR`), automated configuration/code documenter (`AOMDOC` / `RDL`), ISPF Edit command trapper (`TRAPPER`), and dynamic DD concatenation manager (`CONCAT`).
 
-### 2. Distributed Operations & Alerting (`aom-remote-services/`)
-* **HMC & LPAR Lifecycle Control:** Object REXX wrapper (`HWMCA.CLS`) around IBM's HWMCA SNMPv2/API toolkit (`HWMCCONS.REX`, `AOMrsOM.rex`) with a custom `IKJPARS`-compatible parser (`PARSE.CLS`) for `ACTIVATE`, `DEACTIVATE`, `LOAD`, `RESET`, `RESTART`, `CMD`, and `PROFILE` operations.
-* **Automated Sysplex XCF Fencing (`AUTOXCF.REX`):** Correlates cross-LPAR `IXC102A` WTOR prompts with `IXC220W` wait-state events on failing sysplex members, triggers a hardware `ResetClear` via HMC, and replies `DOWN` to protect sysplex integrity.
-* **Control Center & Two-Way Action SMS:** `ooDialog` GUI console (`AOMrsCC`), process supervisor (`AOMrsDispatcher`), daily log rotator (`AOMrsLogger`), SMTP/SNPP services, and an ETSI GSM 07.05/07.07 AT/PDU SMS gateway (`GSM.CLS` + Win32 `RXCOMM.c`) supporting PIN-authenticated remote commands.
 
 ---
 
